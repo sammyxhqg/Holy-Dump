@@ -17,11 +17,11 @@ N = 1024
 RNG = np.random.default_rng(42)
 
 # Farben (linear gemischt, 0..1)
-ZENITH = np.array([0.04, 0.035, 0.16])
-MIDSKY = np.array([0.10, 0.08, 0.32])
-HORIZON = np.array([0.36, 0.20, 0.52])
-HORIZON_GLOW = np.array([0.62, 0.34, 0.62])
-BELOW = np.array([0.06, 0.05, 0.22])
+ZENITH = np.array([0.018, 0.022, 0.085])
+MIDSKY = np.array([0.05, 0.05, 0.18])
+HORIZON = np.array([0.20, 0.13, 0.36])
+HORIZON_GLOW = np.array([0.38, 0.26, 0.55])
+BELOW = np.array([0.03, 0.03, 0.11])
 
 NEBULA_COLORS = [
     np.array([0.55, 0.25, 0.75]),  # Violett
@@ -30,14 +30,16 @@ NEBULA_COLORS = [
     np.array([0.20, 0.70, 0.75]),  # Türkis
 ]
 
-# Seiten: (Vorwärts, Rechts, Oben) im Roblox-Koordinatensystem
+# Seiten: (Vorwärts, Rechts, Oben) im Roblox-Koordinatensystem.
+# In Studio mit beschrifteten Testbildern vermessen: Lf/Rt sind gegenüber der
+# naheliegenden Annahme vertauscht, Up/Dn sind um 90° gedreht.
 FACES = {
     "SkyboxFt": ((0, 0, -1), (1, 0, 0), (0, 1, 0)),
     "SkyboxBk": ((0, 0, 1), (-1, 0, 0), (0, 1, 0)),
-    "SkyboxLf": ((-1, 0, 0), (0, 0, -1), (0, 1, 0)),
-    "SkyboxRt": ((1, 0, 0), (0, 0, 1), (0, 1, 0)),
-    "SkyboxUp": ((0, 1, 0), (1, 0, 0), (0, 0, 1)),
-    "SkyboxDn": ((0, -1, 0), (1, 0, 0), (0, 0, -1)),
+    "SkyboxRt": ((-1, 0, 0), (0, 0, -1), (0, 1, 0)),
+    "SkyboxLf": ((1, 0, 0), (0, 0, 1), (0, 1, 0)),
+    "SkyboxUp": ((0, 1, 0), (0, 0, -1), (1, 0, 0)),
+    "SkyboxDn": ((0, -1, 0), (0, 0, -1), (-1, 0, 0)),
 }
 
 
@@ -58,24 +60,35 @@ def make_blobs(count: int) -> list:
     for _ in range(count):
         d = random_dirs(1)[0]
         d = normalize(d - BAND_NORMAL * np.dot(d, BAND_NORMAL) * RNG.uniform(0.75, 1.0))
-        blobs.append((d, RNG.uniform(0.12, 0.38), NEBULA_COLORS[RNG.integers(len(NEBULA_COLORS))], RNG.uniform(0.05, 0.16)))
+        blobs.append((d, RNG.uniform(0.25, 0.55), NEBULA_COLORS[RNG.integers(len(NEBULA_COLORS))], RNG.uniform(0.025, 0.07)))
     return blobs
 
 
-BLOBS = make_blobs(70)
+BLOBS = make_blobs(26)
 
 # Sterne: Richtung, Helligkeit, Farbe, Größe
-STAR_COUNT = 9000
+STAR_COUNT = 26000
 STAR_DIRS = random_dirs(STAR_COUNT)
 band_weight = np.exp(-(STAR_DIRS @ BAND_NORMAL) ** 2 / 0.02)
-keep = RNG.uniform(size=STAR_COUNT) < 0.45 + 0.55 * band_weight
+keep = RNG.uniform(size=STAR_COUNT) < 0.3 + 0.7 * band_weight
 STAR_DIRS = STAR_DIRS[keep]
-STAR_BRIGHT = RNG.uniform(0.25, 1.0, len(STAR_DIRS)) ** 3
-STAR_SIZE = 0.8 + STAR_BRIGHT * 2.2
+STAR_BRIGHT = RNG.uniform(0.15, 1.0, len(STAR_DIRS)) ** 4
+STAR_SIZE = 0.7 + STAR_BRIGHT * 1.8
 STAR_TINT = np.ones((len(STAR_DIRS), 3))
 tint_roll = RNG.uniform(size=len(STAR_DIRS))
 STAR_TINT[tint_roll < 0.12] = [1.0, 0.85, 0.55]
 STAR_TINT[(tint_roll >= 0.12) & (tint_roll < 0.22)] = [0.65, 0.85, 1.0]
+
+
+# Nahtloses Rauschen über die Blickrichtung (Summe zufälliger Wellen in 3D)
+WAVES = [(normalize(RNG.standard_normal(3)) * RNG.uniform(1.0, 4.0), RNG.uniform(0, 6.28)) for _ in range(24)]
+
+
+def noise3(p: np.ndarray) -> np.ndarray:
+    total = np.zeros(p.shape[:-1])
+    for k, phase in WAVES:
+        total += np.sin(p @ k + phase)
+    return total / np.sqrt(len(WAVES)) * 0.6
 
 
 def sky_color(dirs: np.ndarray) -> np.ndarray:
@@ -87,17 +100,54 @@ def sky_color(dirs: np.ndarray) -> np.ndarray:
         HORIZON * np.exp(y * 3) + BELOW * (1 - np.exp(y * 3)),
     )
     # Weicher Horizont-Schein (glockenförmig, ohne harte Kante)
-    glow = np.exp(-((y + 0.02) / 0.22) ** 2)
-    col = col + HORIZON_GLOW * glow * 0.3
+    glow = np.exp(-((y + 0.02) / 0.38) ** 2)
+    col = col + HORIZON_GLOW * glow * 0.16
     # Nebel
     for center, radius, color, strength in BLOBS:
         cos = dirs @ center
         ang2 = np.clip(2 - 2 * cos, 0, None)
         col = col + color * strength * np.exp(-ang2 / (radius * radius))[..., None]
-    # Feiner Sternenstaub im Band
-    band = np.exp(-(dirs @ BAND_NORMAL) ** 2 / 0.03)[..., None]
-    col = col + np.array([0.18, 0.14, 0.30]) * band * 0.5
+    # Milchstraße: weiches Band mit Staubstruktur und dunklen Staubbahnen
+    lat = dirs @ BAND_NORMAL
+    band = np.exp(-(lat**2) / 0.022)
+    texture = np.clip(0.55 + 0.45 * noise3(dirs * 3.0), 0, 1)
+    dust = np.clip(noise3(dirs * 6.0 + 7.0), 0, 1) * np.exp(-(lat**2) / 0.004)
+    glow = band * texture * (1 - 0.6 * dust)
+    col = col + np.array([0.20, 0.20, 0.34])[None, None, :] * glow[..., None] * 0.85
     return col
+
+
+# Mond: direkt in die Skybox gemalt, genau in der Lichtrichtung von Lighting
+# (Lighting:GetSunDirection() bei ClockTime 16.6 / GeographicLatitude 22).
+# Ändert sich die Uhrzeit in default.project.json, muss der Himmel neu erzeugt werden.
+MOON_DIR = normalize(np.array([-0.93326, 0.35825, -0.02615]))
+MOON_RADIUS = np.tan(np.radians(7.5))
+MOON_CRATERS = [(-0.35, 0.25, 0.22), (0.3, -0.25, 0.26), (0.32, 0.38, 0.12), (-0.12, -0.5, 0.11), (-0.55, -0.15, 0.09)]
+
+
+def paint_moon(img: np.ndarray, dirs: np.ndarray) -> np.ndarray:
+    e1 = normalize(np.cross(MOON_DIR, np.array([0.0, 1.0, 0.0])))
+    e2 = np.cross(e1, MOON_DIR)
+    facing = dirs @ MOON_DIR
+    local_x = (dirs @ e1) / np.maximum(facing, 1e-3) / MOON_RADIUS
+    local_y = (dirs @ e2) / np.maximum(facing, 1e-3) / MOON_RADIUS
+    r = np.hypot(local_x, local_y)
+    r = np.where(facing > 0, r, 99)
+
+    # Weicher Schein um den Mond
+    halo = np.exp(-np.clip(r - 1, 0, None) / 1.6) * (r > 1)
+    img = img + np.array([0.34, 0.31, 0.5]) * halo[..., None] * 0.6
+
+    # Scheibe mit leichter Randabdunklung und Kratern
+    disk = np.clip((1 - r) * 40, 0, 1)
+    shade = 1 - 0.18 * np.clip(r, 0, 1) ** 2
+    color = np.ones(r.shape + (3,)) * np.array([1.0, 0.97, 0.86])
+    for cx, cy, cr in MOON_CRATERS:
+        d = np.hypot(local_x - cx, local_y - cy) / cr
+        crater = np.clip((1 - d) * 6, 0, 1)
+        color = color * (1 - crater[..., None] * 0.12)
+    color = color * shade[..., None]
+    return img * (1 - disk[..., None]) + color * disk[..., None]
 
 
 def render_face(name: str) -> Image.Image:
@@ -130,11 +180,12 @@ def render_face(name: str) -> Image.Image:
         halo = np.exp(-d2 / (size * 2.2) ** 2) * bright * 0.25
         img[y0:y1, x0:x1] += (core + halo)[..., None] * tint
         # Helle Sterne bekommen kleine Kreuz-Strahlen
-        if bright > 0.6:
+        if bright > 0.75:
             spike = (np.exp(-np.abs(gx - x) / 0.8) * np.exp(-np.abs(gy - y) / (size * 2.5))
                      + np.exp(-np.abs(gy - y) / 0.8) * np.exp(-np.abs(gx - x) / (size * 2.5)))
-            img[y0:y1, x0:x1] += (spike * bright * 0.45)[..., None] * tint
+            img[y0:y1, x0:x1] += (spike * bright * 0.3)[..., None] * tint
 
+    img = paint_moon(img, dirs)
     img = np.clip(img, 0, 1) ** (1 / 1.15)
     return Image.fromarray((img * 255).astype(np.uint8), "RGB")
 

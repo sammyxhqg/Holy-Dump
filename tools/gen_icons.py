@@ -1,6 +1,8 @@
 """Erzeugt die UI-Icons und FX-Texturen für Starfall als PNG (assets/icons).
 
-Stil: runde, knuffige Formen mit dunkler Kontur, weichem Verlauf und Glanzpunkt.
+Stil: flache, einfarbige Silhouetten mit weichen Rundungen. Details sind
+Aussparungen statt Konturen – keine Verläufe, kein Glanz. Die Farbe kommt
+in Roblox über ImageColor3 bzw. bleibt Weiß auf farbigen Buttons.
 Ausführen: python tools/gen_icons.py
 """
 
@@ -9,76 +11,37 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "icons"
 
-SS = 4  # Supersampling
+SS = 4
 SIZE = 256
 BIG = SIZE * SS
 
-OUTLINE = (10, 5, 38, 255)
-CREAM_TOP = (255, 255, 250)
-CREAM_BOTTOM = (214, 206, 255)
-GOLD_TOP = (255, 246, 190)
-GOLD_BOTTOM = (255, 170, 40)
+WHITE = (255, 255, 255)
+GOLD = (255, 201, 60)
+GOLD_DARK = (232, 150, 30)
 
 
-# ---------------------------------------------------------------- Helfer
+# ---------------------------------------------------------------- Masken-Helfer
 
 
-def blank(mode: str = "L") -> Image.Image:
-    return Image.new(mode, (BIG, BIG), 0)
+def blank() -> Image.Image:
+    return Image.new("L", (BIG, BIG), 0)
 
 
-def round_mask(mask: Image.Image, radius: float) -> Image.Image:
-    """Rundet Ecken einer Maske (Blur + Schwelle)."""
+def smooth(mask: Image.Image, radius: float) -> Image.Image:
+    """Rundet alle Ecken einer Maske weich ab."""
     r = int(radius * SS)
     if r <= 0:
         return mask
-    blurred = mask.filter(ImageFilter.GaussianBlur(r))
-    return blurred.point(lambda v: 255 if v > 127 else 0)
+    return mask.filter(ImageFilter.GaussianBlur(r)).point(lambda v: 255 if v > 127 else 0)
 
 
-def grow(mask: Image.Image, pixels: float) -> Image.Image:
-    """Vergrößert eine Maske um ca. `pixels` (für Konturen)."""
-    r = int(pixels * SS)
-    blurred = mask.filter(ImageFilter.GaussianBlur(r * 0.6))
-    return blurred.point(lambda v: 255 if v > 10 else 0)
-
-
-def gradient(top: tuple, bottom: tuple) -> Image.Image:
-    grad = Image.new("RGBA", (1, BIG))
-    for y in range(BIG):
-        t = y / (BIG - 1)
-        grad.putpixel((0, y), tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3)) + (255,))
-    return grad.resize((BIG, BIG))
-
-
-def layer(mask: Image.Image, top: tuple, bottom: tuple, outline: float = 7, shine: bool = True) -> Image.Image:
-    """Gefüllte Form mit Kontur, Verlauf und Glanzlicht."""
-    out = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
-    if outline > 0:
-        ring = grow(mask, outline)
-        out.paste(Image.new("RGBA", (BIG, BIG), OUTLINE), (0, 0), ring)
-    out.paste(gradient(top, bottom), (0, 0), mask)
-    if shine:
-        # Glanz: obere Hälfte der Form, leicht nach innen versetzt
-        bbox = mask.getbbox()
-        if bbox:
-            x0, y0, x1, y1 = bbox
-            gloss = blank()
-            d = ImageDraw.Draw(gloss)
-            w, h = x1 - x0, y1 - y0
-            d.ellipse((x0 + w * 0.18, y0 + h * 0.08, x0 + w * 0.55, y0 + h * 0.3), fill=150)
-            gloss = ImageChops.multiply(gloss, mask.filter(ImageFilter.MinFilter(int(SS * 6) | 1)))
-            gloss = gloss.filter(ImageFilter.GaussianBlur(SS * 3))
-            out.paste(Image.new("RGBA", (BIG, BIG), (255, 255, 255, 255)), (0, 0), gloss)
-    return out
-
-
-def star_points(cx: float, cy: float, outer: float, inner: float, points: int = 5, rot: float = -90) -> list:
+def star_points(cx, cy, outer, inner, points=5, rot=-90):
     pts = []
     for i in range(points * 2):
         r = outer if i % 2 == 0 else inner
@@ -87,227 +50,240 @@ def star_points(cx: float, cy: float, outer: float, inner: float, points: int = 
     return pts
 
 
-def poly_mask(points: list, rounding: float = 0) -> Image.Image:
+def poly(points, rounding=0.0) -> Image.Image:
     m = blank()
     ImageDraw.Draw(m).polygon([(x * SS, y * SS) for x, y in points], fill=255)
-    return round_mask(m, rounding)
+    return smooth(m, rounding)
 
 
-def ellipse_mask(box: tuple) -> Image.Image:
+def ellipse(box) -> Image.Image:
     m = blank()
     ImageDraw.Draw(m).ellipse([v * SS for v in box], fill=255)
     return m
 
 
-def rrect_mask(box: tuple, radius: float) -> Image.Image:
+def rrect(box, radius) -> Image.Image:
     m = blank()
     ImageDraw.Draw(m).rounded_rectangle([v * SS for v in box], radius=radius * SS, fill=255)
     return m
 
 
-def compose(*layers: Image.Image) -> Image.Image:
-    out = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
-    for item in layers:
-        out = Image.alpha_composite(out, item)
+def line(points, width, rounding=0.0) -> Image.Image:
+    m = blank()
+    d = ImageDraw.Draw(m)
+    pts = [(x * SS, y * SS) for x, y in points]
+    d.line(pts, fill=255, width=int(width * SS), joint="curve")
+    for x, y in pts[:1] + pts[-1:]:
+        r = width * SS / 2
+        d.ellipse((x - r, y - r, x + r, y + r), fill=255)
+    return smooth(m, rounding)
+
+
+def union(*masks) -> Image.Image:
+    out = blank()
+    for m in masks:
+        out = ImageChops.lighter(out, m)
     return out
 
 
-def save(name: str, image: Image.Image, size: int = SIZE) -> None:
+def cut(mask, *holes) -> Image.Image:
+    for h in holes:
+        mask = ImageChops.subtract(mask, h)
+    return mask
+
+
+def paint(mask: Image.Image, color=WHITE) -> Image.Image:
+    img = Image.new("RGBA", (BIG, BIG), color + (0,))
+    img.putalpha(mask)
+    return img
+
+
+def over(*layers) -> Image.Image:
+    out = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
+    for layer in layers:
+        out = Image.alpha_composite(out, layer)
+    return out
+
+
+def save(name: str, image: Image.Image) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    image.resize((size, size), Image.LANCZOS).save(OUT / f"{name}.png")
+    image.resize((SIZE, SIZE), Image.LANCZOS).save(OUT / f"{name}.png")
     print("icon", name)
 
 
-def eyes(cx: float, cy: float, spacing: float, size: float) -> Image.Image:
-    out = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
-    d = ImageDraw.Draw(out)
-    for sx in (-1, 1):
-        x = cx + sx * spacing
-        d.ellipse([(x - size) * SS, (cy - size * 1.35) * SS, (x + size) * SS, (cy + size * 1.35) * SS], fill=OUTLINE)
-        d.ellipse(
-            [(x - size * 0.45 + size * 0.2) * SS, (cy - size * 0.95) * SS, (x + size * 0.25) * SS, (cy - size * 0.2) * SS],
-            fill=(255, 255, 255, 255),
-        )
-    return out
+# ---------------------------------------------------------------- Icons (weiß)
 
 
-# ---------------------------------------------------------------- Icons
+def icon_star():
+    # Zweitönig: helles Gold mit dunklerer unterer Hälfte – flach, ohne Verlauf
+    shape = poly(star_points(128, 138, 112, 54), 10)
+    lower = cut(shape, rrect((0, 0, 256, 150), 0))
+    return over(paint(shape, GOLD), paint(lower, GOLD_DARK))
 
 
-def icon_star() -> Image.Image:
-    return layer(poly_mask(star_points(128, 136, 110, 52), rounding=9), GOLD_TOP, GOLD_BOTTOM, outline=8)
+def icon_stardust():
+    big = poly(star_points(110, 142, 96, 46), 9)
+    small = poly(star_points(198, 64, 44, 21), 4)
+    dot = ellipse((180, 176, 214, 210))
+    lower = cut(big, rrect((0, 0, 256, 150), 0))
+    return over(paint(union(big, small, dot), GOLD), paint(lower, GOLD_DARK))
 
 
-def icon_stardust() -> Image.Image:
-    big = layer(poly_mask(star_points(110, 140, 92, 44), rounding=8), GOLD_TOP, GOLD_BOTTOM, outline=7)
-    small = layer(poly_mask(star_points(196, 66, 46, 22), rounding=4), (255, 252, 230), (255, 205, 90), outline=6)
-    dot = layer(ellipse_mask((178, 170, 214, 206)), (255, 252, 230), (255, 205, 90), outline=5, shine=False)
-    return compose(big, small, dot)
+def icon_creature():
+    body = poly(star_points(128, 140, 114, 64), 18)
+    eyes = union(ellipse((92, 118, 112, 148)), ellipse((144, 118, 164, 148)))
+    return paint(cut(body, eyes))
 
 
-def icon_creature() -> Image.Image:
-    body = layer(poly_mask(star_points(128, 140, 112, 62), rounding=16), CREAM_TOP, CREAM_BOTTOM, outline=8)
-    face = eyes(128, 138, 26, 11)
-    cheeks = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
-    d = ImageDraw.Draw(cheeks)
-    for sx in (-1, 1):
-        x = 128 + sx * 52
-        d.ellipse([(x - 13) * SS, 160 * SS, (x + 13) * SS, 174 * SS], fill=(255, 130, 180, 200))
-    return compose(body, cheeks, face)
+def icon_bag():
+    strap = line([(86, 92), (86, 58), (100, 40), (156, 40), (170, 58), (170, 92)], 18)
+    body = rrect((42, 78, 214, 230), 46)
+    pocket = rrect((86, 160, 170, 204), 18)
+    pocket_hole = rrect((96, 170, 160, 194), 10)
+    return paint(union(strap, cut(body, pocket), cut(pocket, pocket_hole)))
 
 
-def icon_bag() -> Image.Image:
-    strap = blank()
-    d = ImageDraw.Draw(strap)
-    d.rounded_rectangle([78 * SS, 30 * SS, 178 * SS, 110 * SS], radius=40 * SS, outline=255, width=20 * SS)
-    strap_layer = layer(strap, CREAM_TOP, CREAM_BOTTOM, outline=6, shine=False)
-    body = layer(rrect_mask((44, 74, 212, 232), 48), CREAM_TOP, CREAM_BOTTOM, outline=8)
-    pocket = layer(rrect_mask((84, 150, 172, 210), 22), (236, 232, 255), (196, 186, 250), outline=6, shine=False)
-    clasp = layer(poly_mask(star_points(128, 120, 22, 10), 2), GOLD_TOP, GOLD_BOTTOM, outline=5, shine=False)
-    return compose(strap_layer, body, pocket, clasp)
-
-
-def icon_shop() -> Image.Image:
-    # Markise + Theke eines kleinen Ladens
-    counter = layer(rrect_mask((50, 128, 206, 226), 26), CREAM_TOP, CREAM_BOTTOM, outline=8)
-    awning_mask = blank()
-    d = ImageDraw.Draw(awning_mask)
-    d.rounded_rectangle([34 * SS, 44 * SS, 222 * SS, 104 * SS], radius=22 * SS, fill=255)
-    for i in range(5):
-        x = 34 + i * 37.6 + 18.8
-        d.ellipse([(x - 19) * SS, 86 * SS, (x + 19) * SS, 124 * SS], fill=255)
-    awning = layer(round_mask(awning_mask, 3), (255, 150, 200), (235, 70, 140), outline=8)
-    stripes = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
+def icon_shop():
+    awning = blank()
+    d = ImageDraw.Draw(awning)
+    d.rounded_rectangle([30 * SS, 40 * SS, 226 * SS, 96 * SS], radius=20 * SS, fill=255)
+    for i in range(4):
+        x = 30 + i * 49 + 24.5
+        d.ellipse([(x - 24.5) * SS, 76 * SS, (x + 24.5) * SS, 120 * SS], fill=255)
+    stripes = blank()
     sd = ImageDraw.Draw(stripes)
-    for i in range(0, 5, 2):
-        x = 34 + i * 37.6
-        sd.rectangle([x * SS, 44 * SS, (x + 37.6) * SS, 124 * SS], fill=(255, 255, 255, 230))
-    stripes.putalpha(ImageChops.multiply(stripes.getchannel("A"), round_mask(awning_mask, 3)))
-    coin = layer(ellipse_mask((104, 150, 152, 198)), GOLD_TOP, GOLD_BOTTOM, outline=6, shine=False)
-    return compose(counter, awning, stripes, coin)
+    for i in (1, 3):
+        x = 30 + i * 49
+        sd.rectangle([x * SS + 6 * SS, 40 * SS, (x + 49) * SS - 6 * SS, 92 * SS], fill=255)
+    counter = rrect((50, 134, 206, 228), 20)
+    window = rrect((80, 150, 176, 196), 12)
+    return paint(union(cut(smooth(awning, 2), stripes), cut(counter, window)))
 
 
-def icon_gear() -> Image.Image:
+def icon_gear():
     m = blank()
     d = ImageDraw.Draw(m)
-    cx, cy = 128 * SS, 128 * SS
-    d.ellipse([cx - 78 * SS, cy - 78 * SS, cx + 78 * SS, cy + 78 * SS], fill=255)
+    c = 128 * SS
+    d.ellipse([c - 80 * SS, c - 80 * SS, c + 80 * SS, c + 80 * SS], fill=255)
     for i in range(8):
         a = math.radians(i * 45)
         pts = []
-        for da, r in ((-14, 70), (-10, 104), (10, 104), (14, 70)):
+        for da, r in ((-15, 70), (-11, 108), (11, 108), (15, 70)):
             aa = a + math.radians(da)
-            pts.append((cx + math.cos(aa) * r * SS, cy + math.sin(aa) * r * SS))
+            pts.append((c + math.cos(aa) * r * SS, c + math.sin(aa) * r * SS))
         d.polygon(pts, fill=255)
-    m = round_mask(m, 6)
-    hole = ellipse_mask((96, 96, 160, 160))
-    m = ImageChops.subtract(m, hole)
-    return layer(m, CREAM_TOP, CREAM_BOTTOM, outline=8)
+    return paint(cut(smooth(m, 7), ellipse((94, 94, 162, 162))))
 
 
-def icon_close() -> Image.Image:
-    m = blank()
-    d = ImageDraw.Draw(m)
-    for a, b in (((62, 62), (194, 194)), ((194, 62), (62, 194))):
-        d.line([a[0] * SS, a[1] * SS, b[0] * SS, b[1] * SS], fill=255, width=42 * SS)
-    return layer(round_mask(m, 10), CREAM_TOP, CREAM_BOTTOM, outline=8, shine=False)
+def icon_close():
+    return paint(union(line([(70, 70), (186, 186)], 40), line([(186, 70), (70, 186)], 40)))
 
 
-def icon_map() -> Image.Image:
-    m = poly_mask([(36, 66), (98, 40), (158, 66), (220, 40), (220, 192), (158, 218), (98, 192), (36, 218)], 6)
-    paper = layer(m, (255, 248, 222), (238, 214, 160), outline=8)
-    folds = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
-    d = ImageDraw.Draw(folds)
-    for x0, y0, x1, y1 in ((98, 40, 98, 192), (158, 66, 158, 218)):
-        d.line([x0 * SS, y0 * SS, x1 * SS, y1 * SS], fill=(190, 150, 90, 200), width=5 * SS)
-    path = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
-    pd = ImageDraw.Draw(path)
-    for i in range(6):
-        x, y = 62 + i * 20, 170 - i * 14 + (i % 2) * 8
-        pd.ellipse([(x - 5) * SS, (y - 5) * SS, (x + 5) * SS, (y + 5) * SS], fill=(240, 90, 120, 255))
-    pin = layer(poly_mask(star_points(178, 100, 40, 18), 3), GOLD_TOP, GOLD_BOTTOM, outline=6, shine=False)
-    return compose(paper, folds, path, pin)
+def icon_map():
+    paper = poly([(32, 62), (96, 36), (160, 62), (224, 36), (224, 194), (160, 220), (96, 194), (32, 220)], 8)
+    folds = union(line([(96, 50), (96, 190)], 8), line([(160, 76), (160, 206)], 8))
+    pin = poly(star_points(128, 120, 34, 16), 3)
+    return paint(cut(paper, folds, pin))
 
 
-def icon_rift() -> Image.Image:
-    ring = ImageChops.subtract(ellipse_mask((30, 30, 226, 226)), ellipse_mask((70, 70, 186, 186)))
-    outer = layer(ring, (200, 170, 255), (120, 80, 230), outline=8)
-    core = layer(ellipse_mask((70, 70, 186, 186)), (120, 240, 255), (60, 40, 160), outline=0, shine=False)
-    crack = blank()
-    d = ImageDraw.Draw(crack)
-    d.line(
-        [(x * SS, y * SS) for x, y in ((128, 60), (112, 104), (140, 128), (116, 160), (132, 198))],
-        fill=255,
-        width=14 * SS,
-        joint="curve",
-    )
-    crack_layer = layer(round_mask(crack, 3), (255, 255, 255), (220, 240, 255), outline=5, shine=False)
-    return compose(core, outer, crack_layer)
+def icon_rift():
+    ring = cut(ellipse((28, 28, 228, 228)), ellipse((64, 64, 192, 192)))
+    crack = line([(128, 70), (110, 108), (142, 130), (116, 160), (134, 190)], 16)
+    return paint(union(ring, crack))
 
 
-def icon_arena() -> Image.Image:
-    # Pokal mit Stern
+def icon_arena():
     cup = blank()
     d = ImageDraw.Draw(cup)
-    d.pieslice([52 * SS, -20 * SS, 204 * SS, 170 * SS], 0, 180, fill=255)
-    d.rectangle([52 * SS, 40 * SS, 204 * SS, 76 * SS], fill=255)
-    d.rectangle([112 * SS, 150 * SS, 144 * SS, 196 * SS], fill=255)
-    d.rounded_rectangle([72 * SS, 188 * SS, 184 * SS, 222 * SS], radius=12 * SS, fill=255)
+    d.pieslice([54 * SS, -16 * SS, 202 * SS, 168 * SS], 0, 180, fill=255)
+    d.rectangle([54 * SS, 40 * SS, 202 * SS, 76 * SS], fill=255)
+    d.rectangle([114 * SS, 150 * SS, 142 * SS, 196 * SS], fill=255)
+    d.rounded_rectangle([74 * SS, 190 * SS, 182 * SS, 224 * SS], radius=12 * SS, fill=255)
     handles = blank()
     hd = ImageDraw.Draw(handles)
-    hd.ellipse([22 * SS, 60 * SS, 82 * SS, 130 * SS], outline=255, width=16 * SS)
-    hd.ellipse([174 * SS, 60 * SS, 234 * SS, 130 * SS], outline=255, width=16 * SS)
-    handle_layer = layer(handles, GOLD_TOP, GOLD_BOTTOM, outline=6, shine=False)
-    cup_layer = layer(round_mask(cup, 5), GOLD_TOP, GOLD_BOTTOM, outline=8)
-    emblem = layer(poly_mask(star_points(128, 92, 30, 14), 2), CREAM_TOP, CREAM_BOTTOM, outline=5, shine=False)
-    return compose(handle_layer, cup_layer, emblem)
+    hd.ellipse([22 * SS, 56 * SS, 84 * SS, 128 * SS], outline=255, width=16 * SS)
+    hd.ellipse([172 * SS, 56 * SS, 234 * SS, 128 * SS], outline=255, width=16 * SS)
+    star = poly(star_points(128, 92, 28, 13), 2)
+    return paint(cut(union(smooth(cup, 5), handles), star))
 
 
-def icon_trade() -> Image.Image:
-    def arrow(y: float, direction: int) -> list:
+def icon_trade():
+    def arrow(y, direction):
         if direction > 0:
-            return [(40, y - 16), (160, y - 16), (160, y - 40), (216, y), (160, y + 40), (160, y + 16), (40, y + 16)]
-        return [(216, y - 16), (96, y - 16), (96, y - 40), (40, y), (96, y + 40), (96, y + 16), (216, y + 16)]
+            return [(36, y - 15), (160, y - 15), (160, y - 40), (220, y), (160, y + 40), (160, y + 15), (36, y + 15)]
+        return [(220, y - 15), (96, y - 15), (96, y - 40), (36, y), (96, y + 40), (96, y + 15), (220, y + 15)]
 
-    top = layer(poly_mask(arrow(84, 1), 5), (140, 255, 200), (40, 190, 130), outline=8)
-    bottom = layer(poly_mask(arrow(172, -1), 5), (255, 240, 170), (255, 170, 40), outline=8)
-    return compose(top, bottom)
+    return paint(union(poly(arrow(84, 1), 6), poly(arrow(172, -1), 6)))
 
 
 # ---------------------------------------------------------------- FX
 
 
-def fx_glow() -> Image.Image:
+def fx_glow():
     size = 512
-    img = Image.new("L", (size, size), 0)
-    px = img.load()
-    for y in range(size):
-        for x in range(size):
-            d = math.hypot(x - size / 2 + 0.5, y - size / 2 + 0.5) / (size / 2)
-            px[x, y] = int(255 * max(0.0, 1 - d) ** 2.2)
-    out = Image.new("RGBA", (size, size), (255, 255, 255, 0))
-    out.putalpha(img)
-    return out
+    yy, xx = np.mgrid[0:size, 0:size]
+    d = np.hypot(xx - size / 2 + 0.5, yy - size / 2 + 0.5) / (size / 2)
+    alpha = np.clip(1 - d, 0, 1) ** 2.4
+    out = np.dstack([np.full((size, size), 255)] * 3 + [alpha * 255]).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
 
 
-def fx_sparkle() -> Image.Image:
+def fx_sparkle():
     size = 256
-    img = Image.new("L", (size, size), 0)
-    px = img.load()
+    yy, xx = np.mgrid[0:size, 0:size]
     c = size / 2
-    for y in range(size):
-        for x in range(size):
-            dx, dy = abs(x - c + 0.5) / c, abs(y - c + 0.5) / c
-            # Vierzackiger Funke: zwei schmale Strahlen + weicher Kern
-            ray = max(0.0, 1 - dx) ** 6 * max(0.0, 1 - dy * 8) + max(0.0, 1 - dy) ** 6 * max(0.0, 1 - dx * 8)
-            core = max(0.0, 1 - math.hypot(dx, dy) * 2.2) ** 1.5
-            px[x, y] = int(255 * min(1.0, ray * 1.4 + core))
-    out = Image.new("RGBA", (size, size), (255, 255, 255, 0))
-    out.putalpha(img)
-    return out
+    dx, dy = np.abs(xx - c + 0.5) / c, np.abs(yy - c + 0.5) / c
+    ray = np.clip(1 - dx, 0, 1) ** 6 * np.clip(1 - dy * 8, 0, 1) + np.clip(1 - dy, 0, 1) ** 6 * np.clip(1 - dx * 8, 0, 1)
+    core = np.clip(1 - np.hypot(dx, dy) * 2.2, 0, 1) ** 1.5
+    alpha = np.clip(ray * 1.4 + core, 0, 1)
+    out = np.dstack([np.full((size, size), 255)] * 3 + [alpha * 255]).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
 
 
-def main() -> None:
+def fx_star():
+    """Realistischer Leuchtstern: heißer Kern, weicher Schein, lange + kurze Strahlen."""
+    size = 512
+    yy, xx = np.mgrid[0:size, 0:size].astype(float)
+    c = size / 2
+    x, y = (xx - c + 0.5) / c, (yy - c + 0.5) / c
+    r = np.hypot(x, y)
+    angle = np.arctan2(y, x)
+
+    core = np.exp(-(r / 0.1) ** 2)
+    halo = np.exp(-(r / 0.32) ** 2) * 0.6
+    # Vier lange, sich verjüngende Strahlen + vier kürzere diagonale
+    long_rays = np.abs(np.cos(2 * angle)) ** 60 * np.exp(-r / 0.32)
+    short_rays = np.abs(np.sin(2 * angle)) ** 80 * np.exp(-r / 0.14) * 0.6
+    intensity = np.clip(core + halo + long_rays + short_rays, 0, 1)
+
+    # Farbe: weißer Kern, warmes Gold nach außen
+    warm = np.clip(r / 0.5, 0, 1)
+    red = 255 * np.ones_like(r)
+    green = 255 - 50 * warm
+    blue = 255 - 150 * warm
+    out = np.dstack([red, green, blue, intensity * 255]).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
+
+def fx_constellation():
+    """Feines Sternbild-Ornament für Panel-Ecken (cremefarben, halbtransparent)."""
+    w, h = 512 * 2, 256 * 2
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    stars = [(70, 380), (190, 300), (300, 330), (390, 210), (520, 250), (640, 120), (800, 170), (930, 80),
+             (700, 300), (860, 360)]
+    lines = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (4, 8), (8, 9)]
+    cream = (255, 241, 214)
+    for a, b in lines:
+        d.line([stars[a], stars[b]], fill=cream + (110,), width=3)
+    for i, (x, y) in enumerate(stars):
+        r = 9 if i in (3, 5, 7) else 6
+        d.ellipse((x - r * 2.2, y - r * 2.2, x + r * 2.2, y + r * 2.2), fill=cream + (40,))
+        d.ellipse((x - r, y - r, x + r, y + r), fill=cream + (230,))
+    return img.resize((512, 256), Image.LANCZOS)
+
+
+def main():
     icons = {
         "icon_star": icon_star,
         "icon_stardust": icon_stardust,
@@ -323,9 +299,10 @@ def main() -> None:
     }
     for name, builder in icons.items():
         save(name, builder())
-    OUT.mkdir(parents=True, exist_ok=True)
     fx_glow().save(OUT / "fx_glow.png")
     fx_sparkle().save(OUT / "fx_sparkle.png")
+    fx_star().save(OUT / "fx_star.png")
+    fx_constellation().save(OUT / "fx_constellation.png")
     print("fx done")
 
 

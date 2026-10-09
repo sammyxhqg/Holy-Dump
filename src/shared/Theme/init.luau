@@ -6,28 +6,37 @@ local Typography = require(script.Typography)
 local Motion = require(script.Motion)
 local Layout = require(script.Layout)
 
-local function sequence(...: Color3): ColorSequence
-	local colors = { ... }
-	local keypoints = {}
-	for index, color in colors do
-		table.insert(keypoints, ColorSequenceKeypoint.new((index - 1) / (#colors - 1), color))
-	end
-	return ColorSequence.new(keypoints)
-end
+-- Button-Stile: Füllung, Unterkante (Tiefe), Rand, Innenlinie, Textfarbe
+export type Surface = { Fill: Color3, Shadow: Color3, Rim: Color3?, Inner: Color3, Text: Color3 }
 
-local Gradients = table.freeze({
-	Gold = sequence(Colors.StarPale, Colors.Star, Colors.StarWarm),
-	Night = sequence(Colors.NightSoft, Colors.Night),
-	Panel = sequence(Colors.NightLift, Colors.Night),
-	Primary = sequence(Colors.StarPale, Colors.Star, Colors.StarWarm),
-	Secondary = sequence(Colors.NightLift, Colors.NightSoft),
-	Pink = sequence(Colors.Pink, Colors.Violet),
-	Cyan = sequence(Colors.Cyan, Colors.Violet),
+local Surfaces = table.freeze({
+	-- Sternengold wie das Logo: Hauptaktion (Play)
+	Primary = table.freeze({
+		Fill = Colors.Star,
+		Shadow = Colors.StarShadow,
+		Rim = nil,
+		Inner = Colors.BrassLight,
+		Text = Colors.TextDark,
+	}),
+	-- Emaille mit Messingrand: Nebenaktionen
+	Secondary = table.freeze({
+		Fill = Colors.Enamel,
+		Shadow = Colors.EnamelDeep,
+		Rim = Colors.Brass,
+		Inner = Colors.EnamelLight,
+		Text = Colors.Cream,
+	}),
 })
+
+-- Unterkante zu einer beliebigen Akzentfarbe
+local function shadowOf(color: Color3): Color3
+	local h, s, v = color:ToHSV()
+	return Color3.fromHSV(h, math.min(1, s * 1.1), v * 0.68)
+end
 
 local Theme = {
 	Colors = Colors,
-	Gradients = Gradients,
+	Surfaces = Surfaces,
 	Fonts = Typography.Fonts,
 	TextSize = Typography.Sizes,
 	Motion = Motion,
@@ -41,7 +50,15 @@ local Theme = {
 		Min = Layout.MinScale,
 		Max = Layout.MaxScale,
 	}),
-	sequence = sequence,
+	-- Panels: Emaille-Plakette mit Messing-Doppelkante
+	Panel = table.freeze({
+		Transparency = 0,
+		RimThickness = 2.5,
+		InnerInset = 7,
+		InnerTransparency = 0.6,
+		Backdrop = 0.45,
+	}),
+	shadowOf = shadowOf,
 }
 
 export type MotionToken = Motion.MotionToken

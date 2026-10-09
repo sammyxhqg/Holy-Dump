@@ -83,7 +83,7 @@ local Settings: { SettingDef } = {
 		Kind = "Choice",
 		Category = "Language",
 		LabelKey = "settings.language",
-		Default = "Auto",
+		Default = "en",
 		Choices = {
 			{ Value = "Auto", LabelKey = "settings.language.auto" },
 			{ Value = "de", LabelKey = "settings.language.de" },

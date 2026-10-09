@@ -1,5 +1,7 @@
 --!strict
--- Text mit Theme-Defaults und optionaler Kontur.
+-- Text mit Theme-Defaults.
+--   Soft   – dezenter, halbtransparenter Schatten für Lesbarkeit über der 3D-Welt
+--   Stroke – echte Kontur (nur fürs Logo / große Display-Schrift gedacht)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,6 +16,7 @@ export type Props = {
 	TextSize: number?,
 	TextColor3: Color3?,
 	TextTransparency: any?,
+	Soft: boolean?,
 	Stroke: Color3?,
 	StrokeThickness: number?,
 	Size: UDim2?,
@@ -38,6 +41,12 @@ local function Label(props: Props)
 			Thickness = props.StrokeThickness or Theme.Stroke.Medium,
 			LineJoinMode = Enum.LineJoinMode.Round,
 			Transparency = props.TextTransparency,
+		})
+	elseif props.Soft then
+		children.Soft = e("UIStroke", {
+			Color = Theme.Colors.Shadow,
+			Thickness = 1.5,
+			Transparency = 0.6,
 		})
 	end
 	if props.children then

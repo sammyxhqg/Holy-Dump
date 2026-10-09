@@ -64,6 +64,8 @@ TOKEN_COLORS = {
     "AwningA": (1.0, 0.44, 0.71),
     "AwningB": (1.0, 0.98, 0.95),
     "Metal": (0.55, 0.55, 0.70),
+    "Path": (0.95, 0.85, 0.66),
+    "PathEdge": (0.85, 0.70, 0.48),
 }
 
 rng = random.Random(7)
@@ -297,6 +299,44 @@ def export_all() -> None:
     bpy.ops.object.select_all(action="DESELECT")
 
 
+# --------------------------------------------------------------------------- Organik
+
+
+def wavy_lip(major: float, z: float, minor: float, local: random.Random):
+    """Torus, dessen Querschnitt rundherum unregelmäßig wellt und nach unten tropft."""
+    segments = max(48, int(2 * math.pi * major / (minor * 0.7)))
+    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, major_segments=segments,
+                                     minor_segments=8, location=(0, 0, 0))
+    obj = active()
+    waves = max(10, int(2 * math.pi * major / (minor * 3.2)))
+    phase_a, phase_b = local.uniform(0, 6.28), local.uniform(0, 6.28)
+    for v in obj.data.vertices:
+        theta = math.atan2(v.co.y, v.co.x)
+        center = Vector((math.cos(theta) * major, math.sin(theta) * major, 0))
+        offset = v.co - center
+        bump = 0.5 + 0.5 * math.sin(theta * waves + phase_a)
+        irregular = 0.85 + 0.3 * (0.5 + 0.5 * math.sin(theta * 3 + phase_b))
+        offset *= irregular * (0.85 + 0.35 * bump)
+        droop = max(0.0, -offset.z) * 0.9 * bump ** 2
+        v.co = center + offset - Vector((0, 0, droop))
+    obj.location = (0, 0, z)
+    bpy.ops.object.transform_apply(location=True)
+    return finalize(obj, "Grass", True)
+
+
+def organic(obj, strength: float, scale: float, seed: int):
+    """Leichte, weiche Unregelmäßigkeit – nimmt Grundformen das 'Perfekte'."""
+    return displace(obj, strength, size=scale, seed=seed)
+
+
+def bend(obj, amount: float, height: float):
+    """Krümmt ein Objekt sanft entlang X (z. B. Baumstamm)."""
+    for v in obj.data.vertices:
+        t = min(max((v.co.z + height / 2) / height, 0.0), 1.0)  # lokale Höhe 0..1
+        v.co.x += amount * t * t
+    return obj
+
+
 # --------------------------------------------------------------------------- Assets
 
 
@@ -304,15 +344,10 @@ def island(radius: float, under_depth: float, seed: int, drips: int):
     """Schwebende Insel: Gras-Deckel mit Tropfkante, felsige Unterseite."""
     top_h = max(1.2, radius * 0.07)
     top = cylinder(radius, top_h, (0, 0, -top_h / 2), "Grass", verts=48, bevel=top_h * 0.45)
-    # Gewellte Graslippe: überlappende, flache Bögen rund um die Kante
+    # Durchgehende, gewellte Graslippe (ein Torus mit Wellen und kleinen "Tropfen")
     local = random.Random(seed)
-    lip = min(max(radius * 0.04, 1.0), 2.6)
-    count = max(12, int(2 * math.pi * radius / (lip * 1.5)))
-    for i in range(count):
-        a = 2 * math.pi * i / count
-        r = radius * 0.99
-        uvsphere(lip * local.uniform(0.9, 1.15), (math.cos(a) * r, math.sin(a) * r, -top_h * 0.55), "Grass",
-                 seg=8, rings=4, scale=(1, 1, local.uniform(1.1, 1.6)))
+    lip = min(max(radius * 0.045, 0.9), 2.8)
+    wavy_lip(radius * 0.985, -top_h * 0.55, lip, local)
     # Erdschicht + Fels
     band = cylinder(radius * 0.97, top_h * 1.4, (0, 0, -top_h * 1.6), "RockDark", verts=40)
     displace(band, radius * 0.03, size=radius * 0.25, seed=seed)
@@ -351,6 +386,13 @@ def build_observatory():
     cylinder(radius + 2.5, 1.6, (0, 0, 0.8), "Stone", verts=40, bevel=0.5)  # Sockel
     cylinder(radius, height, (0, 0, 1.6 + height / 2), "Wall", verts=40, bevel=0.6)
     cylinder(radius + 0.4, 0.9, (0, 0, 4.2), "Brass", verts=40, bevel=0.3)  # Zierband
+    # Unregelmäßige Sockelsteine geben der glatten Wand handgemachten Charakter
+    stones = random.Random(5)
+    for i in range(34):
+        a = 2 * math.pi * i / 34 + stones.uniform(-0.03, 0.03)
+        w, h = stones.uniform(2.2, 3.0), stones.uniform(1.0, 1.5)
+        box((0.7, w, h), (math.cos(a) * (radius + 0.15), math.sin(a) * (radius + 0.15), 1.6 + h / 2 + 0.1),
+            "Stone", bevel=0.25, rot=(0, 0, a))
     cylinder(radius + 1.6, 1.4, (0, 0, 1.6 + height + 0.7), "Stone", verts=40, bevel=0.5)  # Terrassenrand
     # Zinnen der Terrasse
     for i in range(20):
@@ -419,7 +461,7 @@ def build_telescope_tube():
     cylinder(radius, length, (0, -length * 0.35, 0), "TubeWhite", verts=24, rot=(math.pi / 2, 0, 0), bevel=0.3)
     cylinder(radius * 1.25, 3.0, (0, -length * 0.35 - length / 2, 0), "TubeWhite", verts=24,
              rot=(math.pi / 2, 0, 0), bevel=0.4)  # Objektivkappe
-    cylinder(radius * 1.05, 0.4, (0, -length * 0.35 - length / 2 - 1.55, 0), "Lens", verts=24,
+    cylinder(radius * 0.8, 0.3, (0, -length * 0.35 - length / 2 - 1.5, 0), "Lens", verts=24,
              rot=(math.pi / 2, 0, 0))
     for y in (-length * 0.7, -length * 0.35, 0, length * 0.08):
         torus(radius * 1.04, 0.38, (0, y, 0), "Brass", rot=(math.pi / 2, 0, 0), major_seg=24, minor_seg=6)
@@ -530,16 +572,19 @@ def build_trading_arch():
 
 
 def build_tree_round():
-    cone(1.1, 0.7, 6, (0, 0, 3), "Trunk", verts=10)
-    for x, y, z, r in ((0, 0, 8.2, 3.6), (1.9, 0.6, 6.9, 2.5), (-1.7, -0.9, 7.1, 2.4), (0.3, 1.6, 9.8, 2.2)):
-        ico(r, (x, y, z), "Leaf", subdiv=3)
+    trunk = cone(1.15, 0.6, 6.4, (0, 0, 3.2), "Trunk", verts=10)
+    bend(trunk, 0.9, 6.4)
+    for i, (x, y, z, r) in enumerate(((0.6, 0, 8.4, 3.5), (2.3, 0.6, 7.1, 2.4), (-1.5, -0.9, 7.3, 2.6),
+                                      (0.9, 1.5, 10.0, 2.1), (-0.6, 1.0, 9.4, 1.8))):
+        organic(ico(r, (x, y, z), "Leaf", subdiv=3, scale=(1, 1, 0.88)), r * 0.16, r * 0.9, 40 + i)
 
 
 def build_tree_star():
-    """Nachtbaum mit türkiser Krone und leuchtenden Sternfrüchten."""
-    cone(0.9, 0.5, 7, (0, 0, 3.5), "Trunk", verts=10)
-    for x, y, z, r in ((0, 0, 9.0, 3.2), (0, 0, 11.6, 2.4), (0, 0, 13.6, 1.5)):
-        ico(r, (x, y, z), "LeafTeal", subdiv=3, scale=(1, 1, 0.75))
+    """Nachtbaum mit türkiser, gestufter Krone und leuchtenden Sternfrüchten."""
+    trunk = cone(0.95, 0.45, 7.4, (0, 0, 3.7), "Trunk", verts=10)
+    bend(trunk, -0.7, 7.4)
+    for i, (x, y, z, r) in enumerate(((-0.3, 0, 9.0, 3.3), (-0.5, 0.2, 11.6, 2.4), (-0.6, -0.1, 13.6, 1.5))):
+        organic(ico(r, (x, y, z), "LeafTeal", subdiv=3, scale=(1, 1, 0.72)), r * 0.13, r * 0.9, 60 + i)
     for i in range(5):
         a = 2 * math.pi * i / 5
         puffy_star(0.55, 0.26, 0.3, (math.cos(a) * 3.0, math.sin(a) * 3.0, 8.6 + (i % 2)), "Glow", subdiv=0,
@@ -547,8 +592,9 @@ def build_tree_star():
 
 
 def build_bush():
-    for x, y, z, r in ((0, 0, 1.4, 1.9), (1.6, 0.4, 1.0, 1.4), (-1.5, -0.3, 1.0, 1.3), (0.2, 1.3, 1.1, 1.2)):
-        ico(r, (x, y, z), "Leaf", subdiv=3)
+    for i, (x, y, z, r) in enumerate(((0, 0, 1.3, 1.9), (1.7, 0.4, 0.9, 1.4), (-1.5, -0.3, 0.9, 1.35),
+                                      (0.3, 1.3, 1.0, 1.15))):
+        organic(ico(r, (x, y, z), "Leaf", subdiv=3, scale=(1, 1, 0.8)), r * 0.18, r * 0.8, 80 + i)
 
 
 def build_star_flower():
@@ -561,7 +607,8 @@ def build_star_flower():
 
 def build_mushroom():
     cone(0.6, 0.45, 1.8, (0, 0, 0.9), "MushroomStem", verts=12)
-    uvsphere(1.4, (0, 0, 1.9), "MushroomCap", seg=16, rings=8, scale=(1, 1, 0.6))
+    cap = uvsphere(1.4, (0, 0, 1.9), "MushroomCap", seg=20, rings=10, scale=(1, 1, 0.6))
+    organic(cap, 0.12, 1.2, 91)
     for i in range(6):
         a = 2 * math.pi * i / 6 + 0.3
         uvsphere(0.25, (math.cos(a) * 0.95, math.sin(a) * 0.95, 2.35), "Spots", seg=8, rings=4,
@@ -611,6 +658,97 @@ def build_star_lamp():
     puffy_star(0.7, 0.32, 0.35, (0, 0, 3.2), "Glow", subdiv=1)
 
 
+# Lobby-Layout (muss zu tools/studio/01_build_base.luau passen). Winkel ab +Z
+# in Roblox; Blender-Koordinaten: x = sin(a)*d, y = -cos(a)*d.
+RING_RADIUS = 31
+PATH_AREAS = ((-68, 47), (68, 47), (140, 46), (-140, 48))
+SPAWN_CENTER = 50
+
+
+def roblox_polar(angle_deg: float, distance: float):
+    a = math.radians(angle_deg)
+    return math.sin(a) * distance, -math.cos(a) * distance
+
+
+def path_shapes(grow: float, height: float, z: float, collection_name: str):
+    """Legt alle Wegformen (Ring, Stichwege, Plätze) als Einzelteile in eine Collection."""
+    parts = bpy.data.collections.new(collection_name)
+    bpy.context.scene.collection.children.link(parts)
+    layer = bpy.context.view_layer.layer_collection.children[collection_name]
+    previous = bpy.context.view_layer.active_layer_collection
+    bpy.context.view_layer.active_layer_collection = layer
+
+    def slab(radius, x, y):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=radius + grow, depth=height, location=(x, y, z))
+
+    def strip(x0, y0, x1, y1, width):
+        length = math.hypot(x1 - x0, y1 - y0)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=((x0 + x1) / 2, (y0 + y1) / 2, z),
+                                        rotation=(0, 0, math.atan2(y1 - y0, x1 - x0)))
+        obj = active()
+        obj.scale = (length, width + grow * 2, height)
+
+    # Ring als Scheibe; das Loch wird später abgezogen
+    slab(RING_RADIUS + 3.8, 0, 0)
+    for angle, distance in PATH_AREAS:
+        x0, y0 = roblox_polar(angle, RING_RADIUS)
+        x1, y1 = roblox_polar(angle, distance)
+        strip(x0, y0, x1, y1, 6.5)
+        slab(9.6, x1, y1)
+    strip(0, -RING_RADIUS, 0, -(SPAWN_CENTER - 6), 7)
+    slab(10.5, 0, -SPAWN_CENTER)
+    bpy.context.view_layer.active_layer_collection = previous
+    return parts
+
+
+def build_paths_layer(token: str, grow: float, z: float, height: float):
+    parts = path_shapes(grow, height, z, f"_{token}_parts")
+    objs = list(parts.objects)
+    base = objs[0]
+    bpy.context.view_layer.objects.active = base
+    for other in objs[1:]:
+        mod = base.modifiers.new("Union", "BOOLEAN")
+        mod.operation = "UNION"
+        mod.solver = "EXACT"
+        mod.object = other
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    # Loch in der Ringmitte (Sternwarten-Wiese)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=RING_RADIUS - 3.8 - grow, depth=height * 3,
+                                        location=(0, 0, z))
+    hole = active()
+    bpy.context.view_layer.objects.active = base
+    mod = base.modifiers.new("Hole", "BOOLEAN")
+    mod.operation = "DIFFERENCE"
+    mod.solver = "EXACT"
+    mod.object = hole
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    for other in objs[1:] + [hole]:
+        bpy.data.objects.remove(other, do_unlink=True)
+    # In die Asset-Collection verschieben, weiche Kante
+    target = bpy.data.collections["Paths"]
+    parts.objects.unlink(base)
+    target.objects.link(base)
+    bpy.data.collections.remove(parts)
+    bevel = base.modifiers.new("Bevel", "BEVEL")
+    bevel.width = height * 0.45
+    bevel.segments = 2
+    bevel.limit_method = "ANGLE"
+    finalize(base, token, smooth=False)
+
+
+def build_paths():
+    """Alle Wege und Plätze als ein Mesh: helle Lauffläche + dunklerer Rand."""
+    build_paths_layer("PathEdge", 0.7, 0.05, 0.2)
+    build_paths_layer("Path", 0.0, 0.14, 0.24)
+    # Goldener Ring auf der Spawn-Plaza
+    bpy.ops.mesh.primitive_torus_add(major_radius=6.0, minor_radius=0.35, major_segments=64, minor_segments=6,
+                                     location=(0, -SPAWN_CENTER, 0.26))
+    ring = active()
+    ring.scale = (1, 1, 0.35)
+    bpy.ops.object.transform_apply(scale=True)
+    finalize(ring, "Brass", True)
+
+
 ASSETS = {
     "IslandMain": build_island_main,
     "IslandSmall": build_island_small,
@@ -634,6 +772,7 @@ ASSETS = {
     "Lantern": build_lantern,
     "DecoStar": build_deco_star,
     "StarLamp": build_star_lamp,
+    "Paths": build_paths,
 }
 
 

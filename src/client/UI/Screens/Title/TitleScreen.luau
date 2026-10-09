@@ -99,11 +99,10 @@ local function TitleScreen()
 			}),
 			Tagline = e(Label, {
 				Text = t("title.tagline"),
-				Font = Theme.Fonts.Display,
+				Font = Theme.Fonts.BodyBold,
 				TextSize = layout.Tagline,
 				TextColor3 = Theme.Colors.StarPale,
-				Stroke = Theme.Colors.Outline,
-				StrokeThickness = Theme.Stroke.Medium,
+				Soft = true,
 				Size = UDim2.new(1, 0, 0, 34),
 				Position = UDim2.new(0.5, 0, 0.48, layout.LogoSize / 2 + layout.Gap * 1.5),
 				AnchorPoint = Vector2.new(0.5, 0),
@@ -147,7 +146,6 @@ local function TitleScreen()
 			}),
 			Credits = e(Button, {
 				Text = t("title.credits"),
-				Icon = "Sparkle",
 				Variant = "Secondary",
 				Size = UDim2.fromOffset(layout.Button.X, layout.Button.Y),
 				LayoutOrder = 3,

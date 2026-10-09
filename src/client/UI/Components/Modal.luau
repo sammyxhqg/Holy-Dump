@@ -1,6 +1,7 @@
 --!strict
--- Modales Panel mit abgedunkeltem Hintergrund. Gleitet weich ein/aus,
--- schließt per Close-Button, Klick auf den Hintergrund oder Gamepad-B.
+-- Modales Panel als Sternwarten-Plakette: Emaille, Messing-Doppelkante,
+-- Sternbild-Ornament, Titel in der Logo-Schrift. Gleitet weich ein/aus,
+-- schließt per Medaillon-Button, Klick auf den Hintergrund oder Gamepad-B.
 
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
@@ -10,22 +11,79 @@ local React = require(ReplicatedStorage.Packages.React)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 
 local AppStore = require(script.Parent.Parent.Parent.Stores.AppStore)
+local Icon = require(script.Parent.Icon)
 local IconButton = require(script.Parent.IconButton)
-local Label = require(script.Parent.Label)
+local Plaque = require(script.Parent.Plaque)
 local useMotion = require(script.Parent.Parent.Hooks.useMotion)
 local useViewport = require(script.Parent.Parent.Hooks.useViewport)
 
 local e = React.createElement
 
+local HEADER = 84
+
 export type Props = {
 	Visible: boolean,
 	Title: string,
-	Icon: string?,
-	Accent: Color3?,
+	Accent: Color3?, -- Farbe des Sterns im Zierstrich unter dem Titel
 	OnClose: () -> (),
 	Width: number?,
 	children: any?,
 }
+
+-- Titel wie das Logo: Messing mit dunkler Extrusion
+local function Title(props: { Text: string })
+	local function layer(color: Color3, offset: number, z: number)
+		return e("TextLabel", {
+			BackgroundTransparency = 1,
+			Text = props.Text,
+			FontFace = Theme.Fonts.Title,
+			TextSize = Theme.TextSize.H2,
+			TextColor3 = color,
+			Size = UDim2.fromScale(1, 1),
+			Position = UDim2.fromOffset(0, offset),
+			ZIndex = z,
+		})
+	end
+	return e("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, -140, 0, 40),
+		Position = UDim2.new(0.5, 0, 0, 22),
+		AnchorPoint = Vector2.new(0.5, 0),
+	}, {
+		Depth = layer(Theme.Colors.BrassDark, 3, 1),
+		Face = layer(Theme.Colors.Brass, 0, 2),
+	})
+end
+
+-- Zierstrich: zwei feine Linien mit einem kleinen Stern in der Mitte
+local function Flourish(props: { Accent: Color3, Y: number })
+	local function line(side: number)
+		return e("Frame", {
+			BackgroundColor3 = Theme.Colors.Brass,
+			BackgroundTransparency = 0.45,
+			BorderSizePixel = 0,
+			Size = UDim2.fromOffset(90, 1),
+			Position = UDim2.new(0.5, side * 18, 0.5, 0),
+			AnchorPoint = Vector2.new(if side < 0 then 1 else 0, 0.5),
+		})
+	end
+	return e("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 16),
+		Position = UDim2.fromOffset(0, props.Y),
+	}, {
+		Left = line(-1),
+		Right = line(1),
+		Star = e(Icon, {
+			Name = "Star",
+			Color = props.Accent,
+			Tint = true,
+			Size = UDim2.fromOffset(16, 16),
+			Position = UDim2.fromScale(0.5, 0.5),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+		}),
+	})
+end
 
 local function ModalContent(props: Props)
 	local mounted = useMotion.useMounted()
@@ -36,7 +94,6 @@ local function ModalContent(props: Props)
 
 	local width = math.min(props.Width or Theme.Size.PanelWidth, canvas.X - Theme.Spacing.L * 2)
 	local height = math.min(Theme.Size.PanelMaxHeight, canvas.Y - Theme.Spacing.L * 2)
-	local accent = props.Accent or Theme.Colors.Star
 
 	-- Gamepad: B schließt, Auswahl springt ins Panel
 	React.useEffect(function()
@@ -72,7 +129,7 @@ local function ModalContent(props: Props)
 			Selectable = false,
 			BackgroundColor3 = Theme.Colors.NightDeep,
 			BackgroundTransparency = progress:map(function(value: number)
-				return 1 - value * 0.5
+				return 1 - value * (1 - Theme.Panel.Backdrop)
 			end),
 			-- Übergroß, damit auch Topbar und Safe-Area-Ränder abgedunkelt werden
 			Size = UDim2.new(1, 600, 1, 600),
@@ -87,92 +144,46 @@ local function ModalContent(props: Props)
 			end),
 			Size = UDim2.fromOffset(width, height),
 			Position = progress:map(function(value: number)
-				return UDim2.new(0.5, 0, 0.5, (1 - value) * 48)
+				return UDim2.new(0.5, 0, 0.5, (1 - value) * 36)
 			end),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			ref = panelRef,
 		}, {
-			Corner = e("UICorner", { CornerRadius = UDim.new(0, Theme.Radius.L) }),
-			-- Eigener Hintergrund-Frame: ein UIGradient direkt auf der CanvasGroup
-			-- würde den gesamten Inhalt mit einfärben
-			Background = e("Frame", {
-				BackgroundColor3 = Color3.new(1, 1, 1),
-				-- Eingerückt, damit die Kontur nicht von der CanvasGroup abgeschnitten wird
-				Size = UDim2.new(1, -Theme.Stroke.Thick * 2, 1, -Theme.Stroke.Thick * 2),
-				Position = UDim2.fromScale(0.5, 0.5),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				ZIndex = 0,
-			}, {
-				Corner = e("UICorner", { CornerRadius = UDim.new(0, Theme.Radius.L) }),
-				Gradient = e("UIGradient", { Color = Theme.Gradients.Panel, Rotation = 90 }),
-				Stroke = e("UIStroke", {
-					Color = accent,
-					Thickness = Theme.Stroke.Thick,
-					Transparency = 0.15,
-				}),
-			}),
-
-			Header = e("Frame", {
-				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 84),
-			}, {
-				Padding = e("UIPadding", {
-					PaddingLeft = UDim.new(0, Theme.Spacing.XL),
-					PaddingRight = UDim.new(0, Theme.Spacing.L),
-				}),
-				Title = e(Label, {
-					Text = props.Title,
-					Font = Theme.Fonts.Display,
-					TextSize = Theme.TextSize.H2,
-					TextColor3 = accent,
-					Stroke = Theme.Colors.Outline,
-					StrokeThickness = Theme.Stroke.Medium,
-					XAlignment = Enum.TextXAlignment.Left,
-					Size = UDim2.new(1, -80, 1, 0),
-				}),
-				Close = e(IconButton, {
-					Icon = "Close",
-					Accent = Theme.Colors.Pink,
-					Size = 60,
-					Position = UDim2.new(1, 0, 0.5, 0),
-					AnchorPoint = Vector2.new(1, 0.5),
-					Sound = "Close",
-					OnActivated = props.OnClose,
-				}),
-			}),
-
-			Divider = e("Frame", {
-				BackgroundColor3 = accent,
-				BackgroundTransparency = 0.6,
-				BorderSizePixel = 0,
-				Size = UDim2.new(1, -Theme.Spacing.XL * 2, 0, 3),
-				Position = UDim2.new(0.5, 0, 0, 84),
-				AnchorPoint = Vector2.new(0.5, 0),
-			}, {
-				Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+			Plaque = e(Plaque, { Ornament = true }),
+			Title = e(Title, { Text = props.Title }),
+			Flourish = e(Flourish, { Accent = props.Accent or Theme.Colors.Brass, Y = 66 }),
+			Close = e(IconButton, {
+				Icon = "Close",
+				Accent = Theme.Colors.Cream,
+				Size = 44,
+				Position = UDim2.new(1, -Theme.Spacing.L, 0, Theme.Spacing.L),
+				AnchorPoint = Vector2.new(1, 0),
+				Sound = "Close",
+				OnActivated = props.OnClose,
 			}),
 
 			Body = e("ScrollingFrame", {
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
-				Size = UDim2.new(1, 0, 1, -96),
-				Position = UDim2.fromOffset(0, 92),
+				Size = UDim2.new(1, 0, 1, -(HEADER + 12)),
+				Position = UDim2.fromOffset(0, HEADER + 4),
 				CanvasSize = UDim2.new(),
 				AutomaticCanvasSize = Enum.AutomaticSize.Y,
 				ScrollingDirection = Enum.ScrollingDirection.Y,
-				ScrollBarThickness = 6,
-				ScrollBarImageColor3 = Theme.Colors.TextMuted,
+				ScrollBarThickness = 4,
+				ScrollBarImageColor3 = Theme.Colors.Brass,
+				ScrollBarImageTransparency = 0.4,
 				Selectable = false,
 			}, {
 				Padding = e("UIPadding", {
 					PaddingLeft = UDim.new(0, Theme.Spacing.XL),
 					PaddingRight = UDim.new(0, Theme.Spacing.XL),
-					PaddingTop = UDim.new(0, Theme.Spacing.M),
+					PaddingTop = UDim.new(0, Theme.Spacing.S),
 					PaddingBottom = UDim.new(0, Theme.Spacing.XL),
 				}),
 				Layout = e("UIListLayout", {
 					SortOrder = Enum.SortOrder.LayoutOrder,
-					Padding = UDim.new(0, Theme.Spacing.M),
+					Padding = UDim.new(0, Theme.Spacing.S),
 					HorizontalAlignment = Enum.HorizontalAlignment.Center,
 				}),
 				Content = e(React.Fragment, nil, props.children),

@@ -1,5 +1,5 @@
 --!strict
--- Kleines Pill-Label, z. B. "Bald verfügbar".
+-- Kleines Messing-Schild, z. B. "Coming soon".
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -21,17 +21,16 @@ export type Props = {
 }
 
 local function Badge(props: Props)
-	local color = props.Color or Theme.Colors.Star
+	local size = props.TextSize or Theme.TextSize.Small
 	return e("Frame", {
-		BackgroundColor3 = color,
+		BackgroundColor3 = props.Color or Theme.Colors.Brass,
 		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, (props.TextSize or Theme.TextSize.Small) + 14),
+		Size = UDim2.fromOffset(0, size + 12),
 		Position = props.Position,
 		AnchorPoint = props.AnchorPoint,
 		LayoutOrder = props.LayoutOrder,
 	}, {
 		Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-		Stroke = e("UIStroke", { Color = Theme.Colors.Outline, Thickness = Theme.Stroke.Medium }),
 		Padding = e("UIPadding", {
 			PaddingLeft = UDim.new(0, Theme.Spacing.M),
 			PaddingRight = UDim.new(0, Theme.Spacing.M),
@@ -39,7 +38,7 @@ local function Badge(props: Props)
 		Text = e(Label, {
 			Text = props.Text,
 			Font = Theme.Fonts.Display,
-			TextSize = props.TextSize or Theme.TextSize.Small,
+			TextSize = size,
 			TextColor3 = props.TextColor or Theme.Colors.TextDark,
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromScale(0, 1),

@@ -1,6 +1,7 @@
 --!strict
--- Knuffiger, "dicker" Button mit Unterkante, Glanzlicht und weicher
--- Hover-/Press-Animation. Varianten: Primary (Sternengold), Secondary (Nacht), Accent.
+-- Button im Sternwarten-Stil: Messing (Hauptaktion) oder Emaille mit
+-- Messingrand (Nebenaktion). Solide Unterkante für Tiefe, feine Innenlinie
+-- als Detail. Hover hebt leicht an, Drücken senkt auf die Unterkante.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,15 +14,15 @@ local Pressable = require(script.Parent.Pressable)
 
 local e = React.createElement
 
-local LIP = 7
+local LIP = 6
+local INSET = 4
 
-export type Variant = "Primary" | "Secondary" | "Accent"
+export type Variant = "Primary" | "Secondary"
 
 export type Props = {
 	Text: string,
 	Icon: string?,
 	Variant: Variant?,
-	Accent: Color3?, -- Farbe für Variant "Accent"
 	Size: UDim2?,
 	TextSize: number?,
 	Position: UDim2?,
@@ -33,38 +34,12 @@ export type Props = {
 	OnActivated: () -> (),
 }
 
-type Style = { Fill: ColorSequence, Lip: Color3, Text: Color3, TextStroke: Color3? }
-
-local function styleFor(variant: Variant, accent: Color3?): Style
-	if variant == "Secondary" then
-		return {
-			Fill = Theme.Gradients.Secondary,
-			Lip = Theme.Colors.NightDeep,
-			Text = Theme.Colors.Text,
-			TextStroke = Theme.Colors.Outline,
-		}
-	elseif variant == "Accent" then
-		local color = accent or Theme.Colors.Pink
-		return {
-			Fill = Theme.sequence(color:Lerp(Theme.Colors.StarWhite, 0.35), color),
-			Lip = color:Lerp(Theme.Colors.Outline, 0.55),
-			Text = Theme.Colors.Text,
-			TextStroke = Theme.Colors.Outline,
-		}
-	end
-	return {
-		Fill = Theme.Gradients.Primary,
-		Lip = Theme.Colors.StarWarm:Lerp(Theme.Colors.Outline, 0.45),
-		Text = Theme.Colors.TextDark,
-		TextStroke = nil,
-	}
-end
-
-local DISABLED: Style = {
-	Fill = Theme.sequence(Theme.Colors.TextMuted, Theme.Colors.NightLift),
-	Lip = Theme.Colors.NightDeep,
-	Text = Theme.Colors.Night,
-	TextStroke = nil,
+local DISABLED: Theme.Surface = {
+	Fill = Theme.Colors.EnamelDeep,
+	Shadow = Theme.Colors.NightDeep,
+	Rim = Theme.Colors.NightLift,
+	Inner = Theme.Colors.Enamel,
+	Text = Theme.Colors.CreamMuted,
 }
 
 local function Button(props: Props)
@@ -74,16 +49,20 @@ local function Button(props: Props)
 		AutoSelect = props.AutoSelect,
 		Sound = props.Sound,
 	})
-	local style = if props.Disabled then DISABLED else styleFor(props.Variant or "Primary", props.Accent)
-	local corner = UDim.new(0, Theme.Radius.Pill)
+	local surface: Theme.Surface = if props.Disabled
+		then DISABLED
+		else (Theme.Surfaces :: any)[props.Variant or "Primary"] or Theme.Surfaces.Primary
+	local radius = Theme.Radius.M
+	local fill = if press.hovered then surface.Fill:Lerp(Theme.Colors.Cream, 0.1) else surface.Fill
+	local rim = if press.selected then Theme.Colors.Cream else surface.Rim
 
 	local faceProps = {
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundColor3 = fill,
 		Size = UDim2.new(1, 0, 1, -LIP),
 		Position = press.sink:map(function(value: number)
-			return UDim2.fromOffset(0, value * (LIP - 2))
+			return UDim2.fromOffset(0, value * (LIP - 1))
 		end),
 		Selectable = not props.Disabled,
 		SelectionImageObject = Pressable.NoSelectionImage,
@@ -102,33 +81,35 @@ local function Button(props: Props)
 	}, {
 		Scale = e("UIScale", { Scale = press.scale }),
 
-		-- Dunkle Unterkante gibt dem Button Tiefe
 		Lip = e("Frame", {
-			BackgroundColor3 = style.Lip,
+			BackgroundColor3 = surface.Shadow,
 			Size = UDim2.new(1, 0, 1, -LIP),
 			Position = UDim2.fromOffset(0, LIP),
 		}, {
-			Corner = e("UICorner", { CornerRadius = corner }),
-			Stroke = e("UIStroke", { Color = Theme.Colors.Outline, Thickness = Theme.Stroke.Medium }),
+			Corner = e("UICorner", { CornerRadius = UDim.new(0, radius) }),
+			Rim = rim and e("UIStroke", { Color = surface.Shadow, Thickness = 2 }),
 		}),
 
 		Face = e("TextButton", faceProps, {
-			Corner = e("UICorner", { CornerRadius = corner }),
-			Gradient = e("UIGradient", { Color = style.Fill, Rotation = 90 }),
-			Stroke = e("UIStroke", {
+			Corner = e("UICorner", { CornerRadius = UDim.new(0, radius) }),
+			Rim = rim and e("UIStroke", {
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				Color = if press.hovered then Theme.Colors.StarWhite else Theme.Colors.Outline,
-				Thickness = if press.hovered then Theme.Stroke.Thick else Theme.Stroke.Medium,
+				Color = rim,
+				Thickness = if press.selected then 3 else 2,
 			}),
-			-- Glanzlicht oben
-			Shine = e("Frame", {
-				BackgroundColor3 = Color3.new(1, 1, 1),
-				BackgroundTransparency = if props.Variant == "Secondary" then 0.88 else 0.65,
-				Size = UDim2.new(1, -36, 0, 8),
-				Position = UDim2.new(0.5, 0, 0, 7),
-				AnchorPoint = Vector2.new(0.5, 0),
+			-- Feine Innenlinie: das "gefertigte" Detail statt Glanzstreifen
+			Inner = e("Frame", {
+				BackgroundTransparency = 1,
+				Size = UDim2.new(1, -INSET * 2, 1, -INSET * 2),
+				Position = UDim2.fromScale(0.5, 0.5),
+				AnchorPoint = Vector2.new(0.5, 0.5),
 			}, {
-				Corner = e("UICorner", { CornerRadius = corner }),
+				Corner = e("UICorner", { CornerRadius = UDim.new(0, radius - INSET) }),
+				Line = e("UIStroke", {
+					Color = surface.Inner,
+					Thickness = 1.5,
+					Transparency = 0.35,
+				}),
 			}),
 			Content = e("Frame", {
 				BackgroundTransparency = 1,
@@ -138,22 +119,21 @@ local function Button(props: Props)
 					FillDirection = Enum.FillDirection.Horizontal,
 					HorizontalAlignment = Enum.HorizontalAlignment.Center,
 					VerticalAlignment = Enum.VerticalAlignment.Center,
-					Padding = UDim.new(0, Theme.Spacing.S),
+					Padding = UDim.new(0, Theme.Spacing.S + 2),
 					SortOrder = Enum.SortOrder.LayoutOrder,
 				}),
 				Icon = props.Icon and e(Icon, {
 					Name = props.Icon,
-					Size = UDim2.fromOffset(Theme.Size.Icon, Theme.Size.Icon),
-					Color = style.Text,
+					Size = UDim2.fromOffset(Theme.Size.Icon - 8, Theme.Size.Icon - 8),
+					Color = surface.Text,
+					Tint = true,
 					LayoutOrder = 1,
 				}),
 				Text = e(Label, {
 					Text = props.Text,
 					Font = Theme.Fonts.Display,
 					TextSize = props.TextSize or Theme.TextSize.Button,
-					TextColor3 = style.Text,
-					Stroke = style.TextStroke,
-					StrokeThickness = Theme.Stroke.Thin,
+					TextColor3 = surface.Text,
 					Size = UDim2.fromScale(0, 1),
 					AutomaticSize = Enum.AutomaticSize.X,
 					LayoutOrder = 2,

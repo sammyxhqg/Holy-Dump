@@ -10,6 +10,7 @@ Ausführen:
 """
 
 import json
+import math
 from pathlib import Path
 
 import bpy
@@ -21,6 +22,81 @@ PRECISION = 3
 
 def to_roblox(v):
     return (v[0], v[2], -v[1])
+
+
+# Gemalte Farbverläufe pro Token (Vertex-Farben). Leuchtende Tokens (Neon) fehlen
+# bewusst – sie bekommen ihre Farbe in Studio über MeshPart.Color.
+#   mode "height": unten -> oben,  "radial": Mitte -> Rand
+#   noise: Stärke der weichen Fleckigkeit
+def hexrgb(value):
+    value = value.lstrip("#")
+    return tuple(int(value[i : i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+GRADIENTS = {
+    "Grass": ("radial", "#72DC8A", "#3BAE6A", 0.07),
+    "GrassDark": ("height", "#2A8C5E", "#45B97B", 0.0),
+    "Rock": ("height", "#211A55", "#6A58BE", 0.1),
+    "RockDark": ("height", "#251E5E", "#4C3E9A", 0.08),
+    "Stone": ("height", "#A49DD6", "#DEDAF8", 0.05),
+    "Wall": ("height", "#DCCFBE", "#FFF8EA", 0.03),
+    "Dome": ("height", "#3448D6", "#7393FF", 0.03),
+    "DomeDark": ("height", "#110E35", "#1E1A55", 0.0),
+    "Brass": ("height", "#D4931E", "#FFD970", 0.0),
+    "Wood": ("height", "#7E4828", "#C27E4A", 0.06),
+    "TubeWhite": ("height", "#CFCBEB", "#FFFFFF", 0.0),
+    "Leaf": ("height", "#2A8E52", "#86E596", 0.09),
+    "LeafTeal": ("height", "#1A7F80", "#5ADBC6", 0.08),
+    "Trunk": ("height", "#5E3820", "#A2683A", 0.05),
+    "MushroomCap": ("height", "#C9325F", "#FF86AB", 0.05),
+    "MushroomStem": ("height", "#E3D3B5", "#FFF8EC", 0.0),
+    "Spots": ("height", "#F2EEF8", "#FFFFFF", 0.0),
+    "Star": ("height", "#E89A22", "#FFE485", 0.0),
+    "PortalStory": ("height", "#DDAA36", "#FFE9A0", 0.0),
+    "PortalArena": ("height", "#D24A33", "#FF916E", 0.0),
+    "PortalTrade": ("height", "#25B080", "#86F4C8", 0.0),
+    "Banner": ("height", "#C9303F", "#FF6E7E", 0.0),
+    "AwningA": ("height", "#E04C8A", "#FF8FC0", 0.0),
+    "AwningB": ("height", "#E4DCD6", "#FFFFFF", 0.0),
+    "Metal": ("height", "#635F95", "#A8A3D6", 0.0),
+    "Path": ("radial", "#F6DFB2", "#E9CB94", 0.06),
+    "PathEdge": ("height", "#C99D62", "#DDB57D", 0.0),
+}
+
+
+def noise(x, y, z):
+    """Weiche, deterministische Fleckigkeit (Summe von Sinuswellen)."""
+    return (
+        math.sin(x * 0.31 + z * 0.17) + math.sin(z * 0.27 - y * 0.41 + 1.3) + math.sin(x * 0.13 - z * 0.37 + 2.1)
+    ) / 3
+
+
+def smoothstep(t):
+    t = min(max(t, 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def vertex_colors(token, verts):
+    spec = GRADIENTS.get(token)
+    if not spec:
+        return None
+    mode, low_hex, high_hex, amount = spec
+    low, high = hexrgb(low_hex), hexrgb(high_hex)
+    ys = [v[1] for v in verts]
+    y0, y1 = min(ys), max(ys)
+    cx = sum(v[0] for v in verts) / len(verts)
+    cz = sum(v[2] for v in verts) / len(verts)
+    rmax = max(math.hypot(v[0] - cx, v[2] - cz) for v in verts) or 1
+    colors = []
+    for x, y, z in verts:
+        if mode == "radial":
+            t = 1 - math.hypot(x - cx, z - cz) / rmax
+        else:
+            t = (y - y0) / ((y1 - y0) or 1)
+        t = smoothstep(t)
+        k = 1 + noise(x, y, z) * amount
+        colors.append(tuple(min(1.0, (low[i] + (high[i] - low[i]) * t) * k) for i in range(3)))
+    return colors
 
 
 def export_object(obj):
@@ -56,14 +132,18 @@ def export_object(obj):
     flat_verts = [round(v[i] - center[i], PRECISION) for v in verts for i in range(3)]
     flat_normals = [round(n[i], PRECISION) for n in normals for i in range(3)]
     flat_tris = [i for t in tris for i in t]
+    token = obj.get("token", obj.name.split("@")[-1])
+    colors = vertex_colors(token, verts)
+    flat_colors = [round(c[i], 3) for c in colors for i in range(3)] if colors else None
     return {
         "name": obj.name.split("@")[0],
-        "token": obj.get("token", obj.name.split("@")[-1]),
+        "token": token,
         "offset": [round(c, PRECISION) for c in center],
         "size": [round(hi[i] - lo[i], PRECISION) for i in range(3)],
         "verts": flat_verts,
         "normals": flat_normals,
         "tris": flat_tris,
+        "colors": flat_colors,
     }
 
 

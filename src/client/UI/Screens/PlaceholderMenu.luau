@@ -8,7 +8,7 @@ local HudMenus = require(ReplicatedStorage.Shared.Config.HudMenus)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 
 local Badge = require(script.Parent.Parent.Components.Badge)
-local Icon = require(script.Parent.Parent.Components.Icon)
+local Medallion = require(script.Parent.Parent.Components.Medallion)
 local Label = require(script.Parent.Parent.Components.Label)
 local Modal = require(script.Parent.Parent.Components.Modal)
 local useApp = require(script.Parent.Parent.Hooks.useApp)
@@ -44,28 +44,16 @@ local function PlaceholderMenu(props: { MenuId: string?, Visible: boolean, OnClo
 		Width = 520,
 		OnClose = props.OnClose,
 	}, {
-		Emblem = e("Frame", {
-			BackgroundColor3 = accent,
-			Size = UDim2.fromOffset(132, 132),
+		Emblem = e(Medallion, {
+			Icon = menu.Icon,
+			Accent = accent,
+			Size = 120,
 			LayoutOrder = 1,
-		}, {
-			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-			Gradient = e("UIGradient", {
-				Color = Theme.sequence(accent:Lerp(Theme.Colors.StarWhite, 0.45), accent),
-				Rotation = 90,
-			}),
-			Stroke = e("UIStroke", { Color = Theme.Colors.Outline, Thickness = Theme.Stroke.Thick }),
-			Icon = e(Icon, {
-				Name = menu.Icon,
-				Size = UDim2.fromScale(0.6, 0.6),
-				Position = UDim2.fromScale(0.5, 0.5),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-			}),
 		}),
 		Soon = e(Badge, {
 			Text = t("common.comingSoon"),
 			Color = Theme.Colors.Star,
-			TextSize = Theme.TextSize.Body,
+			TextSize = Theme.TextSize.Small,
 			LayoutOrder = 2,
 		}),
 		Body = e(Label, {

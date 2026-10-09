@@ -1,6 +1,6 @@
 --!strict
 -- Sternenstaub-Anzeige. Liest das Spieler-Attribut "Stardust" (Server) und
--- zählt Änderungen weich hoch.
+-- zählt Änderungen weich hoch. Flache, dunkle Pille mit Gold-Stern.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,29 +15,33 @@ local useWorld = require(script.Parent.Parent.Parent.Hooks.useWorld)
 
 local e = React.createElement
 
-local function formatNumber(value: number): string
+local HEIGHT = 52
+
+local function formatNumber(language: string, value: number): string
 	local text = tostring(math.floor(value + 0.5))
-	-- Tausenderpunkte: 12500 -> 12.500
-	local formatted = string.reverse((string.gsub(string.reverse(text), "(%d%d%d)", "%1.")))
-	return (string.gsub(formatted, "^%.", ""))
+	local separator = if language == "de" then "." else ","
+	local formatted = string.reverse((string.gsub(string.reverse(text), "(%d%d%d)", "%1" .. separator)))
+	return (string.gsub(formatted, "^[%.,]", ""))
 end
 
 local function StardustCounter(props: { LayoutOrder: number? })
 	local t = useApp.useLocale()
+	local language = useApp.useAppState(function(state)
+		return state.language
+	end)
 	local stardust = useWorld.usePlayerAttribute("Stardust", 0)
 	local shown = useMotion.useAnimatedValue(stardust, Theme.Motion.Gentle)
 
 	return e("Frame", {
-		BackgroundColor3 = Theme.Colors.NightDeep,
-		BackgroundTransparency = 0.2,
-		Size = UDim2.fromOffset(0, Theme.Size.HudPillHeight),
+		BackgroundColor3 = Theme.Colors.Panel,
+		BackgroundTransparency = 0.15,
+		Size = UDim2.fromOffset(0, HEIGHT),
 		AutomaticSize = Enum.AutomaticSize.X,
 		LayoutOrder = props.LayoutOrder,
 	}, {
 		Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-		Stroke = e("UIStroke", { Color = Theme.Colors.Star, Thickness = Theme.Stroke.Medium }),
 		Padding = e("UIPadding", {
-			PaddingLeft = UDim.new(0, 6),
+			PaddingLeft = UDim.new(0, 10),
 			PaddingRight = UDim.new(0, Theme.Spacing.L),
 		}),
 		Layout = e("UIListLayout", {
@@ -46,21 +50,10 @@ local function StardustCounter(props: { LayoutOrder: number? })
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = UDim.new(0, Theme.Spacing.S),
 		}),
-		Coin = e("Frame", {
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			Size = UDim2.fromOffset(Theme.Size.HudPillHeight - 12, Theme.Size.HudPillHeight - 12),
+		Star = e(Icon, {
+			Name = "Stardust",
+			Size = UDim2.fromOffset(HEIGHT - 14, HEIGHT - 14),
 			LayoutOrder = 1,
-		}, {
-			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-			Gradient = e("UIGradient", { Color = Theme.Gradients.Gold, Rotation = 90 }),
-			Stroke = e("UIStroke", { Color = Theme.Colors.Outline, Thickness = Theme.Stroke.Thin }),
-			Icon = e(Icon, {
-				Name = "Stardust",
-				Color = Theme.Colors.StarWarm,
-				Size = UDim2.fromScale(0.72, 0.72),
-				Position = UDim2.fromScale(0.5, 0.5),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-			}),
 		}),
 		Texts = e("Frame", {
 			BackgroundTransparency = 1,
@@ -69,26 +62,25 @@ local function StardustCounter(props: { LayoutOrder: number? })
 			LayoutOrder = 2,
 		}, {
 			Caption = e(Label, {
-				Text = t("hud.stardust"),
-				Font = Theme.Fonts.BodyBold,
-				TextSize = Theme.TextSize.Tiny,
+				Text = string.upper(t("hud.stardust")),
+				Font = Theme.Fonts.Heavy,
+				TextSize = 12,
 				TextColor3 = Theme.Colors.TextMuted,
 				XAlignment = Enum.TextXAlignment.Left,
 				AutomaticSize = Enum.AutomaticSize.X,
-				Size = UDim2.new(0, 0, 0, 18),
-				Position = UDim2.fromOffset(0, 5),
+				Size = UDim2.fromOffset(0, 14),
+				Position = UDim2.fromOffset(0, 7),
 			}),
 			Value = e(Label, {
-				Text = shown:map(formatNumber),
+				Text = shown:map(function(value: number)
+					return formatNumber(language, value)
+				end),
 				Font = Theme.Fonts.Display,
 				TextSize = Theme.TextSize.H3,
-				TextColor3 = Theme.Colors.StarPale,
-				Stroke = Theme.Colors.Outline,
-				StrokeThickness = Theme.Stroke.Thin,
 				XAlignment = Enum.TextXAlignment.Left,
 				AutomaticSize = Enum.AutomaticSize.X,
-				Size = UDim2.new(0, 0, 0, 30),
-				Position = UDim2.fromOffset(0, 22),
+				Size = UDim2.fromOffset(0, 26),
+				Position = UDim2.fromOffset(0, 20),
 			}),
 		}),
 	})

@@ -9,6 +9,7 @@ local SettingsSchema = require(ReplicatedStorage.Shared.Config.SettingsSchema)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 
 local SettingsStore = require(script.Parent.Parent.Parent.Stores.SettingsStore)
+local Icon = require(script.Parent.Parent.Components.Icon)
 local Label = require(script.Parent.Parent.Components.Label)
 local Modal = require(script.Parent.Parent.Components.Modal)
 local Selector = require(script.Parent.Parent.Components.Selector)
@@ -58,20 +59,23 @@ local function Row(props: { Def: SettingsSchema.SettingDef, LayoutOrder: number 
 	local value = useApp.useSetting(props.Def.Id)
 
 	return e("Frame", {
-		BackgroundColor3 = Theme.Colors.NightDeep,
-		BackgroundTransparency = 0.55,
+		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, Theme.Size.RowHeight),
 		LayoutOrder = props.LayoutOrder,
 	}, {
-		Corner = e("UICorner", { CornerRadius = UDim.new(0, Theme.Radius.M) }),
-		Padding = e("UIPadding", {
-			PaddingLeft = UDim.new(0, Theme.Spacing.L),
-			PaddingRight = UDim.new(0, Theme.Spacing.M),
+		Line = e("Frame", {
+			BackgroundColor3 = Theme.Colors.Brass,
+			BackgroundTransparency = 0.85,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 1),
+			Position = UDim2.fromScale(0, 1),
+			AnchorPoint = Vector2.new(0, 1),
 		}),
 		Name = e(Label, {
 			Text = t(props.Def.LabelKey),
 			Font = Theme.Fonts.BodyBold,
 			TextSize = Theme.TextSize.Body,
+			TextColor3 = Theme.Colors.Cream,
 			XAlignment = Enum.TextXAlignment.Left,
 			Wrapped = true,
 			Size = UDim2.new(0.42, 0, 1, 0),
@@ -91,6 +95,46 @@ local function Row(props: { Def: SettingsSchema.SettingDef, LayoutOrder: number 
 	})
 end
 
+-- Abschnitts-Überschrift: kleiner Stern, Titel in Messing, auslaufende Linie
+local function SectionHeader(props: { Text: string, First: boolean, LayoutOrder: number })
+	return e("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, if props.First then 26 else 44),
+		LayoutOrder = props.LayoutOrder,
+	}, {
+		Row = e("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 22),
+			Position = UDim2.fromScale(0, 1),
+			AnchorPoint = Vector2.new(0, 1),
+		}, {
+			Layout = e("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				Padding = UDim.new(0, Theme.Spacing.S),
+			}),
+			Star = e(Icon, { Name = "Star", Size = UDim2.fromOffset(16, 16), LayoutOrder = 1 }),
+			Text = e(Label, {
+				Text = string.upper(props.Text),
+				Font = Theme.Fonts.Display,
+				TextSize = Theme.TextSize.Small,
+				TextColor3 = Theme.Colors.Brass,
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.fromScale(0, 1),
+				LayoutOrder = 2,
+			}),
+			Line = e("Frame", {
+				BackgroundColor3 = Theme.Colors.Brass,
+				BackgroundTransparency = 0.6,
+				BorderSizePixel = 0,
+				Size = UDim2.new(0.6, 0, 0, 1),
+				LayoutOrder = 3,
+			}),
+		}),
+	})
+end
+
 local function SettingsMenu(props: { Visible: boolean, OnClose: () -> () })
 	local t = useApp.useLocale()
 
@@ -98,13 +142,9 @@ local function SettingsMenu(props: { Visible: boolean, OnClose: () -> () })
 	local order = 0
 	for _, category in SettingsSchema.Categories do
 		order += 1
-		children["Header_" .. category.Id] = e(Label, {
-			Text = "★  " .. t(category.LabelKey),
-			Font = Theme.Fonts.Display,
-			TextSize = Theme.TextSize.H3,
-			TextColor3 = Theme.Colors.Star,
-			XAlignment = Enum.TextXAlignment.Left,
-			Size = UDim2.new(1, 0, 0, 40),
+		children["Header_" .. category.Id] = e(SectionHeader, {
+			Text = t(category.LabelKey),
+			First = order == 1,
 			LayoutOrder = order,
 		})
 		for _, def in SettingsSchema.List do

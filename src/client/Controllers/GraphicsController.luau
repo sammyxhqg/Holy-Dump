@@ -80,11 +80,6 @@ local function applyLighting(preset: GraphicsPresets.Preset)
 	setEnabled("Bloom", preset.Bloom)
 	setEnabled("SunRays", preset.SunRays)
 	setEnabled("DepthOfField", preset.DepthOfField)
-
-	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-	if atmosphere then
-		atmosphere.Glare = preset.AtmosphereGlare
-	end
 end
 
 local function applyAll()

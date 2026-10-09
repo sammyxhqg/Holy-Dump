@@ -1,6 +1,6 @@
 --!strict
--- Auswahl zwischen mehreren Optionen mit Pfeilen links/rechts.
--- Touch: Pfeile antippen, Mitte tippt weiter. Gamepad: Steuerkreuz links/rechts.
+-- Auswahl zwischen Optionen: eingelassene Emaille-Plakette mit Messing-
+-- Pfeilen links/rechts. Touch: Pfeile oder Mitte antippen. Gamepad: Steuerkreuz.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -14,8 +14,8 @@ local Pressable = require(script.Parent.Pressable)
 
 local e = React.createElement
 
-local WIDTH = 270
-local HEIGHT = 50
+local WIDTH = 250
+local HEIGHT = 44
 
 export type Option = { Value: string, Label: string }
 
@@ -32,9 +32,9 @@ local function Arrow(props: { Text: string, Side: number, OnActivated: () -> () 
 		Text = "",
 		AutoButtonColor = false,
 		Selectable = false,
-		BackgroundColor3 = Theme.Colors.NightLift,
-		Size = UDim2.fromOffset(HEIGHT - 6, HEIGHT - 6),
-		Position = UDim2.new(if props.Side < 0 then 0 else 1, 0, 0.5, 0),
+		BackgroundColor3 = if press.hovered then Theme.Colors.BrassLight else Theme.Colors.Brass,
+		Size = UDim2.fromOffset(HEIGHT - 12, HEIGHT - 12),
+		Position = UDim2.new(if props.Side < 0 then 0 else 1, props.Side * -6, 0.5, 0),
 		AnchorPoint = Vector2.new(if props.Side < 0 then 0 else 1, 0.5),
 		ZIndex = 2,
 	}
@@ -44,16 +44,13 @@ local function Arrow(props: { Text: string, Side: number, OnActivated: () -> () 
 	return e("TextButton", buttonProps, {
 		Scale = e("UIScale", { Scale = press.scale }),
 		Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-		Stroke = e("UIStroke", {
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Color = if press.hovered then Theme.Colors.StarWhite else Theme.Colors.Outline,
-			Thickness = Theme.Stroke.Medium,
-		}),
 		Glyph = e(Label, {
 			Text = props.Text,
 			Font = Theme.Fonts.Display,
 			TextSize = Theme.TextSize.Body,
-			TextColor3 = Theme.Colors.Star,
+			TextColor3 = Theme.Colors.TextDark,
+			Position = UDim2.fromOffset(props.Side, -1),
+			ZIndex = 2,
 		}),
 	})
 end
@@ -99,7 +96,7 @@ local function Selector(props: Props)
 	local centerProps = {
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundColor3 = Theme.Colors.NightDeep,
+		BackgroundColor3 = Theme.Colors.EnamelDeep,
 		Size = UDim2.fromScale(1, 1),
 		SelectionImageObject = Pressable.NoSelectionImage,
 		ref = function(instance: GuiObject?)
@@ -127,29 +124,31 @@ local function Selector(props: Props)
 	}, {
 		Center = e("TextButton", centerProps, {
 			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-			Stroke = e("UIStroke", {
+			Edge = e("UIStroke", {
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				Color = if selected or center.hovered then Theme.Colors.StarWhite else Theme.Colors.Outline,
-				Thickness = Theme.Stroke.Medium,
+				Color = if selected then Theme.Colors.Cream else Theme.Colors.Brass,
+				Thickness = if selected then 2.5 else 1,
+				Transparency = if selected or center.hovered then 0 else 0.55,
 			}),
 			Value = e(Label, {
 				Text = props.Options[index].Label,
 				Font = Theme.Fonts.Display,
 				TextSize = Theme.TextSize.Small,
+				TextColor3 = Theme.Colors.Cream,
 				Size = UDim2.new(1, -HEIGHT * 2, 1, 0),
 				Position = UDim2.fromScale(0.5, 0),
 				AnchorPoint = Vector2.new(0.5, 0),
 			}),
 		}),
 		Left = e(Arrow, {
-			Text = "◀",
+			Text = "‹",
 			Side = -1,
 			OnActivated = function()
 				shift(-1)
 			end,
 		}),
 		Right = e(Arrow, {
-			Text = "▶",
+			Text = "›",
 			Side = 1,
 			OnActivated = function()
 				shift(1)

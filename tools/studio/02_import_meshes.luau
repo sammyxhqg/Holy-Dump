@@ -23,7 +23,7 @@ local PALETTE: { [string]: { any } } = {
 	Brass = { "#FFC23D" },
 	Wood = { "#B5703F" },
 	Window = { "#B8691F", Enum.Material.Neon },
-	Lens = { "#4FC8E8", Enum.Material.Neon },
+	Lens = { "#2A4E8C", Enum.Material.Glass, 0.1 },
 	TubeWhite = { "#F4F2FF" },
 	Leaf = { "#4CC96E" },
 	LeafTeal = { "#2DBFA8" },
@@ -59,8 +59,9 @@ local NO_COLLISION_ASSETS = {
 	CrystalCluster = true,
 	Mushroom = true,
 	StarLamp = true,
+	Paths = true,
 }
-local SMALL_ASSETS = { StarFlower = true, Mushroom = true, StarLamp = true, CrystalCluster = true }
+local SMALL_ASSETS = { StarFlower = true, Mushroom = true, StarLamp = true, CrystalCluster = true, Paths = true }
 -- Tokens, die nie kollidieren (Laub, Leuchtflächen, Stoff)
 local NO_COLLISION_TOKENS = {
 	Leaf = true,
@@ -80,24 +81,33 @@ local Importer = {}
 
 local function buildMesh(part): EditableMesh
 	local mesh = AssetService:CreateEditableMesh()
-	local verts, normals, tris = part.verts, part.normals, part.tris
+	local verts, normals, tris, colors = part.verts, part.normals, part.tris, part.colors
 	local vertexIds = table.create(#verts // 3)
 	local normalIds = table.create(#verts // 3)
+	local colorIds = table.create(#verts // 3)
 	for i = 1, #verts, 3 do
 		table.insert(vertexIds, mesh:AddVertex(Vector3.new(verts[i], verts[i + 1], verts[i + 2])))
 		table.insert(normalIds, mesh:AddNormal(Vector3.new(normals[i], normals[i + 1], normals[i + 2])))
+		if colors then
+			-- Gemalter Farbverlauf aus Blender (Vertex-Farben)
+			table.insert(colorIds, mesh:AddColor(Color3.new(colors[i], colors[i + 1], colors[i + 2]), 1))
+		end
 	end
 	for i = 1, #tris, 3 do
 		local a, b, c = tris[i] + 1, tris[i + 1] + 1, tris[i + 2] + 1
 		local face = mesh:AddTriangle(vertexIds[a], vertexIds[b], vertexIds[c])
 		mesh:SetFaceNormals(face, { normalIds[a], normalIds[b], normalIds[c] })
+		if colors then
+			mesh:SetFaceColors(face, { colorIds[a], colorIds[b], colorIds[c] })
+		end
 	end
 	return mesh
 end
 
-local function style(meshPart: MeshPart, assetName: string, token: string)
-	local look = PALETTE[token] or { "#FF00FF" }
-	meshPart.Color = Color3.fromHex(look[1])
+local function style(meshPart: MeshPart, assetName: string, token: string, painted: boolean)
+	local look = PALETTE[token] or { "#FFFFFF" }
+	-- Bemalte Meshes tragen ihre Farbe selbst; Weiß lässt die Vertex-Farben unverändert
+	meshPart.Color = if painted then Color3.new(1, 1, 1) else Color3.fromHex(look[1])
 	meshPart.Material = look[2] or Enum.Material.SmoothPlastic
 	meshPart.Transparency = look[3] or 0
 	meshPart.Anchored = true
@@ -136,7 +146,7 @@ function Importer.import(data): { [string]: number }
 		local meshPart = AssetService:CreateMeshPartAsync(Content.fromAssetId(assetId))
 		meshPart.Name = part.token
 		meshPart.CFrame = CFrame.new(part.offset[1], part.offset[2], part.offset[3])
-		style(meshPart, data.asset, part.token)
+		style(meshPart, data.asset, part.token, part.colors ~= nil)
 		meshPart.Parent = model
 		mesh:Destroy()
 		ids[part.name] = assetId

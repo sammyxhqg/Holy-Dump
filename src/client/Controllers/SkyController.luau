@@ -1,7 +1,8 @@
 --!strict
 -- Setzt den eigenen Starfall-Nachthimmel aus den hochgeladenen Texturen.
--- Der Mond wird als "Sonne" gerendert: so wirft er Mondlicht-Schatten und
--- SunRays strahlen vom Mond aus. Ohne Upload bleibt der Standard-Himmel.
+-- Der Mond ist direkt in die Skybox gemalt (tools/gen_sky.py), genau in der
+-- Lichtrichtung von Lighting – die Roblox-Sonne/-Mond-Scheiben sind aus
+-- (CelestialBodiesShown = false), das Licht bleibt. Ohne Upload: Standard-Himmel.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,10 +23,6 @@ function SkyController.start()
 		if image then
 			(sky :: any)[face] = image
 		end
-	end
-	local moon = AssetIds.Images.moon
-	if moon then
-		sky.SunTextureId = moon
 	end
 end
 

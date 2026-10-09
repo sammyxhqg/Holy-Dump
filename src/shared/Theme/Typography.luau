@@ -1,5 +1,7 @@
 --!strict
 -- Schriften und Textgrößen (Referenzgröße 720p, wird per UIScale skaliert).
+-- Display (rund, verspielt) für Buttons und Titel, Builder Sans (klar,
+-- modern) für Menütexte, Luckiest Guy nur fürs Logo.
 
 local function family(name: string, weight: Enum.FontWeight?): Font
 	return Font.new("rbxasset://fonts/families/" .. name .. ".json", weight or Enum.FontWeight.Regular)
@@ -8,9 +10,12 @@ end
 local Typography = {
 	Fonts = table.freeze({
 		Logo = family("LuckiestGuy"),
+		-- Panel-Titel in der Logo-Schrift, damit alles zusammengehört
+		Title = family("LuckiestGuy"),
 		Display = family("FredokaOne"),
-		Body = family("Nunito", Enum.FontWeight.SemiBold),
-		BodyBold = family("Nunito", Enum.FontWeight.ExtraBold),
+		Body = family("BuilderSans", Enum.FontWeight.Medium),
+		BodyBold = family("BuilderSans", Enum.FontWeight.Bold),
+		Heavy = family("BuilderSans", Enum.FontWeight.ExtraBold),
 	}),
 
 	Sizes = table.freeze({

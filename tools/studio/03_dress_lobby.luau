@@ -160,6 +160,8 @@ end
 
 local function buildIsland(parent: Instance)
 	place("IslandMain", CFrame.new(), parent)
+	-- Wege und Plätze als ein zusammenhängendes Mesh
+	place("Paths", CFrame.new(), parent)
 end
 
 local function buildObservatory(parent: Instance)
@@ -184,7 +186,7 @@ local function buildObservatory(parent: Instance)
 	tube.Name = "Tube"
 	local lens = token(tube, "Lens")
 	if lens then
-		light(lens, Color3.fromHex("#7FE9FF"), 14, 2, true)
+		light(lens, Color3.fromHex("#7FE9FF"), 12, 1, true)
 	end
 	telescope.Parent = group
 	CollectionService:AddTag(telescope, "SF_Telescope")
@@ -311,86 +313,125 @@ end
 
 local function buildLanterns(parent: Instance)
 	local group = folder("Lanterns", parent)
-	-- Laternen außen am Ringweg
-	for i = 0, 7 do
-		local angle = i * 45 + 22.5
-		local position = polar(angle, RING_RADIUS + 6)
+	-- Wenige Laternen in unregelmäßigen Abständen außen am Ringweg
+	for _, angle in { 24, 97, 158, 203, 262, 318 } do
+		local a = angle + rng:NextNumber(-6, 6)
+		local position = polar(a, RING_RADIUS + 6 + rng:NextNumber(-0.6, 0.8))
 		local cframe = CFrame.lookAt(position, Vector3.new(0, 0, 0)) * CFrame.Angles(0, math.rad(90), 0)
-		local lantern = place("Lantern", cframe, group)
+		local lantern = place("Lantern", cframe, group, rng:NextNumber(0.95, 1.1))
 		local glass = token(lantern, "Window")
 		if glass then
-			light(glass, Color3.fromHex("#FFB75E"), 20, 1.6, i % 2 == 1)
+			light(glass, Color3.fromHex("#FFB75E"), 20, 1.6, angle > 200)
 		end
 	end
-	-- Kleine Sternleuchten entlang der Wege zu den Bereichen und zum Spawn
+	-- Sternleuchten: je Weg zwei, versetzt auf wechselnden Seiten statt in Reihen
 	local lamps = folder("StarLamps", parent)
-	local spokes = { 0 }
+	local spokes = { { 0, 34, 44 } }
 	for _, area in AREAS do
-		table.insert(spokes, area.Angle)
+		table.insert(spokes, { area.Angle, RING_RADIUS + 6, area.Distance - 11 })
 	end
-	for _, angle in spokes do
-		local farthest = if angle == 0 then 42 else 38
-		for d = RING_RADIUS + 5, farthest, 6 do
-			for side = -1, 1, 2 do
-				local dir = polar(angle, 1)
-				local perp = Vector3.new(-dir.Z, 0, dir.X)
-				local p = dir * d + perp * side * 4.8
-				local lamp = place("StarLamp", CFrame.new(p) * yaw(), lamps)
-				local star = token(lamp, "Glow")
-				if star then
-					CollectionService:AddTag(star, "SF_Twinkle")
-					star:SetAttribute("TwinkleSpeed", rng:NextNumber(0.3, 0.7))
-					if side == 1 then
-						light(star, Color3.fromHex("#FFD27A"), 10, 1, true)
-					end
+	for index, spoke in spokes do
+		local angle, from, to = spoke[1], spoke[2], spoke[3]
+		for k = 0, 1 do
+			local d = from + (to - from) * (0.25 + 0.5 * k) + rng:NextNumber(-1.2, 1.2)
+			local side = if (index + k) % 2 == 0 then 1 else -1
+			local dir = polar(angle, 1)
+			local perp = Vector3.new(-dir.Z, 0, dir.X)
+			local p = dir * d + perp * side * rng:NextNumber(4.6, 5.4)
+			local lamp = place("StarLamp", CFrame.new(p) * yaw(), lamps, rng:NextNumber(0.9, 1.15))
+			local star = token(lamp, "Glow")
+			if star then
+				CollectionService:AddTag(star, "SF_Twinkle")
+				star:SetAttribute("TwinkleSpeed", rng:NextNumber(0.3, 0.7))
+				if k == 0 then
+					light(star, Color3.fromHex("#FFD27A"), 10, 1, true)
 				end
 			end
 		end
 	end
 end
 
-local function buildNature(parent: Instance)
-	local group = folder("Nature", parent)
-	for _, p in scatter(12, 4.5, 44, 62) do
-		local tree = place(if rng:NextNumber() < 0.55 then "TreeRound" else "TreeStar", CFrame.new(p) * yaw(), group, rng:NextNumber(0.9, 1.25))
-		CollectionService:AddTag(tree, "SF_Sway")
-		tree:SetAttribute("SwayAngle", 1.2)
-		tree:SetAttribute("SwaySpeed", rng:NextNumber(0.15, 0.25))
-	end
-	for _, p in scatter(4, 4, 22, 28) do
-		place("TreeRound", CFrame.new(p) * yaw(), group, rng:NextNumber(0.8, 1.0))
-	end
-	for _, p in scatter(18, 2.5, 22, 63) do
-		place("Bush", CFrame.new(p) * yaw(), group, rng:NextNumber(0.7, 1.2))
-	end
-	for _, p in scatter(36, 1, 21, 63) do
-		local flower = place("StarFlower", CFrame.new(p) * yaw(), group, rng:NextNumber(0.9, 1.3))
-		CollectionService:AddTag(flower, "SF_Sway")
-		flower:SetAttribute("SwayAngle", 6)
-		flower:SetAttribute("SwaySpeed", rng:NextNumber(0.35, 0.6))
-	end
-	for _, p in scatter(12, 1.5, 24, 63) do
-		place("Mushroom", CFrame.new(p) * yaw(), group, rng:NextNumber(0.7, 1.4))
-	end
-	for _, p in scatter(9, 2.5, 52, 64) do
-		place(if rng:NextNumber() < 0.5 then "RockA" else "RockB", CFrame.new(p) * yaw(), group, rng:NextNumber(0.8, 1.6))
-	end
-	-- Kristalle bevorzugt in der Nähe des Himmelsrisses
-	local rift = polar(AREAS.Rift.Angle, AREAS.Rift.Distance)
-	local crystals = 0
-	for _, p in scatter(30, 2, 22, 63) do
-		if crystals >= 7 then
+-- Ein natürliches Grüppchen: Mittelpunkt + Mitglieder mit abnehmender Größe
+local function cluster(center: Vector3, count: number, spread: number, margin: number): { Vector3 }
+	local points = {}
+	for _ = 1, count * 6 do
+		if #points >= count then
 			break
 		end
-		if (p - rift).Magnitude < 26 or crystals < 3 then
-			crystals += 1
-			local cluster = place("CrystalCluster", CFrame.new(p) * yaw(), group, rng:NextNumber(0.9, 1.5))
-			local crystal = token(cluster, "Crystal")
-			if crystal then
-				CollectionService:AddTag(crystal, "SF_Twinkle")
-				crystal:SetAttribute("TwinkleSpeed", rng:NextNumber(0.2, 0.5))
-				light(crystal, Color3.fromHex("#6FD3FF"), 12, 1.2, true)
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = rng:NextNumber(0, spread)
+		local p = center + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+		local ok = isFree(p, margin)
+		for _, other in points do
+			if (other - p).Magnitude < margin * 2 then
+				ok = false
+				break
 			end
+		end
+		if ok then
+			table.insert(points, p)
+		end
+	end
+	return points
+end
+
+local function buildNature(parent: Instance)
+	local group = folder("Nature", parent)
+
+	-- Baumgruppen statt gleichmäßig verteilter Einzelbäume
+	local groves = scatter(6, 9, 46, 60)
+	for g, center in groves do
+		local members = cluster(center, rng:NextInteger(2, 3), 7, 3.6)
+		for i, p in members do
+			local kind = if (g + i) % 3 == 0 then "TreeStar" else "TreeRound"
+			local scale = rng:NextNumber(0.85, 1.25) * (if i == 1 then 1.1 else 0.9)
+			local tree = place(kind, CFrame.new(p) * yaw(), group, scale)
+			CollectionService:AddTag(tree, "SF_Sway")
+			tree:SetAttribute("SwayAngle", 1.2)
+			tree:SetAttribute("SwaySpeed", rng:NextNumber(0.15, 0.25))
+			-- Büsche am Fuß der Bäume
+			for _, b in cluster(p, rng:NextInteger(1, 2), 5, 1.8) do
+				place("Bush", CFrame.new(b) * yaw(), group, rng:NextNumber(0.6, 1.0))
+			end
+		end
+		-- Pilze im Schatten der Gruppe: groß + klein
+		for m, p in cluster(center, rng:NextInteger(2, 4), 8, 1.2) do
+			place("Mushroom", CFrame.new(p) * yaw() * CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), 0, 0), group,
+				rng:NextNumber(0.9, 1.3) / m ^ 0.45)
+		end
+	end
+	-- Zwei Bäume auf der Wiese an der Sternwarte
+	for _, p in scatter(2, 4, 23, 27) do
+		place("TreeRound", CFrame.new(p) * yaw(), group, rng:NextNumber(0.75, 0.9))
+	end
+
+	-- Sternblumen wachsen in Beeten
+	for _, center in scatter(8, 3, 22, 62) do
+		for _, p in cluster(center, rng:NextInteger(4, 7), 4, 0.8) do
+			local flower = place("StarFlower", CFrame.new(p) * yaw(), group, rng:NextNumber(0.8, 1.25))
+			CollectionService:AddTag(flower, "SF_Sway")
+			flower:SetAttribute("SwayAngle", 6)
+			flower:SetAttribute("SwaySpeed", rng:NextNumber(0.35, 0.6))
+		end
+	end
+
+	-- Felsen am Inselrand, teils paarweise
+	for _, center in scatter(6, 3, 55, 64) do
+		for i, p in cluster(center, rng:NextInteger(1, 2), 3, 1.5) do
+			place(if rng:NextNumber() < 0.5 then "RockA" else "RockB", CFrame.new(p) * yaw(), group,
+				rng:NextNumber(0.9, 1.6) / i)
+		end
+	end
+
+	-- Kristalle sammeln sich am Himmelsriss
+	local rift = polar(AREAS.Rift.Angle, AREAS.Rift.Distance)
+	for _, p in cluster(rift, 5, 20, 2) do
+		local c = place("CrystalCluster", CFrame.new(p) * yaw(), group, rng:NextNumber(0.8, 1.5))
+		local crystal = token(c, "Crystal")
+		if crystal then
+			CollectionService:AddTag(crystal, "SF_Twinkle")
+			crystal:SetAttribute("TwinkleSpeed", rng:NextNumber(0.2, 0.5))
+			light(crystal, Color3.fromHex("#6FD3FF"), 12, 1.2, true)
 		end
 	end
 end
@@ -444,7 +485,8 @@ local function buildSkyStars(parent: Instance)
 		if body then
 			-- Große Sterne bekommen ein gedimmtes Gold, damit Bloom sie nicht ausbrennt
 			body.Material = Enum.Material.Neon
-			body.Color = Color3.fromHex(if i % 3 == 0 then "#E27AAE" elseif scale < 1.4 then "#DE981E" else "#B8801C")
+			-- Helle Pastelltöne: Neon + Bloom sättigt kräftige Farben sonst ins Rote
+			body.Color = Color3.fromHex(if i % 3 == 0 then "#E6B8D8" else "#EBD596")
 			body.CastShadow = false
 		end
 		star:SetAttribute("SpinSpeed", rng:NextNumber(10, 30) * (if i % 2 == 0 then 1 else -1))

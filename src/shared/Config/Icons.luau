@@ -29,5 +29,7 @@ return table.freeze({
 	Trade = icon("icon_trade", "⇄"),
 	Star = icon("icon_star", "★"),
 	Glow = icon("fx_glow", ""),
+	Shine = icon("fx_star", "✦"),
+	Constellation = icon("fx_constellation", ""),
 	Sparkle = icon("fx_sparkle", "✦"),
 }) :: { [string]: IconDef }

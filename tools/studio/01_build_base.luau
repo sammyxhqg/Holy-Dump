@@ -7,13 +7,8 @@
 
 local CollectionService = game:GetService("CollectionService")
 
-local PATH_COLOR = Color3.fromHex("#F3D9A4")
-local PATH_EDGE = Color3.fromHex("#E2B979")
-local STONE = Color3.fromHex("#C9C3F0")
-local GOLD = Color3.fromHex("#FFC23D")
 
 local ISLAND_RADIUS = 70
-local RING_RADIUS = 31
 
 -- Bereiche: Winkel ab +Z (Spawn-Richtung), Abstand zur Mitte
 local AREAS = {
@@ -54,19 +49,6 @@ local function part(props: { [string]: any }): BasePart
 	return p
 end
 
-local function disc(radius: number, height: number, position: Vector3, color: Color3, parent: Instance, name: string?)
-	return part({
-		Name = name or "Disc",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(height, radius * 2, radius * 2),
-		CFrame = CFrame.new(position) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = color,
-		CanCollide = false,
-		CastShadow = false,
-		Parent = parent,
-	})
-end
-
 local function polar(angleDeg: number, distance: number, y: number?): Vector3
 	local a = math.rad(angleDeg)
 	return Vector3.new(math.sin(a) * distance, y or 0, math.cos(a) * distance)
@@ -100,40 +82,12 @@ for i = 0, 35 do
 	})
 end
 
--- Wege: überlappende flache Scheiben (weicher, verspielter Rand)
-local paths = Instance.new("Folder")
-paths.Name = "Paths"
-paths.Parent = base
-
-local function pathLine(from: Vector3, to: Vector3, width: number)
-	local distance = (to - from).Magnitude
-	local steps = math.max(1, math.floor(distance / (width * 0.42)))
-	for i = 0, steps do
-		local p = from:Lerp(to, i / steps)
-		disc(width / 2 + 0.6, 0.2, Vector3.new(p.X, 0.04, p.Z), PATH_EDGE, paths, "PathEdge")
-		disc(width / 2, 0.2, Vector3.new(p.X, 0.1, p.Z), PATH_COLOR, paths, "Path")
-	end
-end
-
--- Ring um die Sternwarte
-local ringSteps = 44
-for i = 0, ringSteps - 1 do
-	local a = i * 360 / ringSteps
-	local p = polar(a, RING_RADIUS)
-	disc(4.4, 0.2, Vector3.new(p.X, 0.04, p.Z), PATH_EDGE, paths, "PathEdge")
-	disc(3.8, 0.2, Vector3.new(p.X, 0.1, p.Z), PATH_COLOR, paths, "Path")
-end
-
 -- Spawn-Plaza vorne
 local plazaCenter = Vector3.new(0, 0, 50)
+-- (Wege und Plätze selbst sind das Blender-Asset "Paths", siehe 03_dress_lobby)
 local plaza = Instance.new("Folder")
 plaza.Name = "SpawnPlaza"
 plaza.Parent = base
-disc(11.5, 0.3, plazaCenter + Vector3.new(0, 0.05, 0), PATH_EDGE, plaza, "PlazaEdge")
-disc(10.5, 0.3, plazaCenter + Vector3.new(0, 0.12, 0), STONE, plaza, "Plaza")
-disc(6.2, 0.3, plazaCenter + Vector3.new(0, 0.18, 0), GOLD, plaza, "PlazaRing")
-disc(5.4, 0.3, plazaCenter + Vector3.new(0, 0.24, 0), STONE, plaza, "PlazaInner")
-pathLine(plazaCenter + Vector3.new(0, 0, -10), polar(0, RING_RADIUS), 7)
 
 for i, offset in { Vector3.new(-3, 0, 1), Vector3.new(3, 0, 1), Vector3.new(0, 0, 4) } do
 	local spawn = part({
@@ -154,9 +108,6 @@ areas.Name = "Areas"
 areas.Parent = base
 for _, def in AREAS do
 	local center = polar(def.Angle, def.Distance)
-	pathLine(polar(def.Angle, RING_RADIUS + 3), polar(def.Angle, def.Distance - 9), 6.5)
-	disc(10.5, 0.3, center + Vector3.new(0, 0.05, 0), PATH_EDGE, paths, "AreaPlazaEdge")
-	disc(9.6, 0.3, center + Vector3.new(0, 0.12, 0), STONE, paths, "AreaPlaza")
 
 	local model = Instance.new("Model")
 	model.Name = "Area_" .. def.Id

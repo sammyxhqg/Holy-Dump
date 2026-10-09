@@ -12,7 +12,7 @@ local AudioController = require(script.Parent.Parent.Parent.Controllers.AudioCon
 local AppStore = require(script.Parent.Parent.Parent.Stores.AppStore)
 local useMotion = require(script.Parent.Parent.Hooks.useMotion)
 
--- Leeres Auswahl-Bild: die Auswahl wird stattdessen als Hover dargestellt
+-- Leeres Auswahl-Bild: die Gamepad-Auswahl wird selbst als Ring dargestellt
 local NO_SELECTION_IMAGE = Instance.new("Frame")
 NO_SELECTION_IMAGE.BackgroundTransparency = 1
 NO_SELECTION_IMAGE.Size = UDim2.fromScale(0, 0)
@@ -25,7 +25,8 @@ export type Options = {
 }
 
 export type Result = {
-	hovered: boolean,
+	hovered: boolean, -- Maus darüber oder per Gamepad ausgewählt
+	selected: boolean, -- nur Gamepad-Auswahl (zeigt den Fokus-Ring)
 	pressed: boolean,
 	scale: any, -- Binding
 	sink: any, -- Binding 0..1 für "nach unten drücken"
@@ -33,16 +34,24 @@ export type Result = {
 	events: { [any]: any },
 }
 
+local function isPress(input: InputObject): boolean
+	return input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch
+		or input.KeyCode == Enum.KeyCode.ButtonA
+end
+
 local function usePressable(options: Options): Result
 	local hovered, setHovered = React.useState(false)
+	local selected, setSelected = React.useState(false)
 	local pressed, setPressed = React.useState(false)
 	local ref = React.useRef(nil :: GuiObject?)
 
 	local active = not options.Disabled
+	local lifted = hovered or selected
 	local targetScale = if not active
 		then 1
 		elseif pressed then Theme.Motion.Scale.Press
-		elseif hovered then Theme.Motion.Scale.Hover
+		elseif lifted then Theme.Motion.Scale.Hover
 		else 1
 	local scale =
 		useMotion.useAnimatedValue(targetScale, if pressed then Theme.Motion.Snappy else Theme.Motion.Pop)
@@ -55,11 +64,10 @@ local function usePressable(options: Options): Result
 		end
 	end, { options.AutoSelect })
 
-	local function setHover(value: boolean)
-		if value and not hovered and active then
+	local function lift()
+		if not lifted and active then
 			AudioController.play("Hover")
 		end
-		setHovered(value)
 	end
 
 	local events = {
@@ -70,38 +78,30 @@ local function usePressable(options: Options): Result
 			end
 		end,
 		[React.Event.MouseEnter] = function()
-			setHover(true)
+			lift()
+			setHovered(true)
 		end,
 		[React.Event.MouseLeave] = function()
-			setHover(false)
+			setHovered(false)
 			setPressed(false)
 		end,
 		[React.Event.SelectionGained] = function()
-			setHover(true)
+			lift()
+			setSelected(true)
 		end,
 		[React.Event.SelectionLost] = function()
-			setHover(false)
+			setSelected(false)
 			setPressed(false)
 		end,
 		[React.Event.InputBegan] = function(_: GuiObject, input: InputObject)
-			local kind = input.UserInputType
-			if
-				kind == Enum.UserInputType.MouseButton1
-				or kind == Enum.UserInputType.Touch
-				or input.KeyCode == Enum.KeyCode.ButtonA
-			then
+			if isPress(input) then
 				setPressed(true)
 			end
 		end,
 		[React.Event.InputEnded] = function(_: GuiObject, input: InputObject)
-			local kind = input.UserInputType
-			if
-				kind == Enum.UserInputType.MouseButton1
-				or kind == Enum.UserInputType.Touch
-				or input.KeyCode == Enum.KeyCode.ButtonA
-			then
+			if isPress(input) then
 				setPressed(false)
-				if kind == Enum.UserInputType.Touch then
+				if input.UserInputType == Enum.UserInputType.Touch then
 					setHovered(false)
 				end
 			end
@@ -109,7 +109,8 @@ local function usePressable(options: Options): Result
 	}
 
 	return {
-		hovered = hovered and active,
+		hovered = lifted and active,
+		selected = selected and active,
 		pressed = pressed and active,
 		scale = scale,
 		sink = sink,

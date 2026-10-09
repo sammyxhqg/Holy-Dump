@@ -32,7 +32,7 @@ local Menus: { HudMenu } = {
 		Id = "Shop",
 		LabelKey = "hud.shop",
 		Icon = "Shop",
-		Accent = "Star",
+		Accent = "Mint",
 		Screen = "Placeholder",
 		KeyCode = Enum.KeyCode.N,
 	},

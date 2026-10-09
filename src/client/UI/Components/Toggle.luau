@@ -1,19 +1,21 @@
 --!strict
--- An/Aus-Schalter mit gleitendem Stern-Knopf.
+-- An/Aus-Schalter: Emaille-Rille mit Messingrand. An = Messing-Füllung und
+-- ein kleiner Stern im Knopf.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 
+local Icon = require(script.Parent.Icon)
 local Label = require(script.Parent.Label)
 local Pressable = require(script.Parent.Pressable)
 local useMotion = require(script.Parent.Parent.Hooks.useMotion)
 
 local e = React.createElement
 
-local WIDTH = 108
-local HEIGHT = 48
+local WIDTH = 68
+local HEIGHT = 36
 
 export type Props = {
 	Value: boolean,
@@ -34,8 +36,8 @@ local function Toggle(props: Props)
 	local buttonProps = {
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Size = UDim2.fromOffset(WIDTH, HEIGHT),
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(WIDTH + 70, Theme.Size.SliderHeight),
 		LayoutOrder = props.LayoutOrder,
 		SelectionImageObject = Pressable.NoSelectionImage,
 		ref = press.ref,
@@ -45,42 +47,42 @@ local function Toggle(props: Props)
 	end
 
 	return e("TextButton", buttonProps, {
-		Scale = e("UIScale", { Scale = press.scale }),
-		Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-		Gradient = e("UIGradient", {
-			Color = if props.Value then Theme.Gradients.Gold else Theme.Gradients.Night,
-			Rotation = 90,
-		}),
-		Stroke = e("UIStroke", {
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Color = if press.hovered then Theme.Colors.StarWhite else Theme.Colors.Outline,
-			Thickness = Theme.Stroke.Medium,
-		}),
 		State = e(Label, {
 			Text = if props.Value then props.OnLabel else props.OffLabel,
 			Font = Theme.Fonts.Display,
 			TextSize = Theme.TextSize.Small,
-			TextColor3 = if props.Value then Theme.Colors.TextDark else Theme.Colors.TextMuted,
-			Size = UDim2.new(1, -HEIGHT, 1, 0),
-			Position = progress:map(function(value: number)
-				return UDim2.fromOffset(if value > 0.5 then 6 else HEIGHT - 6, 0)
-			end),
+			TextColor3 = if props.Value then Theme.Colors.Brass else Theme.Colors.CreamMuted,
+			XAlignment = Enum.TextXAlignment.Right,
+			Size = UDim2.new(0, 60, 1, 0),
 		}),
-		Knob = e("Frame", {
-			BackgroundColor3 = Theme.Colors.StarWhite,
-			Size = UDim2.fromOffset(HEIGHT - 10, HEIGHT - 10),
-			Position = progress:map(function(value: number)
-				return UDim2.new(0, 5 + value * (WIDTH - HEIGHT), 0.5, 0)
-			end),
-			AnchorPoint = Vector2.new(0, 0.5),
+		Track = e("Frame", {
+			BackgroundColor3 = if props.Value then Theme.Colors.Brass else Theme.Colors.EnamelDeep,
+			Size = UDim2.fromOffset(WIDTH, HEIGHT),
+			Position = UDim2.new(1, 0, 0.5, 0),
+			AnchorPoint = Vector2.new(1, 0.5),
 		}, {
+			Scale = e("UIScale", { Scale = press.scale }),
 			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-			Stroke = e("UIStroke", { Color = Theme.Colors.Outline, Thickness = Theme.Stroke.Thin }),
-			Star = e(Label, {
-				Text = "★",
-				Font = Theme.Fonts.Display,
-				TextSize = 20,
-				TextColor3 = if props.Value then Theme.Colors.StarWarm else Theme.Colors.TextMuted,
+			Edge = e("UIStroke", {
+				Color = if press.selected then Theme.Colors.Cream else Theme.Colors.Brass,
+				Thickness = if press.selected then 2.5 else 1.5,
+				Transparency = if props.Value or press.selected then 0 else 0.4,
+			}),
+			Knob = e("Frame", {
+				BackgroundColor3 = Theme.Colors.Cream,
+				Size = UDim2.fromOffset(HEIGHT - 8, HEIGHT - 8),
+				Position = progress:map(function(value: number)
+					return UDim2.new(0, 4 + value * (WIDTH - HEIGHT), 0.5, 0)
+				end),
+				AnchorPoint = Vector2.new(0, 0.5),
+			}, {
+				Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+				Star = props.Value and e(Icon, {
+					Name = "Star",
+					Size = UDim2.fromScale(0.7, 0.7),
+					Position = UDim2.fromScale(0.5, 0.5),
+					AnchorPoint = Vector2.new(0.5, 0.5),
+				}),
 			}),
 		}),
 	})

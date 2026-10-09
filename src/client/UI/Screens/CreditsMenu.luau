@@ -23,8 +23,8 @@ local function CreditsMenu(props: { Visible: boolean, OnClose: () -> () })
 			TextSize = Theme.TextSize.H1,
 			TextColor3 = Theme.Colors.Star,
 			Stroke = Theme.Colors.Outline,
-			StrokeThickness = Theme.Stroke.Thick,
-			Size = UDim2.new(1, 0, 0, 56),
+			StrokeThickness = 2,
+			Size = UDim2.new(1, 0, 0, 64),
 			LayoutOrder = 0,
 		}),
 	}
@@ -46,17 +46,19 @@ local function CreditsMenu(props: { Visible: boolean, OnClose: () -> () })
 				Padding = UDim.new(0, Theme.Spacing.XS),
 			}),
 			Role = e(Label, {
-				Text = t(entry.RoleKey),
+				Text = string.upper(t(entry.RoleKey)),
 				Font = Theme.Fonts.Display,
-				TextSize = Theme.TextSize.Body,
-				TextColor3 = Theme.Colors.Star,
+				TextSize = Theme.TextSize.Small,
+				TextColor3 = Theme.Colors.Brass,
 				Size = UDim2.new(1, 0, 0, 30),
+				YAlignment = Enum.TextYAlignment.Bottom,
 				LayoutOrder = 1,
 			}),
 			Names = e(Label, {
 				Text = table.concat(names, "\n"),
-				Font = Theme.Fonts.Body,
+				Font = Theme.Fonts.BodyBold,
 				TextSize = Theme.TextSize.Body,
+				TextColor3 = Theme.Colors.Cream,
 				AutomaticSize = Enum.AutomaticSize.Y,
 				Size = UDim2.fromScale(1, 0),
 				LayoutOrder = 2,
@@ -67,7 +69,7 @@ local function CreditsMenu(props: { Visible: boolean, OnClose: () -> () })
 	return e(Modal, {
 		Visible = props.Visible,
 		Title = t("credits.title"),
-		Accent = Theme.Colors.Cyan,
+		Accent = Theme.Colors.Brass,
 		Width = 520,
 		OnClose = props.OnClose,
 	}, children)

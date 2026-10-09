@@ -1,19 +1,19 @@
 --!strict
--- Runder Icon-Button für HUD und Panels, optional mit Beschriftung darunter
--- und Tasten-Hinweis (nur bei Tastatur sichtbar).
+-- Runder Medaillon-Button (HUD, Schließen): Messingring, Emaille-Kern,
+-- Edelstein-Icon. Optional mit Beschriftung und Tasten-Hinweis (Tastatur).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 
-local Icon = require(script.Parent.Icon)
 local Label = require(script.Parent.Label)
+local Medallion = require(script.Parent.Medallion)
 local Pressable = require(script.Parent.Pressable)
 
 local e = React.createElement
 
-local LIP = 5
+local LIP = 4
 
 export type Props = {
 	Icon: string,
@@ -36,14 +36,13 @@ local function IconButton(props: Props)
 		Sound = props.Sound,
 	})
 	local diameter = props.Size or Theme.Size.IconButton
-	local accent = props.Accent or Theme.Colors.Violet
 	local labelHeight = if props.Label then Theme.TextSize.Small + 6 else 0
 
 	local faceProps = {
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Size = UDim2.fromOffset(diameter, diameter - LIP),
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(diameter, diameter),
 		Position = press.sink:map(function(value: number)
 			return UDim2.new(0.5, 0, 0, value * (LIP - 1))
 		end),
@@ -57,61 +56,53 @@ local function IconButton(props: Props)
 
 	return e("Frame", {
 		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(diameter, diameter + labelHeight),
+		Size = UDim2.fromOffset(diameter, diameter + LIP + labelHeight),
 		Position = props.Position,
 		AnchorPoint = props.AnchorPoint,
 		LayoutOrder = props.LayoutOrder,
 	}, {
 		Scale = e("UIScale", { Scale = press.scale }),
 
+		-- Dunkle Unterkante unter dem Messingring
 		Lip = e("Frame", {
-			BackgroundColor3 = accent:Lerp(Theme.Colors.Outline, 0.6),
-			Size = UDim2.fromOffset(diameter, diameter - LIP),
+			BackgroundColor3 = Theme.Colors.BrassDark,
+			Size = UDim2.fromOffset(diameter, diameter),
 			Position = UDim2.new(0.5, 0, 0, LIP),
 			AnchorPoint = Vector2.new(0.5, 0),
 		}, {
 			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-			Stroke = e("UIStroke", { Color = Theme.Colors.Outline, Thickness = Theme.Stroke.Medium }),
 		}),
 
 		Face = e("TextButton", faceProps, {
-			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-			Gradient = e("UIGradient", {
-				Color = Theme.sequence(accent:Lerp(Theme.Colors.StarWhite, 0.4), accent),
-				Rotation = 90,
+			Medallion = e(Medallion, {
+				Icon = props.Icon,
+				Accent = props.Accent,
+				Size = diameter,
+				Lit = press.hovered,
 			}),
-			Stroke = e("UIStroke", {
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				Color = if press.hovered then Theme.Colors.StarWhite else Theme.Colors.Outline,
-				Thickness = if press.hovered then Theme.Stroke.Thick else Theme.Stroke.Medium,
-			}),
-			Shine = e("Frame", {
-				BackgroundColor3 = Color3.new(1, 1, 1),
-				BackgroundTransparency = 0.7,
-				Size = UDim2.fromScale(0.5, 0.22),
-				Position = UDim2.fromScale(0.5, 0.1),
-				AnchorPoint = Vector2.new(0.5, 0),
+			Focus = press.selected and e("Frame", {
+				BackgroundTransparency = 1,
+				Size = UDim2.new(1, 6, 1, 6),
+				Position = UDim2.fromScale(0.5, 0.5),
+				AnchorPoint = Vector2.new(0.5, 0.5),
 			}, {
 				Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-			}),
-			Icon = e(Icon, {
-				Name = props.Icon,
-				Size = UDim2.fromScale(0.58, 0.58),
-				Position = UDim2.fromScale(0.5, 0.52),
-				AnchorPoint = Vector2.new(0.5, 0.5),
+				Ring = e("UIStroke", { Color = Theme.Colors.Cream, Thickness = 3 }),
 			}),
 			KeyHint = props.KeyHint and e("Frame", {
-				BackgroundColor3 = Theme.Colors.NightDeep,
-				Size = UDim2.fromOffset(26, 26),
-				Position = UDim2.new(1, 2, 0, -2),
+				BackgroundColor3 = Theme.Colors.Brass,
+				Size = UDim2.fromOffset(22, 22),
+				Position = UDim2.new(1, 3, 0, -3),
 				AnchorPoint = Vector2.new(1, 0),
+				ZIndex = 3,
 			}, {
-				Corner = e("UICorner", { CornerRadius = UDim.new(0, Theme.Radius.S) }),
-				Stroke = e("UIStroke", { Color = Theme.Colors.TextMuted, Thickness = Theme.Stroke.Thin }),
+				Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
 				Text = e(Label, {
 					Text = props.KeyHint,
-					Font = Theme.Fonts.Display,
-					TextSize = Theme.TextSize.Tiny,
+					Font = Theme.Fonts.Heavy,
+					TextSize = 13,
+					TextColor3 = Theme.Colors.TextDark,
+					ZIndex = 3,
 				}),
 			}),
 		}),
@@ -120,10 +111,10 @@ local function IconButton(props: Props)
 			Text = props.Label,
 			Font = Theme.Fonts.Display,
 			TextSize = Theme.TextSize.Small,
-			Stroke = Theme.Colors.Outline,
-			StrokeThickness = Theme.Stroke.Medium,
+			TextColor3 = Theme.Colors.Cream,
+			Soft = true,
 			Size = UDim2.new(1, 40, 0, labelHeight),
-			Position = UDim2.new(0.5, 0, 0, diameter + 2),
+			Position = UDim2.new(0.5, 0, 0, diameter + LIP + 2),
 			AnchorPoint = Vector2.new(0.5, 0),
 		}),
 	})

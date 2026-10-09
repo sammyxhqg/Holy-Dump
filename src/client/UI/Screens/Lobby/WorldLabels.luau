@@ -1,9 +1,10 @@
 --!strict
 -- Schwebende Namensschilder über den Lobby-Bereichen (BillboardGuis per Portal).
--- Texte kommen lokalisiert aus Config.LobbyAreas.
+-- Kleine Emaille-Plakette mit Messingrand, darunter ein Messing-Schild
+-- "Coming soon". Texte kommen lokalisiert aus Config.LobbyAreas.
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local ReactRoblox = require(ReplicatedStorage.Packages.ReactRoblox)
@@ -34,42 +35,47 @@ local function AreaLabel(props: { Area: Instance })
 	if not def or not anchor then
 		return nil
 	end
-	local accent = (Theme.Colors :: any)[def.Accent] or Theme.Colors.Star
 
 	return e("BillboardGui", {
 		Adornee = anchor,
-		Size = UDim2.fromScale(16, 5),
+		Size = UDim2.fromScale(13, 4.6),
 		StudsOffsetWorldSpace = Vector3.new(0, 3, 0),
 		LightInfluence = 0,
 		MaxDistance = 160,
 		ResetOnSpawn = false,
 	}, {
-		Name = e("TextLabel", {
-			BackgroundTransparency = 1,
-			Text = t(def.NameKey),
-			FontFace = Theme.Fonts.Display,
-			TextScaled = true,
-			TextColor3 = accent,
+		Plate = e("Frame", {
+			BackgroundColor3 = Theme.Colors.Enamel,
+			BackgroundTransparency = 0.08,
 			Size = UDim2.fromScale(1, 0.62),
 		}, {
-			Stroke = e("UIStroke", { Color = Theme.Colors.Outline, Thickness = 3 }),
+			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+			Rim = e("UIStroke", { Color = Theme.Colors.Brass, Thickness = 2 }),
+			Name = e("TextLabel", {
+				BackgroundTransparency = 1,
+				Text = t(def.NameKey),
+				FontFace = Theme.Fonts.Display,
+				TextScaled = true,
+				TextColor3 = Theme.Colors.Cream,
+				Size = UDim2.fromScale(0.86, 0.66),
+				Position = UDim2.fromScale(0.5, 0.5),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+			}),
 		}),
 		Soon = def.Status == "ComingSoon" and e("Frame", {
-			BackgroundColor3 = Theme.Colors.NightDeep,
-			BackgroundTransparency = 0.25,
-			Size = UDim2.fromScale(0.62, 0.32),
-			Position = UDim2.fromScale(0.5, 0.66),
+			BackgroundColor3 = Theme.Colors.Brass,
+			Size = UDim2.fromScale(0.5, 0.28),
+			Position = UDim2.fromScale(0.5, 0.7),
 			AnchorPoint = Vector2.new(0.5, 0),
 		}, {
 			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-			Stroke = e("UIStroke", { Color = accent, Thickness = 2 }),
 			Text = e("TextLabel", {
 				BackgroundTransparency = 1,
 				Text = t("common.comingSoon"),
 				FontFace = Theme.Fonts.Display,
 				TextScaled = true,
-				TextColor3 = Theme.Colors.StarPale,
-				Size = UDim2.fromScale(0.86, 0.7),
+				TextColor3 = Theme.Colors.TextDark,
+				Size = UDim2.fromScale(0.84, 0.66),
 				Position = UDim2.fromScale(0.5, 0.5),
 				AnchorPoint = Vector2.new(0.5, 0.5),
 			}),

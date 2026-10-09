@@ -49,6 +49,11 @@ function GameFlowController.beginTransition()
 	if AppStore:get().phase ~= "Title" then
 		return
 	end
+	-- Spawn sofort anfragen, damit der Avatar bereitsteht, wenn der Übergang
+	-- den Bildschirm verdeckt (kein Warten im weißen Bild)
+	if not Players.LocalPlayer.Character then
+		Net.event(Net.Events.RequestSpawn):FireServer()
+	end
 	AppStore:set({ phase = "Transition", modal = Store.None })
 end
 

@@ -1,5 +1,7 @@
 --!strict
--- Slider für Maus, Touch und Gamepad (Steuerkreuz links/rechts, wenn ausgewählt).
+-- Slider im Sternwarten-Stil: eingelassene Emaille-Rille, Messing-Füllung,
+-- ein goldener Stern als Knopf (dreht sich beim Verschieben ein wenig mit).
+-- Maus, Touch und Gamepad (Steuerkreuz links/rechts, wenn ausgewählt).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -8,14 +10,16 @@ local React = require(ReplicatedStorage.Packages.React)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 
 local AudioController = require(script.Parent.Parent.Parent.Controllers.AudioController)
+local Icon = require(script.Parent.Icon)
 local Label = require(script.Parent.Label)
 local Pressable = require(script.Parent.Pressable)
 local useMotion = require(script.Parent.Parent.Hooks.useMotion)
 
 local e = React.createElement
 
-local TRACK_WIDTH = 230
-local KNOB = 40
+local TRACK_WIDTH = 220
+local TRACK_HEIGHT = 10
+local KNOB = 36
 
 export type Props = {
 	Value: number,
@@ -54,7 +58,7 @@ local function Slider(props: Props)
 		props.OnChange(props.Min + relative * (props.Max - props.Min))
 	end
 
-	-- Ziehen: global verfolgen, damit der Finger den Track verlassen darf
+	-- Ziehen: global verfolgen, damit der Finger die Trefferfläche verlassen darf
 	React.useEffect(function()
 		if not dragging then
 			return
@@ -104,20 +108,17 @@ local function Slider(props: Props)
 
 	return e("Frame", {
 		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(TRACK_WIDTH + 80, Theme.Size.SliderHeight),
+		Size = UDim2.fromOffset(TRACK_WIDTH + 76, Theme.Size.SliderHeight),
 		LayoutOrder = props.LayoutOrder,
 	}, {
-		Track = e("TextButton", {
+		Hit = e("TextButton", {
 			Text = "",
 			AutoButtonColor = false,
-			BackgroundColor3 = Theme.Colors.NightDeep,
-			Size = UDim2.fromOffset(TRACK_WIDTH, 18),
-			Position = UDim2.new(0, 0, 0.5, 0),
-			AnchorPoint = Vector2.new(0, 0.5),
+			BackgroundTransparency = 1,
+			Size = UDim2.new(0, TRACK_WIDTH, 1, 0),
 			SelectionImageObject = Pressable.NoSelectionImage,
 			ref = function(instance: GuiObject?)
 				trackRef.current = instance
-				-- Steuerkreuz links/rechts bleibt auf dem Slider
 				if instance then
 					instance.NextSelectionLeft = instance
 					instance.NextSelectionRight = instance
@@ -139,23 +140,31 @@ local function Slider(props: Props)
 				setSelected(false)
 			end,
 		}, {
-			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-			Stroke = e("UIStroke", {
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				Color = if selected then Theme.Colors.StarWhite else Theme.Colors.Outline,
-				Thickness = Theme.Stroke.Medium,
-			}),
-			Fill = e("Frame", {
-				BackgroundColor3 = Color3.new(1, 1, 1),
-				Size = animated:map(function(value: number)
-					return UDim2.fromScale(math.max(value, 0.04), 1)
-				end),
+			Groove = e("Frame", {
+				BackgroundColor3 = Theme.Colors.EnamelDeep,
+				BorderSizePixel = 0,
+				Size = UDim2.new(1, 0, 0, TRACK_HEIGHT),
+				Position = UDim2.fromScale(0, 0.5),
+				AnchorPoint = Vector2.new(0, 0.5),
 			}, {
 				Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-				Gradient = e("UIGradient", { Color = Theme.Gradients.Gold }),
+				Edge = e("UIStroke", {
+					Color = if selected then Theme.Colors.Cream else Theme.Colors.Brass,
+					Thickness = 1,
+					Transparency = if selected then 0 else 0.55,
+				}),
+				Fill = e("Frame", {
+					BackgroundColor3 = Theme.Colors.Brass,
+					BorderSizePixel = 0,
+					Size = animated:map(function(value: number)
+						return UDim2.fromScale(value, 1)
+					end),
+				}, {
+					Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+				}),
 			}),
 			Knob = e("Frame", {
-				BackgroundColor3 = Theme.Colors.StarWhite,
+				BackgroundTransparency = 1,
 				Size = UDim2.fromOffset(KNOB, KNOB),
 				Position = animated:map(function(value: number)
 					return UDim2.fromScale(value, 0.5)
@@ -163,24 +172,24 @@ local function Slider(props: Props)
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				ZIndex = 2,
 			}, {
-				Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
 				Scale = e("UIScale", { Scale = knobScale }),
-				Stroke = e("UIStroke", { Color = Theme.Colors.Outline, Thickness = Theme.Stroke.Medium }),
-				Gradient = e("UIGradient", { Color = Theme.Gradients.Gold, Rotation = 90 }),
-				Star = e(Label, {
-					Text = "★",
-					Font = Theme.Fonts.Display,
-					TextSize = 22,
-					TextColor3 = Theme.Colors.StarWarm,
+				Star = e(Icon, {
+					Name = "Star",
+					Size = UDim2.fromScale(1, 1),
+					Rotation = animated:map(function(value: number)
+						return (value - 0.5) * 40
+					end),
+					ZIndex = 2,
 				}),
 			}),
 		}),
 		Value = e(Label, {
 			Text = format(props.Value, props.Format),
 			Font = Theme.Fonts.Display,
-			TextSize = Theme.TextSize.Body,
+			TextSize = Theme.TextSize.Small,
+			TextColor3 = Theme.Colors.Brass,
 			XAlignment = Enum.TextXAlignment.Right,
-			Size = UDim2.new(0, 70, 1, 0),
+			Size = UDim2.new(0, 60, 1, 0),
 			Position = UDim2.fromScale(1, 0),
 			AnchorPoint = Vector2.new(1, 0),
 		}),
