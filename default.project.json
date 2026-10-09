@@ -66,20 +66,20 @@
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.3,
-          "Offset": 0.12,
-          "Color": [0.36, 0.3, 0.7],
-          "Decay": [0.16, 0.12, 0.4],
-          "Glare": 0.8,
-          "Haze": 1.4
+          "Density": 0.14,
+          "Offset": 0.55,
+          "Color": [0.275, 0.204, 0.51],
+          "Decay": [0.157, 0.11, 0.353],
+          "Glare": 0.6,
+          "Haze": 2.2
         }
       },
       "Bloom": {
         "$className": "BloomEffect",
         "$properties": {
-          "Intensity": 0.85,
-          "Size": 30,
-          "Threshold": 0.9
+          "Intensity": 0.7,
+          "Size": 28,
+          "Threshold": 0.95
         }
       },
       "ColorCorrection": {

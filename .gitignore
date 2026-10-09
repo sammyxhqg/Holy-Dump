@@ -16,3 +16,6 @@ sourcemap.json
 
 # Local secrets for asset upload
 .env
+
+# Abgeleitete Mesh-Daten (aus starfall_lobby.blend via export_meshdata.py)
+/assets/export/meshdata

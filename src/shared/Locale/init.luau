@@ -1,5 +1,5 @@
 --!strict
--- Minimale Lokalisierung: Locale.get(lang, key) mit Fallback auf Englisch und
+-- Minimale Lokalisierung (DE/EN): Locale.get(lang, key) mit Fallback auf Englisch und
 -- danach auf den Schlüssel selbst, damit fehlende Texte sofort auffallen.
 
 export type Language = "de" | "en"

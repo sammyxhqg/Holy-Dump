@@ -155,11 +155,49 @@ def write_lua(state: dict) -> None:
     print(f"-> {LUA_OUT.relative_to(ROOT)} aktualisiert")
 
 
+def find_source(name: str) -> tuple[str, Path] | None:
+    for asset_type, _content_type, folder, pattern in GROUPS.values():
+        for path in folder.glob(pattern):
+            if path.stem == name:
+                return asset_type, path
+    return None
+
+
+def record(mapping_file: Path) -> int:
+    """Übernimmt anderweitig hochgeladene IDs (z. B. über Studio) in den Zustand.
+
+    Format: {"icon_star": "rbxassetid://123", "IslandMain": 456, ...}
+    Für Einträge ohne Quelldatei muss der Typ angegeben werden:
+    {"Mesh_IslandMain_Grass": {"type": "Mesh", "assetId": 789}}
+    """
+    state = load_state()
+    mapping = json.loads(mapping_file.read_text(encoding="utf-8"))
+    for name, value in mapping.items():
+        if isinstance(value, dict):
+            asset_type, asset_id, digest = value["type"], str(value["assetId"]), value.get("hash", "")
+        else:
+            source = find_source(name)
+            if not source:
+                print(f"Unbekannte Quelldatei für {name}, übersprungen", file=sys.stderr)
+                continue
+            asset_type, path = source
+            asset_id, digest = str(value).replace("rbxassetid://", ""), sha256(path)
+        state[name] = {"type": asset_type, "hash": digest, "assetId": asset_id}
+        print(f"recorded {name} -> {asset_id}")
+    save_state(state)
+    write_lua(state)
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", choices=sorted(GROUPS), action="append")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--record", type=Path, help="JSON mit bereits hochgeladenen IDs übernehmen")
     args = parser.parse_args()
+
+    if args.record:
+        return record(args.record)
 
     env = load_env()
     api_key = env.get("ROBLOX_API_KEY")

@@ -306,13 +306,13 @@ def island(radius: float, under_depth: float, seed: int, drips: int):
     top = cylinder(radius, top_h, (0, 0, -top_h / 2), "Grass", verts=48, bevel=top_h * 0.45)
     # Gewellte Graslippe: überlappende, flache Bögen rund um die Kante
     local = random.Random(seed)
-    lip = radius * 0.075
+    lip = min(max(radius * 0.04, 1.0), 2.6)
     count = max(12, int(2 * math.pi * radius / (lip * 1.5)))
     for i in range(count):
         a = 2 * math.pi * i / count
-        r = radius * 0.985
-        uvsphere(lip * local.uniform(0.9, 1.15), (math.cos(a) * r, math.sin(a) * r, -top_h * 0.75), "Grass",
-                 seg=8, rings=5, scale=(1, 1, local.uniform(1.1, 1.5)))
+        r = radius * 0.99
+        uvsphere(lip * local.uniform(0.9, 1.15), (math.cos(a) * r, math.sin(a) * r, -top_h * 0.55), "Grass",
+                 seg=8, rings=4, scale=(1, 1, local.uniform(1.1, 1.6)))
     # Erdschicht + Fels
     band = cylinder(radius * 0.97, top_h * 1.4, (0, 0, -top_h * 1.6), "RockDark", verts=40)
     displace(band, radius * 0.03, size=radius * 0.25, seed=seed)

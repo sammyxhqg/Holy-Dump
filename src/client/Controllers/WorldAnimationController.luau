@@ -151,10 +151,11 @@ local function step(t: number, full: boolean)
 	for _, entry in telescopes do
 		-- Langsames Schwenken über den Himmel, wie auf der Suche nach Sternen
 		local yaw = math.sin(t * 0.045 + entry.seed) * math.rad(55)
-		local pitch = math.rad(8) + math.sin(t * 0.07 + entry.seed * 2) * math.rad(10)
+		local pitch = math.rad(24) + math.sin(t * 0.07 + entry.seed * 2) * math.rad(10)
 		local turretCFrame = entry.turretBase * CFrame.Angles(0, yaw, 0)
 		entry.turret:PivotTo(turretCFrame)
-		entry.tube:PivotTo(turretCFrame * entry.tubeOffset * CFrame.Angles(pitch, 0, 0))
+		-- Rohr zeigt entlang +Z; negative X-Drehung hebt es zum Himmel
+		entry.tube:PivotTo(turretCFrame * entry.tubeOffset * CFrame.Angles(-pitch, 0, 0))
 	end
 
 	if not full then

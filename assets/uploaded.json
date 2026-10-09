@@ -1,0 +1,447 @@
+{
+  "Bush_Leaf": {
+    "assetId": "138154220192858",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CrystalCluster_Crystal": {
+    "assetId": "93406725384750",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CrystalCluster_RockDark": {
+    "assetId": "118454406993143",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DecoStar_Star": {
+    "assetId": "78663927616987",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslandMain_Grass": {
+    "assetId": "109341515443750",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslandMain_Rock": {
+    "assetId": "121058163381575",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslandMain_RockDark": {
+    "assetId": "86348809102756",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslandSmall_Grass": {
+    "assetId": "71889031211952",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslandSmall_Rock": {
+    "assetId": "137485415885735",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslandSmall_RockDark": {
+    "assetId": "137160353905672",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslandTiny_Grass": {
+    "assetId": "129145438089116",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslandTiny_Rock": {
+    "assetId": "80200180042783",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslandTiny_RockDark": {
+    "assetId": "97113365466184",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Lantern_Brass": {
+    "assetId": "102027591419410",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Lantern_Metal": {
+    "assetId": "87092032489941",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Lantern_Window": {
+    "assetId": "83502809666714",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Mushroom_MushroomCap": {
+    "assetId": "93160588988037",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Mushroom_MushroomStem": {
+    "assetId": "95122744925539",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Mushroom_Spots": {
+    "assetId": "70570909085642",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Observatory_Brass": {
+    "assetId": "108141423562045",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Observatory_Stone": {
+    "assetId": "137980317334825",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Observatory_Wall": {
+    "assetId": "104640284800768",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Observatory_Window": {
+    "assetId": "77064930356139",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Observatory_Wood": {
+    "assetId": "137449019014337",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PortalArena_Banner": {
+    "assetId": "115412146918046",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PortalArena_PortalArena": {
+    "assetId": "72801784519251",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PortalArena_Star": {
+    "assetId": "140117669855566",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PortalArena_Stone": {
+    "assetId": "112293646277600",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PortalArena_Wall": {
+    "assetId": "119100667953858",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PortalRift_Crystal": {
+    "assetId": "101081399178984",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PortalRift_CrystalPink": {
+    "assetId": "122562004376497",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PortalRift_PortalRift": {
+    "assetId": "125344252871135",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PortalRift_RockDark": {
+    "assetId": "71220601029827",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PortalStory_Brass": {
+    "assetId": "138991439027361",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PortalStory_Glow": {
+    "assetId": "128360667440378",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PortalStory_PortalStory": {
+    "assetId": "108131942304116",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PortalStory_Star": {
+    "assetId": "77825442010725",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PortalStory_Stone": {
+    "assetId": "94256243469000",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RockA_Stone": {
+    "assetId": "116478064860332",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RockB_Stone": {
+    "assetId": "71397618039037",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SkyboxBk": {
+    "assetId": "81228452589074",
+    "hash": "22cad808b240cacf708238aaace09e67887ff63750ea5b9181ec75ea5fcd8925",
+    "type": "Image"
+  },
+  "SkyboxDn": {
+    "assetId": "83795257896360",
+    "hash": "81af028a747e0e453d8685653d8729c9e36f031212866720029f5717711c9971",
+    "type": "Image"
+  },
+  "SkyboxFt": {
+    "assetId": "115108684966309",
+    "hash": "c55cfd0288ab62506252e42e1a99b73c3bc9710ebae6250cfb57c378c716006b",
+    "type": "Image"
+  },
+  "SkyboxLf": {
+    "assetId": "114629686049297",
+    "hash": "7f5a5d4683350cb1c39b417f8511e1cb693f18d7abf919671bbe58b4c175deb5",
+    "type": "Image"
+  },
+  "SkyboxRt": {
+    "assetId": "117134287029701",
+    "hash": "5a89b9232bf14214fed505fe9ea4d7056a3f363dff92565db60070f54249cf85",
+    "type": "Image"
+  },
+  "SkyboxUp": {
+    "assetId": "129566260851627",
+    "hash": "a5b87584da503fbf65fcfec3172f4cd284d7bc6295f5d221f8c18534ae48df82",
+    "type": "Image"
+  },
+  "StarFlower_Glow": {
+    "assetId": "132168369486112",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarFlower_GrassDark": {
+    "assetId": "105733015316704",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarFlower_Leaf": {
+    "assetId": "70848808448793",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarFlower_Petal": {
+    "assetId": "130583788659811",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarLamp_Glow": {
+    "assetId": "105335245347404",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarLamp_Wood": {
+    "assetId": "96751310920626",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TelescopeTube_Brass": {
+    "assetId": "88396149983809",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TelescopeTube_Lens": {
+    "assetId": "135294762740109",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TelescopeTube_Metal": {
+    "assetId": "96759020626008",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TelescopeTube_TubeWhite": {
+    "assetId": "127844349728203",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TelescopeTurret_Brass": {
+    "assetId": "135547264389248",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TelescopeTurret_Dome": {
+    "assetId": "130203755018794",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TelescopeTurret_DomeDark": {
+    "assetId": "134142908054376",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TelescopeTurret_Metal": {
+    "assetId": "127158130945689",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TelescopeTurret_Star": {
+    "assetId": "79580278060123",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TradingArch_PortalTrade": {
+    "assetId": "118399000461433",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TradingArch_Star": {
+    "assetId": "101126379132770",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TradingArch_Wall": {
+    "assetId": "113992688520353",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TradingArch_Wood": {
+    "assetId": "91908056949962",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TradingStall_AwningA": {
+    "assetId": "137587948917367",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TradingStall_AwningB": {
+    "assetId": "122791732799117",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TradingStall_Star": {
+    "assetId": "90466400769659",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TradingStall_Wall": {
+    "assetId": "127322950002257",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TradingStall_Wood": {
+    "assetId": "113359660801808",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TreeRound_Leaf": {
+    "assetId": "105885251030878",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TreeRound_Trunk": {
+    "assetId": "123028866611179",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TreeStar_Glow": {
+    "assetId": "95315564596589",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TreeStar_LeafTeal": {
+    "assetId": "99664756352803",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TreeStar_Trunk": {
+    "assetId": "128659082853940",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "fx_glow": {
+    "assetId": "140367092105474",
+    "hash": "914b361e9b24bdf279a70fd89606a589d38cf07a3b77183d7d3460a8304beee2",
+    "type": "Image"
+  },
+  "fx_sparkle": {
+    "assetId": "99641343140020",
+    "hash": "f0f6344d47963ba420d39576491acc68506f183e3568bfef3082ea0c249ddd85",
+    "type": "Image"
+  },
+  "icon_arena": {
+    "assetId": "74846287834957",
+    "hash": "6f042ae09954b79555ffbb104676c875a0e762c141fe11b9cdc5461ea6b189d2",
+    "type": "Image"
+  },
+  "icon_bag": {
+    "assetId": "79830955059804",
+    "hash": "9f0c1773a80e542435902e0da7610fdf5fee918c1e8feb2daf725b0f17379a86",
+    "type": "Image"
+  },
+  "icon_close": {
+    "assetId": "86928867247922",
+    "hash": "0acd6f46d4656493f0f680b68540a056dcab689301b8766c920fa6d50588ec1e",
+    "type": "Image"
+  },
+  "icon_creature": {
+    "assetId": "118092171198255",
+    "hash": "e6553df7fafba9615e11272a6147d37535ee69d8ffffd51cb636ff00df186857",
+    "type": "Image"
+  },
+  "icon_gear": {
+    "assetId": "107663101243289",
+    "hash": "818f812aa3e28edaa6df4ce888f975efed869ba68d186f6538f67f3aba0ffeb6",
+    "type": "Image"
+  },
+  "icon_map": {
+    "assetId": "80109485877873",
+    "hash": "3e4d36558c1299378577d4238688b79b16404f743422a48ce1cfdad001e29e0d",
+    "type": "Image"
+  },
+  "icon_rift": {
+    "assetId": "112240490158009",
+    "hash": "6dd46c0663edb05843dc4bb2c30ccac1d1d7b1c16f0c5e91ba614a8bc23650d7",
+    "type": "Image"
+  },
+  "icon_shop": {
+    "assetId": "93975704758061",
+    "hash": "947870fdbe6d908ecc5e465c90cea6e33cba215891190e982b7b4bd50cb2833a",
+    "type": "Image"
+  },
+  "icon_star": {
+    "assetId": "87630713555158",
+    "hash": "a769b2d8bda00802f38da644c39304fc8e21890e32af86ecda25f4d1e0c4e04f",
+    "type": "Image"
+  },
+  "icon_stardust": {
+    "assetId": "94880419515797",
+    "hash": "233e884ebec6a14487c0bd06310102f2f8c1c1d1f670ec60bb5e7c144b5c1e9f",
+    "type": "Image"
+  },
+  "icon_trade": {
+    "assetId": "102580494878845",
+    "hash": "1ddd091b1ebd401aad08fe3336f2f10c15858ced2886e527a8c45c035d61ad3e",
+    "type": "Image"
+  },
+  "moon": {
+    "assetId": "90441726183257",
+    "hash": "61e75bf1307817222b148749e0b4a24591956445954583194cfd4f4808274b0b",
+    "type": "Image"
+  }
+}
