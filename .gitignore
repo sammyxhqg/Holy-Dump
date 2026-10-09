@@ -1,8 +1,18 @@
-# Project place file
-/StarfallCode.rbxlx
-
-# Roblox Studio lock files
+# Place files
+/*.rbxlx
+/*.rbxl
 /*.rbxlx.lock
 /*.rbxl.lock
 
+# Wally packages (restored with `wally install`)
+/Packages
+/ServerPackages
+
 sourcemap.json
+
+# Blender autosaves/backups
+*.blend1
+*.blend@
+
+# Local secrets for asset upload
+.env

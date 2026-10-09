@@ -1,9 +1,12 @@
 {
-  "name": "StarfallCode",
+  "name": "Starfall",
   "tree": {
     "$className": "DataModel",
 
     "ReplicatedStorage": {
+      "Packages": {
+        "$path": "Packages"
+      },
       "Shared": {
         "$path": "src/shared"
       }
@@ -23,46 +26,89 @@
       }
     },
 
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
+    },
+
     "Workspace": {
       "$properties": {
-        "FilteringEnabled": true
+        "StreamingEnabled": true
+      }
+    },
+
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "ClockTime": 16.6,
+        "GeographicLatitude": 22,
+        "Brightness": 1.6,
+        "Ambient": [0.2, 0.17, 0.38],
+        "OutdoorAmbient": [0.36, 0.32, 0.62],
+        "ColorShift_Top": [0.62, 0.7, 1],
+        "ColorShift_Bottom": [0.3, 0.18, 0.46],
+        "EnvironmentDiffuseScale": 0.5,
+        "EnvironmentSpecularScale": 0.6,
+        "ExposureCompensation": 0.1,
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.4
       },
-      "Baseplate": {
-        "$className": "Part",
+      "Sky": {
+        "$className": "Sky",
         "$properties": {
-          "Anchored": true,
-          "Color": [
-            0.38823,
-            0.37254,
-            0.38823
-          ],
-          "Locked": true,
-          "Position": [
-            0,
-            -10,
-            0
-          ],
-          "Size": [
-            512,
-            20,
-            512
-          ]
+          "CelestialBodiesShown": true,
+          "SunAngularSize": 16,
+          "MoonAngularSize": 0,
+          "StarCount": 0
+        }
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.3,
+          "Offset": 0.12,
+          "Color": [0.36, 0.3, 0.7],
+          "Decay": [0.16, 0.12, 0.4],
+          "Glare": 0.8,
+          "Haze": 1.4
+        }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.85,
+          "Size": 30,
+          "Threshold": 0.9
+        }
+      },
+      "ColorCorrection": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": 0.02,
+          "Contrast": 0.1,
+          "Saturation": 0.25,
+          "TintColor": [1, 0.97, 1]
+        }
+      },
+      "SunRays": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.07,
+          "Spread": 0.55
+        }
+      },
+      "DepthOfField": {
+        "$className": "DepthOfFieldEffect",
+        "$properties": {
+          "FarIntensity": 0.18,
+          "FocusDistance": 60,
+          "InFocusRadius": 90,
+          "NearIntensity": 0
         }
       }
     },
-    "Lighting": {
-      "$properties": {
-        "Ambient": [
-          0,
-          0,
-          0
-        ],
-        "Brightness": 2,
-        "GlobalShadows": true,
-        "Outlines": false,
-        "Technology": "Voxel"
-      }
-    },
+
     "SoundService": {
       "$properties": {
         "RespectFilteringEnabled": true
