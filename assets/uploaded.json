@@ -443,5 +443,30 @@
     "assetId": "90441726183257",
     "hash": "61e75bf1307817222b148749e0b4a24591956445954583194cfd4f4808274b0b",
     "type": "Image"
+  },
+  "sparkle": {
+    "assetId": "119582818038912",
+    "hash": "1feb7be7d1f781ade1646ea45eeefaed05072eef32e17c6839024cf43cf074cb",
+    "type": "Audio"
+  },
+  "transition_whoosh": {
+    "assetId": "119767669869001",
+    "hash": "4e5645b6191fa721c7eff2bb56da1e988a3ec99b9918e1deee4f01b159c296c8",
+    "type": "Audio"
+  },
+  "ui_click": {
+    "assetId": "135886779061970",
+    "hash": "369f955779439e07347d1f117853a023b950a60c552e37f1740d033af1cbbb35",
+    "type": "Audio"
+  },
+  "ui_notice": {
+    "assetId": "75807736259391",
+    "hash": "26c3e78afeda8edd0839f47be24799a46f8956b3ef72fc8c8449bdfe57ac8ef0",
+    "type": "Audio"
+  },
+  "ui_open": {
+    "assetId": "104801020143089",
+    "hash": "77c1308c71a3f35660e5604b85cc3f2c60c0f222338ad2a0db7047bd2beeab81",
+    "type": "Audio"
   }
 }

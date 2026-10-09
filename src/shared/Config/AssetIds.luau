@@ -25,6 +25,12 @@ return table.freeze({
 		icon_trade = "rbxassetid://102580494878845",
 		moon = "rbxassetid://90441726183257",
 	}),
-	Audio = table.freeze({} :: { [string]: string }),
+	Audio = table.freeze({
+		sparkle = "rbxassetid://119582818038912",
+		transition_whoosh = "rbxassetid://119767669869001",
+		ui_click = "rbxassetid://135886779061970",
+		ui_notice = "rbxassetid://75807736259391",
+		ui_open = "rbxassetid://104801020143089",
+	}),
 	Models = table.freeze({} :: { [string]: number }),
 })
