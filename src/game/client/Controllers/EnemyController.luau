@@ -103,7 +103,51 @@ local function update()
 	end
 end
 
+-- Schattenschützen und -spucker: Laden und Schuss sind zu hören (aus ihrer Richtung)
+local function watchShooter(instance: Instance)
+	if not instance:IsA("PVInstance") then
+		return
+	end
+	instance:GetAttributeChangedSignal("Charging"):Connect(function()
+		if instance:GetAttribute("Charging") and instance:IsDescendantOf(workspace) then
+			AudioController.playAt("ArcherCharge", instance:GetPivot().Position)
+		end
+	end)
+end
+
+local function watchOrbs(folder: Instance)
+	folder.ChildAdded:Connect(function(child)
+		if child:IsA("BasePart") then
+			-- Kugeln der Schützen wechseln beim Abschuss aus dem Schützen in diesen Ordner
+			task.defer(function()
+				if child.Parent then
+					AudioController.playAt(
+						"ArcherShot",
+						child.Position,
+						if child.Name == "BossOrb" then 0.7 else 1
+					)
+				end
+			end)
+		end
+	end)
+end
+
 function EnemyController.start()
+	for _, instance in CollectionService:GetTagged(LevelTags.ShadowSpitter) do
+		watchShooter(instance)
+	end
+	CollectionService:GetInstanceAddedSignal(LevelTags.ShadowSpitter):Connect(watchShooter)
+	for _, name in { "ShadowOrbs", "BossOrbs" } do
+		local existing = workspace:FindFirstChild(name)
+		if existing then
+			watchOrbs(existing)
+		end
+	end
+	workspace.ChildAdded:Connect(function(child)
+		if child.Name == "ShadowOrbs" or child.Name == "BossOrbs" then
+			watchOrbs(child)
+		end
+	end)
 	RunService.Heartbeat:Connect(update)
 	LevelController.Store.Changed:Connect(function(state, previous)
 		-- neuer Lauf: Größen neu messen (Level kann gewechselt haben)

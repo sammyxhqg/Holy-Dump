@@ -9,12 +9,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetIds = require(Shared.Config.AssetIds)
 local CompanionController = require(Shared.Client.Controllers.CompanionController)
 local LevelLooks = require(Shared.Config.LevelLooks)
 
 local LevelController = require(script.Parent.LevelController)
 
 local BLEND_TIME = 1.2
+local SKY_FACES = { "SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp" }
 
 local AtmosphereController = {}
 
@@ -31,6 +33,21 @@ local defaults: Defaults? = nil
 local grade: ColorCorrectionEffect? = nil
 local levelLook: LevelLooks.Look? = nil
 local override: LevelLooks.Look? = nil
+
+-- Himmel des Levels setzen (nil = der Nachthimmel des Places)
+local function applySky(name: string?)
+	local sky = Lighting:FindFirstChildOfClass("Sky")
+	if not sky then
+		return
+	end
+	local images = AssetIds.Images :: { [string]: string }
+	for _, face in SKY_FACES do
+		local image = (name and images[`sky_{name}_{face}`]) or images[face]
+		if image then
+			(sky :: any)[face] = image
+		end
+	end
+end
 
 local function apply(look: LevelLooks.Look?, time: number)
 	local base = defaults
@@ -85,6 +102,7 @@ function AtmosphereController.start()
 		if kind == "Start" then
 			local levelId = payload.LevelId
 			levelLook = if type(levelId) == "string" then LevelLooks[levelId] else nil
+			applySky(levelLook and levelLook.Sky)
 			override = nil
 			apply(levelLook, BLEND_TIME)
 		end

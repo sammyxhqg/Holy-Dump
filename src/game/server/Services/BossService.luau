@@ -298,8 +298,11 @@ local function updateOrbs(dt: number)
 				(to - (bossPosition + Vector3.new(0, Config.WeakHeight, 0))).Magnitude
 				< 6 * math.max(1, phase - 1)
 			then
-				remove = true
+				-- der Treffer räumt alle Kugeln ab (clearOrbs): Schleife danach beenden
+				orb.part:Destroy()
+				table.remove(orbs, index)
 				onReflectedHit()
+				return
 			end
 		elseif ConstellationService.isShielded(to) then
 			orb.reflected = true

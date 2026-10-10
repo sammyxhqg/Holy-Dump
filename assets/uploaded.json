@@ -1884,6 +1884,41 @@
     "hash": "",
     "type": "Mesh"
   },
+  "SupportColumn_SupportStone": {
+    "assetId": "130208056471224",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SupportColumn_SupportTrim": {
+    "assetId": "71191051409861",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SupportRock_SupportBand": {
+    "assetId": "105002362840619",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SupportRock_SupportRock": {
+    "assetId": "119474547452308",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SupportStalk_SupportLeaf": {
+    "assetId": "86445006357460",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SupportStalk_SupportStalk": {
+    "assetId": "113318953230742",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SupportTrunk_SupportBark": {
+    "assetId": "82740171888356",
+    "hash": "",
+    "type": "Mesh"
+  },
   "SwingPlatform_Brass": {
     "assetId": "88537525181034",
     "hash": "",
@@ -2598,6 +2633,96 @@
     "assetId": "74567653129604",
     "hash": "90963fc40a22a23c0d5c37b3159432f2d1938b4c2ec87a9656aa32eedad059f3",
     "type": "Audio"
+  },
+  "sky_dawn_SkyboxBk": {
+    "assetId": "123011563197243",
+    "hash": "add5a3f8da3fd487781a3af9f00f99e11b2686d64bf02bcbdf51064b86218eeb",
+    "type": "Image"
+  },
+  "sky_dawn_SkyboxDn": {
+    "assetId": "117546661817445",
+    "hash": "b6089f4054fd345c2d1bb5269d12188c6024555c5e93d1c3b089cbe04d9d4095",
+    "type": "Image"
+  },
+  "sky_dawn_SkyboxFt": {
+    "assetId": "84461395102024",
+    "hash": "4a5702e95332064b5c02f0fc20169c7e5b4d4be95c3fcc5afe1fd4c3b5a42d66",
+    "type": "Image"
+  },
+  "sky_dawn_SkyboxLf": {
+    "assetId": "105512985184560",
+    "hash": "26e814ba48d777a99cff417845965d2366ad2f8cec7d6757c9834887558308b8",
+    "type": "Image"
+  },
+  "sky_dawn_SkyboxRt": {
+    "assetId": "112595289102300",
+    "hash": "e6f5be42f6033c64dd27907348eea9ad249146b9bceae8a62bba8b40ad2561d4",
+    "type": "Image"
+  },
+  "sky_dawn_SkyboxUp": {
+    "assetId": "103231439133004",
+    "hash": "59e42a4c26a39b153508dd328c15bd41b4355c0b526cce813db188dd61511fea",
+    "type": "Image"
+  },
+  "sky_gloom_SkyboxBk": {
+    "assetId": "140669919667122",
+    "hash": "182381e1e5c05697a271b2b5976c21aee59521eb6524b2ff95a5b06cb86bd9f0",
+    "type": "Image"
+  },
+  "sky_gloom_SkyboxDn": {
+    "assetId": "112990253456901",
+    "hash": "7368af51bc3b5b4ec5d398649064d12754b1a4953292e4b9c920167ac702b54c",
+    "type": "Image"
+  },
+  "sky_gloom_SkyboxFt": {
+    "assetId": "133848186631734",
+    "hash": "d22773291a39442d7a93ad4da1838edc5c91f015ca9870bc30217e52dd65b3dd",
+    "type": "Image"
+  },
+  "sky_gloom_SkyboxLf": {
+    "assetId": "82556460827136",
+    "hash": "54aa9ca91b694deb6993384d6286c6240adc61e7ff6cc3ad4536dd27305edf27",
+    "type": "Image"
+  },
+  "sky_gloom_SkyboxRt": {
+    "assetId": "128080574283936",
+    "hash": "05ecc949db155b43cd101ce3008ff989d16cdf63cd0ce5e6f76b38e37fbcf143",
+    "type": "Image"
+  },
+  "sky_gloom_SkyboxUp": {
+    "assetId": "85758993584338",
+    "hash": "b9acddbef133a87e9591b61da71e2f43d011b83de3712daa7e4df906a2c17610",
+    "type": "Image"
+  },
+  "sky_sunset_SkyboxBk": {
+    "assetId": "86986690163256",
+    "hash": "54509aea2dfa8486d38f1fabbf4ced9fbcb87c3a577781ea3a50af139f7cf674",
+    "type": "Image"
+  },
+  "sky_sunset_SkyboxDn": {
+    "assetId": "108026786262277",
+    "hash": "ea24693f9115490ad614eba550ab380968b5c6c3cf1929b796895ab9b0d0105d",
+    "type": "Image"
+  },
+  "sky_sunset_SkyboxFt": {
+    "assetId": "121532923425995",
+    "hash": "5789e34f05de6d52939f9c3f0894ceb3379e12af0811ab72683418f713c49ff0",
+    "type": "Image"
+  },
+  "sky_sunset_SkyboxLf": {
+    "assetId": "89497192979305",
+    "hash": "d26f9bb9b2f1bbbcad43615daa543a0c86073b01bf460f7c10ca798eaabe77ec",
+    "type": "Image"
+  },
+  "sky_sunset_SkyboxRt": {
+    "assetId": "114205300177830",
+    "hash": "87b99cbffe68877dc73302e05144f09ab6f0aa714074eb71a359fd38484639e8",
+    "type": "Image"
+  },
+  "sky_sunset_SkyboxUp": {
+    "assetId": "113558473888575",
+    "hash": "5403708bcc6aaf33db3814be45ee006d73f43d6df9c0c14cb7877f46ca1c7321",
+    "type": "Image"
   },
   "sparkle": {
     "assetId": "119582818038912",

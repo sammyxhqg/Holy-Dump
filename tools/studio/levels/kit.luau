@@ -61,6 +61,8 @@ function Kit.new(levelId: string, options: { [string]: any }?)
 	self.counts = {}
 	-- Level-eigene Tönung einzelner Mesh-Teile (Name des Teils -> Farbe), z. B. dunkleres Gras
 	self.tint = (options and options.Tint) or {}
+	-- Grund des Levels und Stützen (siehe "Grund und Stützen")
+	self.ground = options and options.Ground
 	return self
 end
 
@@ -135,6 +137,260 @@ local function attachVisual(model: Model, holder: BasePart, weld: boolean)
 end
 
 ---------------------------------------------------------------------------
+-- Grund und Stützen: nichts Festes hängt ohne Halt in der Luft
+---------------------------------------------------------------------------
+-- Kit.new(id, { Ground = { ... } }) beschreibt den Grund des Levels:
+--   Height        Höhe der Oberfläche (Standard: VoidHeight + 6 – wer hineinfällt, ist weg)
+--   Sea           "Clouds" (Wolkenmeer/Nebel) | "Canyon" (Schluchtboden mit Fluss) | "None"
+--   SeaColor      Farbe der Wolken, SeaBase Farbe der Fläche darunter
+--   Support       Standard-Stütze: "SupportRock" | "SupportStalk" | "SupportTrunk" | "SupportColumn"
+--   SupportColor  Tönung der Stützen (sie sind neutral bemalt), PostColor für Gerüste
+-- Inseln und feste Plattformen bekommen ihre Stütze von selbst; Schwebendes
+-- (Bewegliches, Bröckelndes, Blinkendes) bekommt stattdessen einen Sternenschimmer.
+
+local SUPPORT_HEIGHT = 40 -- Höhe der Stütz-Meshes (assets/blender/build_supports.py)
+local SUPPORT_RADIUS = 4
+
+-- Modell ungleichmäßig um seinen Pivot strecken (Teile sind zum Pivot nicht verdreht)
+local function stretch(model: Model, factor: Vector3)
+	local pivot = model:GetPivot()
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			local offset = pivot:PointToObjectSpace(part.Position)
+			part.Size = part.Size * factor
+			part.CFrame = pivot * CFrame.new(offset * factor) * pivot:ToObjectSpace(part.CFrame).Rotation
+		end
+	end
+end
+Kit.stretch = stretch
+
+local function shade(color: Color3, amount: number): Color3
+	return color:Lerp(Color3.new(0, 0, 0), amount)
+end
+
+function Kit:groundHeight(): number
+	local ground = self.ground
+	return (ground and ground.Height) or (self.model:GetAttribute("VoidHeight") + 6)
+end
+
+-- Stütze von top hinunter bis in den Grund; radius = Breite an der Oberkante
+function Kit:support(top: Vector3, radius: number, kind: string?, color: Color3?): Model?
+	local ground = self.ground
+	local name = kind or (ground and ground.Support)
+	if not ground or not name then
+		return nil
+	end
+	local depth = top.Y - (self:groundHeight() - 12)
+	if depth < 5 then
+		return nil
+	end
+	-- Drehung aus der Position: jedes Mal gleich, aber nicht überall dieselbe
+	local yaw = (top.X * 37 + top.Z * 91) % 360
+	local model = self:asset(name, CFrame.new(top) * rot(yaw), self.folders.Deco)
+	stretch(model, Vector3.new(radius / SUPPORT_RADIUS, depth / SUPPORT_HEIGHT, radius / SUPPORT_RADIUS))
+	local tint: Color3 = color or ground.SupportColor or Color3.new(1, 1, 1)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			local accent = part.Name == "SupportBand"
+				or part.Name == "SupportTrim"
+				or part.Name == "SupportLeaf"
+			part.Color = if accent then shade(tint, 0.25) else tint
+			part.CastShadow = false
+		end
+	end
+	return model
+end
+
+-- Gerüst über dem Weg: zwei Pfosten links und rechts, Balken auf Höhe von pivot.
+-- Daran hängen Pendel und die oberen Seilsterne. halfWidth = Abstand der Pfosten zur Mitte.
+function Kit:gantry(pivot: Vector3, halfWidth: number?, postRadius: number?, rotY: number?)
+	local ground = self.ground
+	if not ground then
+		return
+	end
+	local half = halfWidth or 12
+	local color: Color3 = ground.PostColor or ground.SupportColor or Color3.fromRGB(150, 110, 80)
+	local kind = ground.Post or "SupportTrunk"
+	local frame = CFrame.new(pivot) * rot(rotY)
+	for _, side in { -1, 1 } do
+		self:support((frame * CFrame.new(side * half, 1.2, 0)).Position, postRadius or 1.5, kind, color)
+	end
+	local beam = Instance.new("Part")
+	beam.Name = "GantryBeam"
+	beam.Shape = Enum.PartType.Cylinder
+	beam.Size = Vector3.new(half * 2 + 3, 1.3, 1.3)
+	beam.CFrame = frame * CFrame.new(0, 0.9, 0)
+	beam.Anchored = true
+	beam.CanCollide = false
+	beam.CanQuery = false
+	beam.CanTouch = false
+	beam.CastShadow = false
+	beam.Material = Enum.Material.SmoothPlastic
+	beam.Color = shade(color, 0.15)
+	beam.Parent = self.folders.Deco
+end
+
+-- Sternenschimmer unter schwebenden Teilen: zeigt, dass Sternenlicht sie trägt
+function Kit:floatGlow(holder: Instance, radius: number?)
+	local part: BasePart? = if holder:IsA("BasePart")
+		then holder
+		elseif holder:IsA("Model") then holder.PrimaryPart or holder:FindFirstChildWhichIsA(
+			"BasePart",
+			true
+		)
+		else nil
+	if not part then
+		return
+	end
+	local r = radius or 3
+	local anchor = Instance.new("Attachment")
+	anchor.Name = "FloatGlow"
+	anchor.WorldPosition = (if holder:IsA("Model") then holder:GetPivot().Position else part.Position)
+		- Vector3.new(0, 1.2, 0)
+	anchor.Parent = part
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = AssetIds.Images.fx_sparkle or AssetIds.Images.fx_glow or ""
+	emitter.Color = ColorSequence.new(Color3.fromRGB(255, 236, 170), Color3.fromRGB(170, 220, 255))
+	emitter.LightEmission = 1
+	emitter.LightInfluence = 0
+	emitter.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.25, 0.55),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	emitter.Transparency = NumberSequence.new(0.15, 1)
+	emitter.Lifetime = NumberRange.new(0.9, 1.6)
+	emitter.Speed = NumberRange.new(2.5, 5)
+	emitter.SpreadAngle = Vector2.new(35, 35)
+	emitter.EmissionDirection = Enum.NormalId.Bottom
+	emitter.Shape = Enum.ParticleEmitterShape.Disc
+	emitter.Rate = math.clamp(r * 2.2, 5, 16)
+	emitter.Parent = anchor
+end
+
+-- Deko, die auf dem Grund steht und hoch hinausragt (Stämme, Felswände, Halme):
+-- wird so gestreckt, dass ihr Fuß im Grund steckt und ihre Spitze bei topY liegt.
+-- height = Höhe des Assets bei Maßstab 1.
+function Kit:tall(
+	name: string,
+	position: Vector3,
+	topY: number,
+	height: number,
+	rotY: number?,
+	width: number?
+): Model
+	local base = self:groundHeight() - 14
+	local model = self:asset(name, CFrame.new(position.X, base, position.Z) * rot(rotY), self.folders.Deco)
+	local w = width or 1
+	stretch(model, Vector3.new(w, math.max(1, (topY - base) / height), w))
+	return model
+end
+
+-- Insel in der Ferne (nur Kulisse), ebenfalls mit Stütze. radius bei Maßstab 1.
+function Kit:backdrop(name: string, position: Vector3, rotY: number?, scale: number?, radius: number?): Model
+	local k = scale or 1
+	local model = self:deco(name, position, rotY, k)
+	self:support(position - Vector3.new(0, 2.6 * k, 0), (radius or 20) * k * 0.5)
+	return model
+end
+
+-- Der Grund selbst: Fläche bis zum Horizont, darüber Wolken (oder ein Fluss in der Schlucht)
+function Kit:buildSea()
+	local ground = self.ground
+	if not ground or ground.Sea == "None" then
+		return
+	end
+	local height = self:groundHeight()
+	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+	for _, folderName in { "Ground", "Gameplay" } do
+		for _, part in self.folders[folderName]:GetDescendants() do
+			if part:IsA("BasePart") then
+				local p = part.Position
+				minX, maxX = math.min(minX, p.X), math.max(maxX, p.X)
+				minZ, maxZ = math.min(minZ, p.Z), math.max(maxZ, p.Z)
+			end
+		end
+	end
+	if minX > maxX then
+		return
+	end
+	local sea = Instance.new("Folder")
+	sea.Name = "Sea"
+	sea.Parent = self.folders.Deco
+	local center = Vector3.new((minX + maxX) / 2, height, (minZ + maxZ) / 2)
+	local seaColor: Color3 = ground.SeaColor or Color3.fromRGB(255, 240, 246)
+	local baseColor: Color3 = ground.SeaBase or shade(seaColor, 0.2)
+
+	local floor = Instance.new("Part")
+	floor.Name = "SeaFloor"
+	floor.Size = Vector3.new(2048, 4, 2048)
+	floor.Anchored = true
+	floor.CanCollide = false
+	floor.CanQuery = false
+	floor.CanTouch = false
+	floor.CastShadow = false
+	floor.Material = Enum.Material.SmoothPlastic
+	floor.Color = baseColor
+	-- vier Platten bis weit hinter den Dunst
+	for _, offset in
+		{
+			Vector3.new(-1024, 0, -1024),
+			Vector3.new(1024, 0, -1024),
+			Vector3.new(-1024, 0, 1024),
+			Vector3.new(1024, 0, 1024),
+		}
+	do
+		local tile = floor:Clone()
+		tile.Position = center + offset - Vector3.new(0, 5, 0)
+		tile.Parent = sea
+	end
+	floor:Destroy()
+
+	local random = Random.new(math.floor(math.abs(center.Z) + #self.levelId * 13))
+	if ground.Sea == "Canyon" then
+		-- Fluss tief unten, der dem Weg folgt, und Dunstbänke an den Wänden
+		local river = Instance.new("Part")
+		river.Name = "River"
+		river.Size = Vector3.new(70, 1, (maxZ - minZ) + 700)
+		river.Position = center - Vector3.new(0, 2.6, 0)
+		river.Anchored = true
+		river.CanCollide = false
+		river.CanQuery = false
+		river.CanTouch = false
+		river.CastShadow = false
+		river.Material = Enum.Material.Neon
+		river.Color = ground.RiverColor or Color3.fromRGB(40, 110, 120)
+		river.Parent = sea
+	end
+	local spacing: number = ground.SeaSpacing or 62
+	local margin = 230
+	local count = 0
+	for x = minX - margin, maxX + margin, spacing do
+		for z = minZ - margin, maxZ + margin, spacing do
+			local scale = random:NextNumber(8, 12.5)
+			local position = Vector3.new(
+				x + random:NextNumber(-22, 22),
+				height + random:NextNumber(-3, 2.5),
+				z + random:NextNumber(-22, 22)
+			)
+			local cloud =
+				self:asset("FluffCloud", CFrame.new(position) * rot(random:NextNumber(0, 360)), sea, scale)
+			for _, part in cloud:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.Color = seaColor:Lerp(baseColor, random:NextNumber(0, 0.35))
+					part.CastShadow = false
+				end
+			end
+			count += 1
+			if count % 60 == 0 then
+				task.wait()
+			end
+		end
+	end
+	self.counts.SeaClouds = count
+end
+
+---------------------------------------------------------------------------
 -- Gelände
 ---------------------------------------------------------------------------
 
@@ -158,6 +414,7 @@ function Kit:islet(size: "S" | "M" | "L", position: Vector3, rotY: number?): Vec
 	self:asset(ISLET_ASSET[size], CFrame.new(position) * rot(rotY), self.folders.Ground)
 	local s, cf = flatCylinder(position + Vector3.new(0, 0.2, 0), radius * 0.94, 3)
 	self:collider(Enum.PartType.Cylinder, s, cf)
+	self:support(position - Vector3.new(0, 2.6, 0), radius * 0.5)
 	self:count("Islet")
 	return position
 end
@@ -170,6 +427,7 @@ function Kit:bloom(base: Vector3, rotY: number?): Vector3
 	self:collider(Enum.PartType.Cylinder, s, cf)
 	local ss, scf = flatCylinder(base + Vector3.new(0, 9.2, 0), 0.9, 9.2)
 	self:collider(Enum.PartType.Cylinder, ss, scf)
+	self:support(base + Vector3.new(0, 0.6, 0), 1.3, "SupportStalk", self.ground and self.ground.StalkColor)
 	self:count("Bloom")
 	return top
 end
@@ -190,6 +448,7 @@ function Kit:lilyPad(position: Vector3, offset: Vector3, period: number?, phase:
 	visual:Destroy()
 	tag(holder, "SF_MovingPlatform", { Offset = offset, Period = period or 4, Phase = phase or 0 })
 	holder.Parent = self.folders.Gameplay
+	self:floatGlow(holder, 4)
 	self:count("Mover")
 end
 
@@ -200,6 +459,7 @@ function Kit:petal(position: Vector3, rotY: number?, delay: number?, respawn: nu
 	collider.Name = "Petal"
 	attachVisual(self:asset("PetalPlatform", CFrame.new(position) * rot((rotY or 0) + 90)), collider, true)
 	tag(collider, "SF_FallingPlatform", { Delay = delay or 0.6, Respawn = respawn or 3 })
+	self:floatGlow(collider, 3)
 	self:count("Faller")
 end
 
@@ -259,6 +519,12 @@ function Kit:spinBloom(position: Vector3, speed: number)
 	holder.WorldPivot = CFrame.new(position)
 	tag(holder, "SF_Rotator", { Speed = speed })
 	holder.Parent = self.folders.Gameplay
+	self:support(
+		position - Vector3.new(0, 1.4, 0),
+		1.6,
+		"SupportStalk",
+		self.ground and self.ground.StalkColor
+	)
 	self:count("Rotator")
 end
 
@@ -294,6 +560,7 @@ function Kit:blinkLeaf(position: Vector3, period: number, phase: number, onTime:
 	visual:Destroy()
 	tag(holder, "SF_Blinker", { Period = period, Phase = phase, OnTime = onTime or 0.6 })
 	holder.Parent = self.folders.Gameplay
+	self:floatGlow(holder, 3)
 	self:count("Blinker")
 end
 
@@ -436,6 +703,9 @@ function Kit:swing(
 	holder.WorldPivot = frame
 	tag(holder, "SF_Swing", { Pivot = pivot, Amplitude = amplitude, Period = period, Phase = phase or 0 })
 	holder.Parent = self.folders.Gameplay
+	-- Pfosten stehen seitlich außerhalb des Schwungs
+	local reach = math.sin(math.rad(amplitude)) * ropeLength
+	self:gantry(pivot, reach + 7, nil, rotY)
 	self:count("Swing")
 end
 
@@ -469,8 +739,8 @@ function Kit:checkpoint(position: Vector3, rotY: number?, order: number)
 			part.Color = LANTERN_OFF
 			local light = Instance.new("PointLight")
 			light.Color = Color3.fromRGB(255, 200, 120)
-			light.Brightness = 2
-			light.Range = 18
+			light.Brightness = 0.7
+			light.Range = 13
 			light.Enabled = false
 			light.Parent = part
 		end
@@ -496,8 +766,8 @@ function Kit:goal(position: Vector3, rotY: number?)
 	tag(trigger, "SF_Goal")
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 220, 140)
-	light.Brightness = 2.5
-	light.Range = 24
+	light.Brightness = 0.9
+	light.Range = 16
 	light.Parent = trigger
 end
 
@@ -783,6 +1053,11 @@ end
 -- Kollisionsform der Plattform-Assets: Radius (Scheibe) oder Size (Quader:
 -- Breite X, Dicke, Tiefe Z). Der Ursprung der Assets ist die Mitte der Lauffläche.
 local PLATFORMS: { [string]: { Radius: number?, Size: Vector3?, Thickness: number? } } = {
+	-- Glühwiesen, gemeinsame Bausteine
+	LilyPad = { Radius = 4.8, Thickness = 1.2 },
+	PetalPlatform = { Size = Vector3.new(7.8, 0.9, 5.6) },
+	BlinkLeaf = { Size = Vector3.new(8.6, 0.8, 5.8) },
+	SpinBloom = { Radius = 6.6, Thickness = 1.2 },
 	-- 1-1 Morgenwiese
 	CloverPlatform = { Radius = 4.6, Thickness = 1 },
 	DaisyStepS = { Radius = 2.9, Thickness = 1 },
@@ -821,6 +1096,7 @@ local PLATFORMS: { [string]: { Radius: number?, Size: Vector3?, Thickness: numbe
 	AshIsletL = { Radius = 19, Thickness = 3 },
 	-- 1-7 Windmühlenhügel
 	GearPlatformS = { Radius = 5.2, Thickness = 1.2 },
+	SailRotor = { Radius = 9.1, Thickness = 1 }, -- nur Maße für den Streckenbau (Kit:sailRotor baut die Arme)
 	GearPlatformL = { Radius = 8.2, Thickness = 1.2 },
 	WoodDeck = { Size = Vector3.new(10, 0.8, 8) },
 	WoodWalkway = { Size = Vector3.new(4, 0.7, 16) },
@@ -844,7 +1120,17 @@ local PLATFORMS: { [string]: { Radius: number?, Size: Vector3?, Thickness: numbe
 	CloudPlatformL = { Radius = 8.4, Thickness = 2.4 },
 }
 
-type PlatformOptions = { RotY: number?, Tilt: number?, Scale: number?, Parent: Instance? }
+Kit.PLATFORMS = PLATFORMS
+
+type PlatformOptions = {
+	RotY: number?,
+	Tilt: number?,
+	Scale: number?,
+	Parent: Instance?,
+	Float: boolean?, -- keine Stütze (z. B. Wolken)
+	Support: string?, -- andere Stütze als die des Levels
+	SupportColor: Color3?,
+}
 
 local function platformFrame(position: Vector3, options: PlatformOptions?): CFrame
 	local frame = CFrame.new(position) * rot(options and options.RotY)
@@ -877,6 +1163,18 @@ function Kit:platform(name: string, position: Vector3, options: PlatformOptions?
 	local frame = platformFrame(position, options)
 	self:asset(name, frame, self.folders.Ground, scale)
 	self:platformCollider(name, frame, scale)
+	if not (options and options.Float) then
+		-- Stütze beginnt unter dem Asset und ist etwas schmaler als die Lauffläche
+		local shape = PLATFORMS[name]
+		local radius = if shape.Radius then shape.Radius else math.min(shape.Size.X, shape.Size.Z) / 2
+		local thickness = if shape.Radius then shape.Thickness or 3 else shape.Size.Y
+		self:support(
+			position - Vector3.new(0, math.min(thickness, 38) * scale * 0.85, 0),
+			math.clamp(radius * scale * 0.6, 1.2, 9),
+			options and options.Support,
+			options and options.SupportColor
+		)
+	end
 	self:count("Platform")
 	return position
 end
@@ -912,6 +1210,7 @@ function Kit:mover(
 	local holder = self:platformModel(name, position, options)
 	tag(holder, "SF_MovingPlatform", { Offset = offset, Period = period or 4, Phase = phase or 0 })
 	holder.Parent = self.folders.Gameplay
+	self:floatGlow(holder, 4)
 	self:count("Mover")
 end
 
@@ -921,6 +1220,12 @@ function Kit:rotor(name: string, position: Vector3, speed: number, options: Plat
 	holder.WorldPivot = CFrame.new(position)
 	tag(holder, "SF_Rotator", { Speed = speed })
 	holder.Parent = self.folders.Gameplay
+	self:support(
+		position - Vector3.new(0, 1, 0),
+		1.6,
+		self.ground and self.ground.Post,
+		self.ground and self.ground.PostColor
+	)
 	self:count("Rotator")
 end
 
@@ -949,6 +1254,12 @@ function Kit:sailRotor(position: Vector3, speed: number)
 	holder.WorldPivot = CFrame.new(position)
 	tag(holder, "SF_Rotator", { Speed = speed })
 	holder.Parent = self.folders.Gameplay
+	self:support(
+		position - Vector3.new(0, 1, 0),
+		1.8,
+		self.ground and self.ground.Post,
+		self.ground and self.ground.PostColor
+	)
 	self:count("Rotator")
 end
 
@@ -966,6 +1277,7 @@ function Kit:faller(
 	collider.Name = name
 	attachVisual(self:asset(name, frame, nil, scale), collider, true)
 	tag(collider, "SF_FallingPlatform", { Delay = delay or 0.6, Respawn = respawn or 3 })
+	self:floatGlow(collider, 3)
 	self:count("Faller")
 end
 
@@ -981,6 +1293,7 @@ function Kit:blinker(
 	local holder = self:platformModel(name, position, options)
 	tag(holder, "SF_Blinker", { Period = period, Phase = phase, OnTime = onTime or 0.6 })
 	holder.Parent = self.folders.Gameplay
+	self:floatGlow(holder, 3)
 	self:count("Blinker")
 end
 
@@ -997,6 +1310,21 @@ function Kit:plankSwing(
 	local pivot = position + Vector3.new(0, ropeLength, 0)
 	tag(holder, "SF_Swing", { Pivot = pivot, Amplitude = amplitude, Period = period, Phase = phase or 0 })
 	holder.Parent = self.folders.Gameplay
+	-- Balken quer zur Schwungrichtung, Pfosten links und rechts vom Weg
+	self:gantry(pivot, 10, nil, (rotY or 0) - 90)
+	-- Seile von der Planke hinauf zum Balken
+	local rope = Instance.new("Part")
+	rope.Name = "Rope"
+	rope.Size = Vector3.new(0.35, ropeLength, 0.35)
+	rope.CFrame = CFrame.new(position + Vector3.new(0, ropeLength / 2, 0))
+	rope.Anchored = true
+	rope.CanCollide = false
+	rope.CanQuery = false
+	rope.CanTouch = false
+	rope.CastShadow = false
+	rope.Color = Color3.fromRGB(196, 160, 104)
+	rope.Material = Enum.Material.SmoothPlastic
+	rope.Parent = holder
 	self:count("Swing")
 end
 
@@ -1065,12 +1393,22 @@ end
 function Kit:windmill(ground: Vector3, rotY: number?, speed: number?, scale: number?)
 	local k = scale or 1
 	local frame = CFrame.new(ground) * rot(rotY)
-	self:asset("WindmillTower", frame, self.folders.Deco, k)
+	local tower = self:asset("WindmillTower", frame, self.folders.Deco, k)
+	for _, part in tower:GetDescendants() do
+		if part:IsA("MeshPart") then
+			part.DoubleSided = true
+		end
+	end
 	local ts, tcf = flatCylinder(ground + Vector3.new(0, 24 * k, 0), 4.6 * k, 24 * k)
 	self:collider(Enum.PartType.Cylinder, ts, tcf)
 	local hub = frame * CFrame.new(0, 19.5 * k, -5.2 * k)
 	local sails = self:asset("WindmillSails", hub, self.folders.Gameplay, k)
 	sails.WorldPivot = hub
+	for _, part in sails:GetDescendants() do
+		if part:IsA("MeshPart") then
+			part.DoubleSided = true
+		end
+	end
 	-- dreht um die eigene Blickachse (Z des Models)
 	tag(sails, "SF_Rotator", { Speed = speed or 40, Axis = Vector3.new(0, 0, 1) })
 	self:count("Windmill")
@@ -1078,9 +1416,31 @@ end
 
 -- Seilstern: zwei davon ergeben ein Sternenseil. Der höhere ist der Aufhängepunkt;
 -- der Sitz schwingt vom tieferen Stern spiegelbildlich auf die andere Seite.
-function Kit:ropeStar(position: Vector3, pointId: string, hintTo: string?, post: boolean?)
+function Kit:ropeStar(
+	position: Vector3,
+	pointId: string,
+	hintTo: string?,
+	post: boolean?,
+	hang: boolean?,
+	rotY: number?
+)
 	if post then
 		self:asset("RopePost", CFrame.new(position - Vector3.new(0, 4.5, 0)), self.folders.Gameplay)
+	end
+	if hang then
+		-- Aufhängepunkt mitten über dem Abgrund: hängt an einem Gerüst
+		self:gantry(position + Vector3.new(0, 2.4, 0), 15, nil, rotY)
+		local cord = Instance.new("Part")
+		cord.Name = "Cord"
+		cord.Size = Vector3.new(0.3, 2.6, 0.3)
+		cord.CFrame = CFrame.new(position + Vector3.new(0, 1.9, 0))
+		cord.Anchored = true
+		cord.CanCollide = false
+		cord.CanQuery = false
+		cord.CanTouch = false
+		cord.CastShadow = false
+		cord.Color = Color3.fromRGB(196, 160, 104)
+		cord.Parent = self.folders.Deco
 	end
 	local star = Instance.new("Part")
 	star.Name = "StarPoint_" .. pointId
@@ -1173,6 +1533,9 @@ function Kit:bouncer(name: string, top: Vector3, height: number?, options: Platf
 	pad.Name = "Bouncer"
 	attachVisual(self:asset(name, frame, nil, scale), pad, false)
 	tag(pad, "SF_Bouncer", { Height = height or 22 })
+	if options and options.Float then
+		self:floatGlow(pad, 3)
+	end
 	self:count("Bouncer")
 end
 
@@ -1222,8 +1585,8 @@ function Kit:secretGoal(position: Vector3, rotY: number?)
 	tag(trigger, "SF_Goal", { Secret = true })
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(190, 140, 255)
-	light.Brightness = 2.5
-	light.Range = 24
+	light.Brightness = 0.9
+	light.Range = 16
 	light.Parent = trigger
 end
 
@@ -1379,6 +1742,7 @@ function Kit:finish(): string
 	if old then
 		old:Destroy()
 	end
+	self:buildSea()
 	self.model.Parent = levels
 	local parts = {}
 	for kind, n in self.counts do

@@ -105,6 +105,7 @@ local function triggerFall(faller: Faller)
 	end
 	faller.state = "Shaking"
 	local part = faller.part
+	AudioController.playAt("Crumble", part.Position, nil, 90)
 	local start = os.clock()
 	-- Wackeln als Vorwarnung
 	local connection
@@ -185,7 +186,7 @@ local function bounce(part: BasePart, glide: boolean)
 		height *= Movement.BounceBoost
 	end
 	MovementController.launch(height, glide)
-	AudioController.play("Bounce")
+	AudioController.play(if glide then "Puff" else "Bounce")
 	squash(part)
 end
 

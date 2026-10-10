@@ -8,6 +8,8 @@
 --   Tint / Saturation / Contrast            Farbstimmung des ganzen Bildes
 --   Dark                                    dunkles Level: Pip leuchtet als Laterne
 --   PipLight = { Reichweite, Helligkeit }   Stärke von Pips Licht (nur mit Dark sinnvoll)
+--   Sky                                     eigener Himmel: "dawn" | "sunset" | "gloom"
+--                                           (tools/gen_sky.py; ohne Angabe der Nachthimmel)
 
 export type Look = {
 	Ambient: Color3?,
@@ -21,6 +23,7 @@ export type Look = {
 	Contrast: number?,
 	Dark: boolean?,
 	PipLight: { number }?,
+	Sky: string?,
 }
 
 local rgb = Color3.fromRGB
@@ -29,10 +32,14 @@ local Looks: { [string]: Look } = {
 	-- 1-1 Erstes Licht: frischer Morgen, warm und klar
 	["1-1"] = {
 		Tint = rgb(255, 246, 228),
-		Saturation = 0.1,
-		FogColor = rgb(255, 214, 190),
+		Saturation = 0,
+		FogColor = rgb(250, 206, 226),
 		FogStart = 260,
 		FogEnd = 1300,
+		Sky = "dawn",
+		Ambient = rgb(128, 120, 160),
+		OutdoorAmbient = rgb(170, 160, 196),
+		Brightness = 2.0,
 	},
 	-- 1-2 Brückenbau: kühles Mondlicht über den Ruinen
 	["1-2"] = {
@@ -57,9 +64,12 @@ local Looks: { [string]: Look } = {
 	},
 	-- 1-4 Pustelblumen: helles Pastell, viel Himmel
 	["1-4"] = {
+		Sky = "dawn",
+		Ambient = rgb(140, 132, 170),
+		OutdoorAmbient = rgb(186, 176, 206),
 		Brightness = 2.1,
 		Tint = rgb(255, 240, 250),
-		Saturation = 0.14,
+		Saturation = 0.02,
 		FogColor = rgb(255, 196, 232),
 		FogStart = 300,
 		FogEnd = 1500,
@@ -67,11 +77,15 @@ local Looks: { [string]: Look } = {
 	-- 1-5 Seilschwung: Schlucht im Abendrot
 	["1-5"] = {
 		Tint = rgb(255, 224, 192),
-		Saturation = 0.08,
+		Saturation = -0.04,
 		Contrast = 0.06,
 		FogColor = rgb(232, 120, 80),
 		FogStart = 160,
 		FogEnd = 850,
+		Sky = "sunset",
+		Ambient = rgb(120, 84, 96),
+		OutdoorAmbient = rgb(170, 120, 110),
+		Brightness = 1.7,
 	},
 	-- 1-6 Schattenfelder: ausgeblichen, bedrückend
 	["1-6"] = {
@@ -82,13 +96,17 @@ local Looks: { [string]: Look } = {
 		FogColor = rgb(34, 22, 50),
 		FogStart = 60,
 		FogEnd = 320,
+		Sky = "gloom",
 	},
 	-- 1-7 Windmühlenhügel: goldener Nachmittag
 	["1-7"] = {
-		Brightness = 2.2,
-		Tint = rgb(255, 240, 198),
-		Saturation = 0.12,
-		FogColor = rgb(255, 226, 150),
+		Sky = "sunset",
+		Ambient = rgb(104, 84, 96),
+		OutdoorAmbient = rgb(150, 124, 120),
+		Brightness = 1.8,
+		Tint = rgb(255, 242, 224),
+		Saturation = -0.06,
+		FogColor = rgb(250, 170, 130),
 		FogStart = 320,
 		FogEnd = 1500,
 	},
@@ -115,6 +133,7 @@ local Looks: { [string]: Look } = {
 		FogEnd = 420,
 		Tint = rgb(224, 204, 255),
 		Contrast = 0.08,
+		Sky = "gloom",
 	},
 	-- Geheimlevel: Sternengarten über den Wolken, traumhaft hell
 	["1-S"] = {

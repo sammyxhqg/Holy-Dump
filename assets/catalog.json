@@ -168,5 +168,9 @@
   "StarCrystalTree": "World1/Secret/Nature",
   "MoonGate": "World1/Secret/Structures",
   "StarLily": "World1/Secret/Nature",
-  "CometFountain": "World1/Secret/Structures"
+  "CometFountain": "World1/Secret/Structures",
+  "SupportRock": "World1/Shared/Supports",
+  "SupportStalk": "World1/Shared/Supports",
+  "SupportTrunk": "World1/Shared/Supports",
+  "SupportColumn": "World1/Shared/Supports"
 }

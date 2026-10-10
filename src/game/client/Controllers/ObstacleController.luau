@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AudioController = require(Shared.Client.Controllers.AudioController)
 local LevelTags = require(Shared.Config.LevelTags)
 local Net = require(Shared.Net)
 
@@ -26,6 +27,7 @@ local MovementController = require(Shared.Client.Controllers.MovementController)
 
 type Spinner = { instance: PVInstance, base: CFrame, speed: number, axis: Vector3, parts: { BasePart } }
 type Blinker = {
+	shown: boolean?,
 	parts: { BasePart },
 	period: number,
 	phase: number,
@@ -64,6 +66,7 @@ local conveyors: { Conveyor } = {}
 local swings: { Swing } = {}
 local winds: { Wind } = {}
 local lastHurt = 0
+local windSound = false
 
 -- Abstand des Spielerkörpers zu einer Teil-Kante, der noch als Treffer zählt
 local HAZARD_PADDING = Vector3.new(1.1, 2.4, 1.1)
@@ -243,6 +246,14 @@ local function update(dt: number)
 	for _, blinker in blinkers do
 		local local01 = (t / blinker.period + blinker.phase) % 1
 		local visible = local01 < blinker.onTime
+		-- erscheint gerade wieder: leiser Glockenton von dort
+		if visible and blinker.shown == false then
+			local first = blinker.parts[1]
+			if first then
+				AudioController.playAt("Blink", first.Position, nil, 90)
+			end
+		end
+		blinker.shown = visible
 		-- kurz vor dem Verschwinden flackern
 		local warning = visible and local01 > blinker.onTime - 0.12
 		local flicker = warning and (math.floor(t * 14) % 2 == 0)
@@ -289,6 +300,12 @@ local function update(dt: number)
 	end
 	if push.Magnitude > 0 then
 		MovementController.setWind(push)
+	end
+	-- Windgeräusch, solange die Figur im Wind steht
+	local inWind = push.Magnitude > 0
+	if inWind ~= windSound then
+		windSound = inWind
+		AudioController.setLoop("Wind", inWind, if inWind then 0.3 else 0.7)
 	end
 
 	local state = LevelController.Store:get()

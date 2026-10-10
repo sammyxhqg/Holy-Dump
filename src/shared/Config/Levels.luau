@@ -68,6 +68,7 @@ end
 local Levels: { LevelDef } = {
 	level({
 		Id = "1-1",
+		Music = "MusicDawn",
 		Order = 1,
 		TipKeys = { "tip.jump", "tip.longjump", "tip.stomp" },
 		CutsceneAfter = "FirstMessage",
@@ -82,6 +83,7 @@ local Levels: { LevelDef } = {
 	}),
 	level({
 		Id = "1-3",
+		Music = "MusicForest",
 		Order = 3,
 		UnlockedBy = "1-2",
 		TipKeys = { "tip.dark", "tip.sprint" },
@@ -90,6 +92,7 @@ local Levels: { LevelDef } = {
 	}),
 	level({
 		Id = "1-4",
+		Music = "MusicDandelion",
 		Order = 4,
 		UnlockedBy = "1-3",
 		TipKeys = { "tip.dandelion", "tip.glide" },
@@ -97,6 +100,7 @@ local Levels: { LevelDef } = {
 	}),
 	level({
 		Id = "1-5",
+		Music = "MusicCanyon",
 		Order = 5,
 		UnlockedBy = "1-4",
 		TipKeys = { "tip.rope", "tip.constellation" },
@@ -105,15 +109,24 @@ local Levels: { LevelDef } = {
 	}),
 	level({
 		Id = "1-6",
+		Music = "MusicShadow",
 		Order = 6,
 		UnlockedBy = "1-5",
 		TipKeys = { "tip.shield", "tip.archer" },
 		CutsceneAfter = "MeadowsDarken",
 		Built = true,
 	}),
-	level({ Id = "1-7", Order = 7, UnlockedBy = "1-6", TipKeys = { "tip.wind", "tip.secret" }, Built = true }),
+	level({
+		Id = "1-7",
+		Music = "MusicWindmill",
+		Order = 7,
+		UnlockedBy = "1-6",
+		TipKeys = { "tip.wind", "tip.secret" },
+		Built = true,
+	}),
 	level({
 		Id = "1-8",
+		Music = "MusicNight",
 		Order = 8,
 		UnlockedBy = "1-7",
 		TipKeys = { "tip.arrow", "tip.sprint", "tip.shield" },
@@ -128,13 +141,14 @@ local Levels: { LevelDef } = {
 		Shards = 1, -- gibt es für den Sieg über Umbra (Config.Boss, Reward)
 		HasMessage = false,
 		TipKeys = { "tip.boss", "tip.shield" },
-		Music = "BossTheme",
+		Music = "MusicTower",
 		CutsceneBefore = "BeforeTheTower",
 		CutsceneAfter = "AfterVictory",
 		Built = true,
 	}),
 	level({
 		Id = "1-S",
+		Music = "MusicSecret",
 		Order = 10,
 		Kind = "Secret",
 		RequiresSecret = "1-7",

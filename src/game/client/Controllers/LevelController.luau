@@ -266,6 +266,13 @@ local function onLevelState(payload: { [string]: any })
 			resetLanterns(model)
 		end
 		resetPickups()
+		-- jedes Level hat sein eigenes Musikstück
+		local levelDef = Levels.ById[payload.LevelId]
+		AudioController.setPhaseMusic(
+			{ "Playing", "Paused" },
+			(levelDef and levelDef.Music) or "LevelTheme",
+			1.2
+		)
 		LevelController.Store:set({
 			levelId = payload.LevelId,
 			startTime = payload.StartTime,

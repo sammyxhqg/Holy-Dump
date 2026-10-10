@@ -2,6 +2,7 @@
 -- Musik und Effekte. Lautstärken kommen aus den Einstellungen (SoundGroups),
 -- die Musik blendet je nach Spielphase weich über.
 
+local Debris = game:GetService("Debris")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -102,6 +103,62 @@ function AudioController.setMusicOverride(name: string?, fadeTime: number?)
 	end
 end
 
+-- Musik einer Spielphase austauschen (z. B. das Stück des gerade geladenen Levels).
+-- Läuft die Phase gerade und übersteuert keine Cutscene, wird sofort übergeblendet.
+function AudioController.setPhaseMusic(phases: { string }, name: string, fadeTime: number?)
+	for _, phase in phases do
+		musicForPhase[phase] = name
+	end
+	if override == nil and table.find(phases, AppStore:get().phase) then
+		switchMusic(name, fadeTime)
+	end
+end
+
+-- Effekt an einem Ort in der Welt (wird mit der Entfernung leiser).
+-- range: ab dieser Entfernung ist nichts mehr zu hören (Standard 140).
+function AudioController.playAt(name: string, position: Vector3, pitch: number?, range: number?)
+	local template = instances[name]
+	local def = Sounds[name]
+	if not template or not def then
+		return
+	end
+	local holder = Instance.new("Attachment")
+	holder.WorldPosition = position
+	holder.Parent = workspace.Terrain
+	local sound = template:Clone()
+	sound.PlaybackSpeed = (def.PlaybackSpeed or 1) * (pitch or 1)
+	sound.Volume = def.Volume
+	sound.Looped = false
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMinDistance = 18
+	sound.RollOffMaxDistance = range or 140
+	sound.Parent = holder
+	sound:Play()
+	Debris:AddItem(holder, 6)
+end
+
+-- Dauer-Effekt (Schleife) weich ein- oder ausblenden, z. B. Wind
+function AudioController.setLoop(name: string, on: boolean, fadeTime: number?)
+	local sound = instances[name]
+	local def = Sounds[name]
+	if not sound or not def then
+		return
+	end
+	if on then
+		if not sound.IsPlaying then
+			sound.Volume = 0
+			sound:Play()
+		end
+		fade(sound, def.Volume, nil, fadeTime or 0.4)
+	elseif sound.IsPlaying then
+		fade(sound, 0, function()
+			if sound.Volume <= 0.01 then
+				sound:Stop()
+			end
+		end, fadeTime or 0.5)
+	end
+end
+
 -- Stoppt einen (meist geloopten) Effekt, optional mit Ausblenden.
 function AudioController.stop(name: string, fadeTime: number?)
 	local sound = instances[name]
@@ -136,7 +193,7 @@ function AudioController.play(name: string, pitch: number?)
 end
 
 function AudioController.start(phaseMusic: { [string]: string }?)
-	musicForPhase = phaseMusic or {}
+	musicForPhase = table.clone(phaseMusic or {})
 	groups.Music = makeGroup("Music")
 	groups.Sfx = makeGroup("Sfx")
 	for name in Sounds do

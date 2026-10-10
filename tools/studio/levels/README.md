@@ -5,19 +5,12 @@ Sie werden aus Skripten gebaut, damit Layout und Zahlen nachvollziehbar bleiben:
 
 | Datei | Inhalt |
 |-------|--------|
-| `kit.luau` | Baukasten (siehe unten) |
-| `level_1_1.luau` | 1-1 „Erstes Licht“ – Bewegung, Set Morgenwiese |
-| `level_1_2.luau` | 1-2 „Brückenbau“ – Sternbilder, Set Ruinen |
-| `level_1_3.luau` | 1-3 „Glühwürmchenwald“ – stockdunkel, Pip leuchtet |
-| `level_1_4.luau` | 1-4 „Pustelblumen“ – Riesen-Pusteblumen, steil nach oben |
-| `level_1_5.luau` | 1-5 „Seilschwung“ – Schlucht, Sternenseil |
-| `level_1_6.luau` | 1-6 „Schattenfelder“ – Schattenschützen, Schild |
-| `level_1_7.luau` | 1-7 „Windmühlenhügel“ – Wind, geheimer Ausgang |
-| `level_1_8.luau` | 1-8 „Die lange Nacht“ – alles zusammen, dunkel |
+| `kit.luau` | Baukasten: einzelne Bausteine (siehe unten) |
+| `track.luau` | Streckenbau: reiht Abschnitte aneinander (siehe unten) |
+| `level_1_1.luau` … `level_1_8.luau` | die acht Level der Glühwiesen, je ~2300–2800 Studs |
 | `level_1_s.luau` | 1-S „Garten der Schwarzen Sterne“ – Geheimlevel |
 | `level_1_b.luau` | 1-B „Schattenturm“ – Aufstieg und Arena von Umbra |
-| `00_testpark.luau` | grauer Testparcours zum Feintunen |
-| `01_obstacletest.luau` | kurzer Parcours mit jedem Hindernis einmal |
+| `00_testpark.luau`, `01_obstacletest.luau` | Testparcours zum Feintunen |
 
 Die Assets kommen aus `ServerStorage.StarfallAssets` (Import über
 `tools/studio/02_import_meshes.luau`). Jedes Level hat ein eigenes Set unter
@@ -40,6 +33,58 @@ Zuordnung in `assets/catalog.json`).
   `windmill`; `Kit.new(id, { Tint = { Teilname = Farbe } })` tönt Teile für dieses Level.
 - **Boss:** `bossArena(center)` baut Boden, Bruchstücke, Sterne, Fackeln und den Aufstieg
   aus `Config.Boss`.
+
+## Streckenbau (`track.luau`)
+
+Die Level sind lang (Ziel ~5 Minuten). Damit Abstände überall stimmen, werden sie nicht
+Plattform für Plattform gesetzt, sondern aus Abschnitten gebaut: ein Track merkt sich die
+letzte Kante und die Laufrichtung, jeder Abschnitt setzt seine Teile dahinter.
+
+```lua
+return function(Kit, Track)
+	local b = Kit.new("1-9", { VoidHeight = -45, Ground = { ... } })
+	local t = Track.new(b, THEME, Vector3.new(0, 0, 0), 0)
+	t:start("L")
+	t:steps(4, { Rise = 2 })   -- Trittsteine im Zickzack
+	t:movers(3)                -- wandernde Plattformen (Mode = "Side" | "Along" | "Lift")
+	t:checkpoint()
+	t:turn(-25)                -- Kurve
+	t:bridge(40, "M")          -- Sternenbrücke über eine Lücke
+	t:guard(46)                -- bewachte Brücke: erst Pfeil, dann Brücke
+	t:goal()
+	return b:finish() .. " | " .. t:report()
+end
+```
+
+Abschnitte: `ground`, `checkpoint`, `goal`, `steps`, `fallers`, `blinkers`, `rotors`,
+`movers`, `swings`, `planks`, `bounceUp`, `dandelionUp`, `updraftUp`, `stairsUp`, `bridge`,
+`rope`, `guard`, `crossfire`, `barrier`, `enemies`, `thornGarden`, `sweeper`, `tailwind`,
+`gusts`, `conveyor`; dazu `shard` und `message` (hängen am letzten Bodenstück), `backdrop`
+und `fireflies`. Das `THEME` nennt die Bausteine des Levels (Boden, Trittsteine,
+bewegliche Teile, Deko) – so sieht jedes Level anders aus.
+
+`t:report()` nennt Streckenlänge und geschätzte Zeit. Faustregel aus den Tests:
+rund 8 Studs pro Sekunde über das ganze Level, also ~2400 Studs für 5 Minuten.
+
+## Grund und Stützen
+
+Nichts Festes hängt ohne Halt in der Luft. `Kit.new(id, { Ground = { … } })` beschreibt
+den Grund des Levels (Wolkenmeer, Nebel oder Schluchtboden mit Fluss) und die Stützen:
+
+- Inseln (`islet`) und feste Plattformen (`platform`) bekommen von selbst eine Stütze bis
+  in den Grund (`SupportRock`, `SupportStalk`, `SupportTrunk`, `SupportColumn` – neutral
+  bemalt, vom Level getönt; Quelle `assets/blender/build_supports.py`).
+  `{ Float = true }` lässt eine Plattform bewusst schweben (Wolken, Sternsplitter).
+- Bewegliches, Bröckelndes und Blinkendes schwebt mit Sternenschimmer (`floatGlow`).
+- Pendel und obere Seilsterne hängen an einem Gerüst (`gantry`).
+- Hohe Kulissen stehen auf dem Grund: `tall(name, pos, topY, höhe)` streckt Stämme,
+  Felswände und Halme vom Grund bis zur gewünschten Höhe; `backdrop` setzt ferne Inseln
+  mit Stütze.
+- `finish()` baut den Grund selbst (`buildSea`). Wer hineinfällt, ist weg
+  (`VoidHeight` liegt knapp unter der Oberfläche).
+
+Himmel, Licht und Musik eines Levels stehen in `Config.LevelLooks` (`Sky`) und
+`Config.Levels` (`Music`).
 
 ## Neues Level anlegen
 
@@ -74,13 +119,15 @@ Im Studio-Playtest spielt `player:SetAttribute("SF_PlayCutscene", "<Id>")` jede 
 2. Temporären Transferordner anlegen (ist in `.gitignore`):
    ```
    src/game/server/_MeshData/Kit.luau        <- kit.luau
+   src/game/server/_MeshData/Track.luau      <- track.luau
    src/game/server/_MeshData/Level_1_1.luau  <- level_1_1.luau
    ```
 3. In Studio (Edit-Mode, z. B. per MCP `execute_luau`):
    ```lua
    local f = game.ServerScriptService.Server._MeshData
    local Kit = require(f.Kit:Clone())
-   return require(f.Level_1_1:Clone())(Kit)
+   local Track = require(f.Track:Clone())
+   return require(f.Level_1_1:Clone())(Kit, Track)
    ```
 4. Ordner wieder löschen: erst die Dateien einzeln, dann den leeren Ordner. Rojo 7.7.1
    stürzt ab, wenn ein ganzer Ordner auf einmal verschwindet – dann `rojo serve` neu

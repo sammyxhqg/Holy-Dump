@@ -23,11 +23,13 @@ type RigGroup = {
 	parts: { RigPart },
 	pivot: Vector3,
 	idle: ActorRigs.Idle?,
-	-- aktuelle und Ziel-Haltung
+	-- aktuelle und Ziel-Haltung (Winkel in Grad); die Teile federn in die Haltung
 	offset: Vector3,
-	rotation: CFrame,
+	angles: Vector3,
+	velocity: Vector3,
+	angularVelocity: Vector3,
 	targetOffset: Vector3,
-	targetRotation: CFrame,
+	targetAngles: Vector3,
 	wobble: Vector3,
 	wobbleSpeed: number,
 }
@@ -58,6 +60,11 @@ export type Actor = typeof(setmetatable(
 		rig: ActorRigs.Rig?,
 		groups: { [string]: RigGroup },
 		poseSharpness: number,
+		poseDamping: number,
+		-- der ganze Körper (Vorlage, Ducken, Drehen) federt wie eine weitere Gruppe
+		body: RigGroup,
+		-- 0 friert Haltungen ein (Treffer-Stopp), 1 = normal
+		timeScale: number,
 		lastRender: number,
 	},
 	Actor
@@ -86,6 +93,34 @@ local function degrees(angles: Vector3?): CFrame
 	return CFrame.Angles(math.rad(angles.X), math.rad(angles.Y), math.rad(angles.Z))
 end
 
+local function newGroup(idle: ActorRigs.Idle?): RigGroup
+	return {
+		parts = {},
+		pivot = Vector3.zero,
+		idle = idle,
+		offset = Vector3.zero,
+		angles = Vector3.zero,
+		velocity = Vector3.zero,
+		angularVelocity = Vector3.zero,
+		targetOffset = Vector3.zero,
+		targetAngles = Vector3.zero,
+		wobble = Vector3.zero,
+		wobbleSpeed = 10,
+	}
+end
+
+-- Feder: die Gruppe schwingt in ihre Zielhaltung ein (leichtes Überschwingen wirkt lebendig)
+local function spring(group: RigGroup, omega: number, damping: number, dt: number)
+	local steps = math.max(1, math.ceil(dt / 0.012))
+	local h = dt / steps
+	for _ = 1, steps do
+		group.velocity += (-2 * damping * omega * group.velocity - omega * omega * (group.offset - group.targetOffset)) * h
+		group.offset += group.velocity * h
+		group.angularVelocity += (-2 * damping * omega * group.angularVelocity - omega * omega * (group.angles - group.targetAngles)) * h
+		group.angles += group.angularVelocity * h
+	end
+end
+
 -- Sammelt die beweglichen Gruppen einer Figur (Teile mit Attribut "RigPart")
 local function buildGroups(model: Model, rig: ActorRigs.Rig): { [string]: RigGroup }
 	local groups: { [string]: RigGroup } = {}
@@ -98,17 +133,7 @@ local function buildGroups(model: Model, rig: ActorRigs.Rig): { [string]: RigGro
 		if type(groupName) == "string" and rig.Groups[groupName] then
 			local group = groups[groupName]
 			if not group then
-				group = {
-					parts = {},
-					pivot = Vector3.zero,
-					idle = rig.Groups[groupName].Idle,
-					offset = Vector3.zero,
-					rotation = IDENTITY,
-					targetOffset = Vector3.zero,
-					targetRotation = IDENTITY,
-					wobble = Vector3.zero,
-					wobbleSpeed = 10,
-				}
+				group = newGroup(rig.Groups[groupName].Idle)
 				groups[groupName] = group
 			end
 			table.insert(group.parts, {
@@ -168,6 +193,9 @@ function Actor.new(name: string, position: Vector3?, yaw: number?): Actor?
 		rig = rig,
 		groups = if rig then buildGroups(model, rig) else {},
 		poseSharpness = 9,
+		poseDamping = 0.7,
+		body = newGroup(nil),
+		timeScale = 1,
 		lastRender = os.clock(),
 	}, Actor)
 	model.Parent = getContainer()
@@ -272,13 +300,20 @@ function Actor.pose(self: Actor, name: string?)
 		warn(`[Actor] {self.name} kennt die Haltung "{name}" nicht`)
 	end
 	self.poseSharpness = (def and def.Sharpness) or 9
+	self.poseDamping = (def and def.Damping) or 0.7
 	for groupName, group in self.groups do
 		local target: ActorRigs.GroupPose? = def and def[groupName]
 		group.targetOffset = (target and target.Offset) or Vector3.zero
-		group.targetRotation = degrees(target and target.Angles)
+		group.targetAngles = (target and target.Angles) or Vector3.zero
 		group.wobble = (target and target.Wobble) or Vector3.zero
 		group.wobbleSpeed = (target and target.WobbleSpeed) or 10
 	end
+	local bodyPose: ActorRigs.GroupPose? = def and def.Body
+	local body = self.body
+	body.targetOffset = (bodyPose and bodyPose.Offset) or Vector3.zero
+	body.targetAngles = (bodyPose and bodyPose.Angles) or Vector3.zero
+	body.wobble = (bodyPose and bodyPose.Wobble) or Vector3.zero
+	body.wobbleSpeed = (bodyPose and bodyPose.WobbleSpeed) or 10
 end
 
 ---------------------------------------------------------------------------
@@ -509,13 +544,12 @@ end
 
 local function renderGroups(self: Actor, rootCFrame: CFrame, now: number, dt: number)
 	local s = self.scale
-	local alpha = 1 - math.exp(-self.poseSharpness * dt)
+	local omega = self.poseSharpness * 1.4
 	for _, group in self.groups do
-		group.offset = group.offset:Lerp(group.targetOffset, alpha)
-		group.rotation = group.rotation:Lerp(group.targetRotation, alpha)
+		spring(group, omega, self.poseDamping, dt)
 
 		local offset = group.offset
-		local rotation = group.rotation
+		local rotation = degrees(group.angles)
 		local idle = group.idle
 		if idle then
 			local speed = idle.Speed or 1
@@ -551,7 +585,7 @@ local function renderGroups(self: Actor, rootCFrame: CFrame, now: number, dt: nu
 end
 
 local function render(self: Actor, now: number)
-	local dt = math.clamp(now - self.lastRender, 0, 0.1)
+	local dt = math.clamp(now - self.lastRender, 0, 0.1) * self.timeScale
 	self.lastRender = now
 	local bob = math.sin(now * self.bobSpeed + self.phase) * self.bobAmount * self.scale
 	local offset = CFrame.new(0, bob, 0)
@@ -580,11 +614,26 @@ local function render(self: Actor, now: number)
 		extra *= CFrame.Angles(0, 0, math.rad(math.sin(now * 0.9 + self.phase) * rig.Sway))
 	end
 
+	-- Körperhaltung: federt wie die Gruppen, wirkt auf die ganze Figur
+	local body = self.body
+	spring(body, self.poseSharpness * 1.4, self.poseDamping, dt)
+	local bodyOffset = body.offset
+	if body.wobble.Magnitude > 0 then
+		local w = now * body.wobbleSpeed
+		bodyOffset += Vector3.new(
+			math.sin(w * 1.1) * body.wobble.X,
+			math.sin(w) * body.wobble.Y,
+			math.cos(w * 0.9) * body.wobble.Z
+		)
+	end
+
 	local rootCFrame = CFrame.new(self.position)
 		* offset
 		* CFrame.Angles(0, self.yaw, 0)
 		* CFrame.Angles(-self.tilt, 0, 0)
 		* extra
+		* CFrame.new(bodyOffset * self.scale)
+		* degrees(body.angles)
 	self.model:PivotTo(rootCFrame)
 	if rig then
 		renderGroups(self, rootCFrame, now, dt)

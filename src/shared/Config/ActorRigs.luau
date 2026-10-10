@@ -12,6 +12,8 @@
 --   Poses[name][group]   Zielhaltung: Offset (Studs), Angles (Grad um X, Y, Z),
 --                        Wobble (Studs, Zittern), WobbleSpeed
 --   Poses[name].Sharpness  wie schnell die Haltung eingenommen wird (Standard 9)
+--   Poses[name].Damping    Dämpfung der Feder: 1 = ohne Überschwingen, 0.4 = wuchtig nachfedernd
+--   Poses[name].Body       Haltung des ganzen Körpers (Offset, Angles, Wobble): Vorlage, Ducken, Drehen
 -- Gruppen, die eine Pose nicht nennt, kehren in die Ruhehaltung zurück.
 
 local V = Vector3.new
@@ -110,7 +112,9 @@ local Rigs: { [string]: Rig } = {
 	Pip = starRig(),
 	Lumi = starRig(),
 
-	-- Umbra: Kopf, linke Hand, rechte Hand mit Schwert, Laterne an der Brust
+	-- Umbra: Kopf, linke Hand, rechte Hand mit Schwert, Laterne an der Brust.
+	-- Jede Haltung bewegt auch den Körper (Body): Ausholen lehnt zurück, Hiebe
+	-- werfen ihn nach vorn – erst das gibt den Angriffen Gewicht.
 	Umbra = {
 		Sway = 1.4,
 		Groups = {
@@ -121,98 +125,174 @@ local Rigs: { [string]: Rig } = {
 			Lantern = { Pivot = V(0, 11.3, -3.4), Idle = { Nod = 5, Speed = 1.7 } },
 		},
 		Poses = {
-			-- Kampfhaltung: Schwert schräg vor dem Körper
+			-- Kampfhaltung: Schwert schräg vor dem Körper, leicht geduckt
 			Guard = {
+				Body = { Offset = V(0, -0.35, 0), Angles = V(5, 0, 0) },
 				HandR = { Offset = V(-1.5, 2.5, -2.0), Angles = V(-25, 0, 20) },
 				HandL = { Offset = V(1.0, 1.0, -1.5), Angles = V(-20, 0, -15) },
-				Head = { Angles = V(-6, 0, 0) },
+				Head = { Angles = V(-8, 0, 0) },
+				Sharpness = 7,
+				Damping = 0.6,
 			},
-			-- Schwert hoch über den Kopf (Ankündigung des Schlags)
+			-- Ausholen: lehnt weit zurück, Schwert hoch über den Kopf, alles zittert vor Kraft
 			Windup = {
+				Body = {
+					Offset = V(0, 0.9, 1.4),
+					Angles = V(-17, 0, 0),
+					Wobble = V(0.06, 0.05, 0),
+					WobbleSpeed = 30,
+				},
 				HandR = {
-					Offset = V(-2.0, 7.5, 1.0),
-					Angles = V(25, 0, 10),
-					Wobble = V(0.1, 0.1, 0),
+					Offset = V(-2.2, 8.2, 2.2),
+					Angles = V(38, 0, 12),
+					Wobble = V(0.14, 0.12, 0),
+					WobbleSpeed = 28,
+				},
+				HandL = { Offset = V(2.8, 3.4, -2.4), Angles = V(-14, 0, -24) },
+				Head = { Angles = V(16, 0, 0) },
+				Lantern = { Offset = V(0, 0.2, 0.6), Angles = V(14, 0, 0) },
+				Sharpness = 5.5,
+				Damping = 0.85,
+			},
+			-- Hieb: der ganze Körper wirft sich nach vorn, das Schwert kracht in den Boden
+			Slam = {
+				Body = { Offset = V(0, -1.9, -2.2), Angles = V(30, 0, 0) },
+				HandR = { Offset = V(-3.6, -3.4, -7.6), Angles = V(-112, 0, 0) },
+				HandL = { Offset = V(1.4, -1.2, 1.6), Angles = V(24, 0, -18) },
+				Head = { Angles = V(-26, 0, 0) },
+				Lantern = { Offset = V(0, -0.5, -1.8), Angles = V(-26, 0, 0) },
+				Sharpness = 24,
+				Damping = 0.42,
+			},
+			-- nach dem Hieb: stemmt sich aus der Hocke wieder hoch
+			Recover = {
+				Body = { Offset = V(0, -1.0, -0.8), Angles = V(14, 0, 0) },
+				HandR = { Offset = V(-2.6, -1.0, -4.0), Angles = V(-70, 0, 8) },
+				HandL = { Offset = V(1.2, 0.2, -0.6), Angles = V(-6, 0, -14) },
+				Head = { Angles = V(-12, 0, 0) },
+				Sharpness = 5,
+				Damping = 0.8,
+			},
+			-- Schatten sammeln: dreht sich ein, linke Hand hoch, Kopf folgt der Kugel
+			Charge = {
+				Body = {
+					Offset = V(0, 0.4, 0.8),
+					Angles = V(-9, 26, 0),
+					Wobble = V(0.05, 0.04, 0.05),
 					WobbleSpeed = 24,
 				},
-				HandL = { Offset = V(2.5, 3.0, -2.0), Angles = V(-10, 0, -20) },
-				Head = { Angles = V(12, 0, 0) },
-				Sharpness = 7,
-			},
-			-- Schwert kracht nach vorn unten
-			Slam = {
-				HandR = { Offset = V(-3.5, -2.0, -6.5), Angles = V(-105, 0, 0) },
-				HandL = { Offset = V(0, -0.5, -1.0), Angles = V(10, 0, -10) },
-				Head = { Angles = V(-18, 0, 0) },
-				Sharpness = 26,
-			},
-			-- linke Hand sammelt Schatten (Ankündigung des Wurfs)
-			Charge = {
 				HandL = {
-					Offset = V(1.0, 6.5, -2.5),
-					Angles = V(-10, 0, -20),
-					Wobble = V(0.12, 0.12, 0.12),
-					WobbleSpeed = 22,
+					Offset = V(1.6, 7.4, 1.0),
+					Angles = V(20, 0, -26),
+					Wobble = V(0.16, 0.16, 0.16),
+					WobbleSpeed = 24,
 				},
-				HandR = { Offset = V(-1.5, 2.5, -2.0), Angles = V(-25, 0, 20) },
-				Head = { Angles = V(6, 12, 0) },
-				Sharpness = 8,
+				HandR = { Offset = V(-1.8, 1.6, -1.4), Angles = V(-16, 0, 24) },
+				Head = { Angles = V(10, 16, 0) },
+				Sharpness = 6,
+				Damping = 0.8,
 			},
-			-- linke Hand schleudert nach vorn
+			-- Wurf: schnellt aus der Drehung nach vorn
 			Throw = {
-				HandL = { Offset = V(2.5, 3.5, -7.5), Angles = V(-80, 0, 0) },
-				HandR = { Offset = V(-1.5, 2.5, -2.0), Angles = V(-25, 0, 20) },
-				Head = { Angles = V(-10, 0, 0) },
+				Body = { Offset = V(0, -0.9, -1.8), Angles = V(22, -30, 0) },
+				HandL = { Offset = V(2.8, 2.6, -9.0), Angles = V(-88, 0, 0) },
+				HandR = { Offset = V(-2.4, 1.0, 1.8), Angles = V(16, 0, 30) },
+				Head = { Angles = V(-14, -10, 0) },
+				Lantern = { Offset = V(0, -0.3, -1.2), Angles = V(-18, 0, 0) },
 				Sharpness = 22,
+				Damping = 0.45,
 			},
-			-- getroffen: Arme sacken, Kopf hängt, die Laterne baumelt frei
+			-- getroffen: sackt zusammen, Arme hängen, die Laterne baumelt frei
 			Stagger = {
-				HandR = { Offset = V(1.5, -2.5, 0.5), Angles = V(20, 0, -40) },
-				HandL = { Offset = V(-1.5, -2.5, 0.5), Angles = V(20, 0, 40) },
-				Head = { Angles = V(28, 0, 10), Wobble = V(0.15, 0.1, 0), WobbleSpeed = 6 },
+				Body = {
+					Offset = V(0, -1.6, 0.6),
+					Angles = V(22, 0, 7),
+					Wobble = V(0.25, 0, 0.12),
+					WobbleSpeed = 3.2,
+				},
+				HandR = { Offset = V(1.5, -3.2, 0.5), Angles = V(26, 0, -44) },
+				HandL = { Offset = V(-1.5, -3.2, 0.5), Angles = V(26, 0, 44) },
+				Head = { Angles = V(30, 0, 12), Wobble = V(0.18, 0.1, 0), WobbleSpeed = 5 },
 				Lantern = {
-					Offset = V(0, -0.4, -1.4),
-					Angles = V(-14, 0, 0),
-					Wobble = V(0.5, 0, 0.3),
+					Offset = V(0, -0.5, -1.8),
+					Angles = V(-18, 0, 0),
+					Wobble = V(0.6, 0, 0.35),
 					WobbleSpeed = 5,
 				},
-				Sharpness = 10,
+				Sharpness = 9,
+				Damping = 0.4,
 			},
-			-- Arme weit, Kopf im Nacken: Brüllen
+			-- Treffer: reißt es nach hinten
+			Hurt = {
+				Body = { Offset = V(0, 0.4, 2.6), Angles = V(-28, 0, -6) },
+				HandR = { Offset = V(-4.0, 4.0, 2.0), Angles = V(30, 0, 50) },
+				HandL = { Offset = V(4.0, 4.0, 2.0), Angles = V(30, 0, -50) },
+				Head = { Angles = V(34, 0, 0) },
+				Lantern = {
+					Offset = V(0, 0.6, -2.4),
+					Angles = V(-40, 0, 0),
+					Wobble = V(0.5, 0.3, 0),
+					WobbleSpeed = 14,
+				},
+				Sharpness = 26,
+				Damping = 0.35,
+			},
+			-- Brüllen: bäumt sich auf, Arme weit, Kopf im Nacken, alles bebt
 			Roar = {
+				Body = {
+					Offset = V(0, 0.8, 0.6),
+					Angles = V(-16, 0, 0),
+					Wobble = V(0.1, 0.12, 0),
+					WobbleSpeed = 22,
+				},
 				HandL = {
-					Offset = V(-2.5, 3.5, 1.0),
-					Angles = V(20, 0, 35),
-					Wobble = V(0.2, 0.2, 0),
-					WobbleSpeed = 18,
+					Offset = V(-3.2, 4.0, 1.4),
+					Angles = V(24, 0, 40),
+					Wobble = V(0.24, 0.24, 0),
+					WobbleSpeed = 20,
 				},
 				HandR = {
-					Offset = V(2.5, 3.5, 1.0),
-					Angles = V(20, 0, -35),
-					Wobble = V(0.2, 0.2, 0),
-					WobbleSpeed = 18,
+					Offset = V(3.2, 4.0, 1.4),
+					Angles = V(24, 0, -40),
+					Wobble = V(0.24, 0.24, 0),
+					WobbleSpeed = 20,
 				},
-				Head = { Angles = V(22, 0, 0), Wobble = V(0, 0.2, 0), WobbleSpeed = 16 },
-				Sharpness = 12,
+				Head = { Angles = V(26, 0, 0), Wobble = V(0, 0.22, 0), WobbleSpeed = 18 },
+				Sharpness = 11,
+				Damping = 0.5,
 			},
 			-- zeigt mit der linken Hand nach vorn
 			Point = {
+				Body = { Offset = V(0, 0, -0.6), Angles = V(8, -10, 0) },
 				HandL = { Offset = V(3.5, 2.5, -8.0), Angles = V(-85, 0, 0) },
 				HandR = { Offset = V(-1.0, 1.0, -1.0), Angles = V(-10, 0, 10) },
 				Head = { Angles = V(-8, 0, 0) },
 				Sharpness = 12,
+				Damping = 0.5,
 			},
-			-- fährt mit der Hand flach über den Boden (löscht Lichter aus)
+			-- Flug: liegt nach vorn im Wind, Arme und Schwert nach hinten
+			Fly = {
+				Body = { Offset = V(0, 0, 0), Angles = V(32, 0, 0), Wobble = V(0, 0.3, 0), WobbleSpeed = 3 },
+				HandL = { Offset = V(2.0, 0.5, 4.0), Angles = V(50, 0, -20) },
+				HandR = { Offset = V(-2.0, 0.5, 4.0), Angles = V(50, 0, 20) },
+				Head = { Angles = V(-26, 0, 0) },
+				Lantern = { Offset = V(0, -0.6, 1.4), Angles = V(30, 0, 0) },
+				Sharpness = 6,
+				Damping = 0.7,
+			},
+			-- Schattenwelle: holt mit der linken Hand weit aus und fegt flach über den Boden
 			Sweep = {
+				Body = { Offset = V(0, -1.2, -1.0), Angles = V(20, 20, 0) },
 				HandL = {
-					Offset = V(2.0, -2.0, -7.0),
+					Offset = V(2.4, -2.4, -7.4),
 					Angles = V(-95, 0, 0),
-					Wobble = V(1.6, 0, 0),
+					Wobble = V(1.8, 0, 0),
 					WobbleSpeed = 3.2,
 				},
-				HandR = { Offset = V(-1.0, 1.0, -1.0), Angles = V(-10, 0, 10) },
-				Head = { Angles = V(-20, 0, 0) },
-				Sharpness = 8,
+				HandR = { Offset = V(-1.6, 2.0, 1.0), Angles = V(10, 0, 24) },
+				Head = { Angles = V(-22, 0, 0) },
+				Sharpness = 7,
+				Damping = 0.6,
 			},
 		},
 	},

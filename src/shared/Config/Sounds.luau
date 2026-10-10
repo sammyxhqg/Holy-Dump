@@ -42,13 +42,33 @@ local Sounds: { [string]: SoundDef } = {
 	BossTheme = { Id = rbx(102086390292070), Group = "Music", Volume = 0.45, Looped = true },
 	-- Bosskampf: je Phase ein Stück (Config.Boss), von Phase zu Phase wuchtiger.
 	-- Vorschläge aus der lizenzierten APM-Bibliothek – nach Gehör bestätigen oder tauschen:
-	--   Phase 1  1835248722 "Stalking the Prey 60" (tiefe Trommeln, drohende Bläser)
+	--   Phase 1  9045942872 "Secret Warrior - Alternative Mix" (entschlossen, wuchtige Bläser, treibende Streicher)
 	--   Phase 2  1836104000 "Determined Epic Theme (Alt 1)" – Alternative: 1846428560 "Forces Of Nature B"
 	--   Phase 3  1838626086 "Hell Ride (Light No Choir)" – Alternative: 1848159364 "Darkness On The Edge Of Time D"
-	BossPhase1 = { Id = rbx(1835248722), Group = "Music", Volume = 0.5, Looped = true },
+	BossPhase1 = { Id = rbx(9045942872), Group = "Music", Volume = 0.5, Looped = true },
 	BossPhase2 = { Id = rbx(1836104000), Group = "Music", Volume = 0.5, Looped = true },
 	BossPhase3 = { Id = rbx(1838626086), Group = "Music", Volume = 0.55, Looped = true },
 	LevelTheme = { Id = rbx(102086390292070), Group = "Music", Volume = 0.4, Looped = true },
+	-- Jedes Level hat sein eigenes Stück (Config.Levels, Music). Vorschläge aus der
+	-- lizenzierten APM-Bibliothek, nach Katalogbeschreibung gewählt – nach Gehör prüfen:
+	--   "Summer Dawn"            zart, hell, Streicher            -> 1-1 Erstes Licht
+	--   "Night Search (b)"       dunkle Streicherwellen, Hoffnung -> 1-3 Glühwürmchenwald
+	--   "Dancing for Joy 60 B"   verspielt, hüpfende Geigen       -> 1-4 Pustelblumen
+	--   "Ghost Ship (a 60)"      Abenteuer, Fanfaren, Harfe       -> 1-5 Seilschwung
+	--   "Back to the Shadows"    karg, unheimlich                 -> 1-6 Schattenfelder
+	--   "Delicate Operation"     frech, Pizzicato                 -> 1-7 Windmühlenhügel
+	--   "Circadian (b 60)"       Staunen, warme Streicher         -> 1-8 Die lange Nacht
+	--   "Levitate (a 60)"        gefühlvolle Geige und Harfe      -> 1-S Geheimlevel
+	--   "Stalking the Prey 60"   tiefe Trommeln, drohende Bläser  -> 1-B Aufstieg zum Turm
+	MusicDawn = { Id = rbx(9042589035), Group = "Music", Volume = 0.4, Looped = true },
+	MusicForest = { Id = rbx(9043585893), Group = "Music", Volume = 0.45, Looped = true },
+	MusicDandelion = { Id = rbx(9043170690), Group = "Music", Volume = 0.38, Looped = true },
+	MusicCanyon = { Id = rbx(9043602056), Group = "Music", Volume = 0.4, Looped = true },
+	MusicShadow = { Id = rbx(9044407196), Group = "Music", Volume = 0.5, Looped = true },
+	MusicWindmill = { Id = rbx(9044408038), Group = "Music", Volume = 0.42, Looped = true },
+	MusicNight = { Id = rbx(9043416517), Group = "Music", Volume = 0.45, Looped = true },
+	MusicSecret = { Id = rbx(9043494906), Group = "Music", Volume = 0.45, Looped = true },
+	MusicTower = { Id = rbx(1835248722), Group = "Music", Volume = 0.5, Looped = true },
 	-- Cutscenes: Nox-Thema (APM Music) und Effekte (Pro Sound Effects).
 	-- cs_* sind eigene Sounds (tools/gen_cutscene_sounds.py).
 	-- Nox-Thema: "Evasion (60)" - laut Katalog tiefe Streicher und wuchtiger
@@ -63,6 +83,29 @@ local Sounds: { [string]: SoundDef } = {
 	SkyShatter = { Id = ownOr("cs_shatter", rbx(9114858178)), Group = "Sfx", Volume = 0.9 },
 	DarkZap = { Id = ownOr("cs_zap", own("transition_whoosh")), Group = "Sfx", Volume = 0.7 },
 	Impact = { Id = ownOr("cs_impact", own("sf_bounce")), Group = "Sfx", Volume = 0.8 },
+	-- Gegner, Hindernisse und Boss: eigene Klänge (tools/gen_game_sounds.py).
+	-- Bis sie hochgeladen sind, springt jeweils ein vorhandener Klang ein.
+	SwordWhoosh = { Id = ownOr("gs_sword_whoosh", own("transition_whoosh")), Group = "Sfx", Volume = 0.7 },
+	Slam = { Id = ownOr("gs_slam", ownOr("cs_impact", own("sf_bounce"))), Group = "Sfx", Volume = 0.95 },
+	Charge = {
+		Id = ownOr("gs_charge", ownOr("cs_zap", own("transition_whoosh"))),
+		Group = "Sfx",
+		Volume = 0.6,
+	},
+	OrbShot = { Id = ownOr("gs_orb_shot", own("transition_whoosh")), Group = "Sfx", Volume = 0.7 },
+	Reflect = { Id = ownOr("gs_reflect", own("sf_snap")), Group = "Sfx", Volume = 0.8 },
+	BossHurt = { Id = ownOr("gs_boss_hurt", rbx(9114858178)), Group = "Sfx", Volume = 0.9 },
+	Roar = { Id = ownOr("gs_roar", rbx(9126100301)), Group = "Sfx", Volume = 0.9 },
+	Rumble = { Id = ownOr("gs_rumble", rbx(9114858178)), Group = "Sfx", Volume = 0.8 },
+	Wave = { Id = ownOr("gs_wave", own("transition_whoosh")), Group = "Sfx", Volume = 0.8 },
+	Defeat = { Id = ownOr("gs_defeat", ownOr("cs_shatter", rbx(9114858178))), Group = "Sfx", Volume = 0.95 },
+	ArcherCharge = { Id = ownOr("gs_archer_charge", ownOr("cs_zap", "")), Group = "Sfx", Volume = 0.55 },
+	ArcherShot = { Id = ownOr("gs_archer_shot", own("sf_snap")), Group = "Sfx", Volume = 0.7 },
+	Wind = { Id = ownOr("gs_wind", ""), Group = "Sfx", Volume = 0.5, Looped = true },
+	Rope = { Id = ownOr("gs_rope", own("sf_snap")), Group = "Sfx", Volume = 0.6 },
+	Puff = { Id = ownOr("gs_poof", own("sf_bounce")), Group = "Sfx", Volume = 0.6 },
+	Crumble = { Id = ownOr("gs_crumble", own("sf_land")), Group = "Sfx", Volume = 0.6 },
+	Blink = { Id = ownOr("gs_blink", own("sparkle")), Group = "Sfx", Volume = 0.35 },
 	-- Ambiente (Pro Sound Effects)
 	NightAmbience = { Id = rbx(9112764573), Group = "Sfx", Volume = 0.12, Looped = true },
 

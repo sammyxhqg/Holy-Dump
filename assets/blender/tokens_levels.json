@@ -459,6 +459,62 @@
   "neon": "#5A7AA8",
   "transparency": 0.25
  },
+ "SupportBand": {
+  "grad": [
+   "height",
+   "#55555E",
+   "#C8C8D0",
+   0.08
+  ]
+ },
+ "SupportBark": {
+  "grad": [
+   "height",
+   "#6A6A72",
+   "#F2F2F2",
+   0.1
+  ]
+ },
+ "SupportLeaf": {
+  "grad": [
+   "height",
+   "#9A9AA2",
+   "#FFFFFF",
+   0.04
+  ]
+ },
+ "SupportRock": {
+  "grad": [
+   "height",
+   "#6E6E78",
+   "#FFFFFF",
+   0.12
+  ]
+ },
+ "SupportStalk": {
+  "grad": [
+   "height",
+   "#7C7C84",
+   "#FFFFFF",
+   0.05
+  ]
+ },
+ "SupportStone": {
+  "grad": [
+   "height",
+   "#74747E",
+   "#FFFFFF",
+   0.06
+  ]
+ },
+ "SupportTrim": {
+  "grad": [
+   "height",
+   "#5E5E68",
+   "#D8D8E0",
+   0.03
+  ]
+ },
  "TorchFlame": {
   "neon": "#6A34C0"
  },

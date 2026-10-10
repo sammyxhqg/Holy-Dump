@@ -653,7 +653,7 @@ local function onCast(payload: { [string]: any })
 		return
 	end
 
-	AudioController.play("Snap", 0.7)
+	AudioController.play(if shape == "Rope" then "Rope" else "Snap", if shape == "Rope" then 1 else 0.7)
 	AudioController.play("Sparkle")
 	local language = AppStore:get().language
 	local center = ConstellationShapes.centroid(positions)
