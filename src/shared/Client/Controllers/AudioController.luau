@@ -137,6 +137,17 @@ function AudioController.playAt(name: string, position: Vector3, pitch: number?,
 	Debris:AddItem(holder, 6)
 end
 
+-- Musik vorübergehend leiser (factor 0..1 der eingestellten Lautstärke), z. B. beim Sturz
+function AudioController.duckMusic(factor: number, fadeTime: number?)
+	local group = groups.Music
+	if not group then
+		return
+	end
+	TweenService:Create(group, TweenInfo.new(fadeTime or 0.3), {
+		Volume = SettingsStore.get("MusicVolume") * math.clamp(factor, 0, 1),
+	}):Play()
+end
+
 -- Dauer-Effekt (Schleife) weich ein- oder ausblenden, z. B. Wind
 function AudioController.setLoop(name: string, on: boolean, fadeTime: number?)
 	local sound = instances[name]

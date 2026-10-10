@@ -15,7 +15,7 @@ return function(Kit, Track)
 		VoidHeight = -55,
 		Ground = {
 			Sea = "Clouds",
-			SeaColor = Color3.fromRGB(58, 70, 156),
+			SeaColor = Color3.fromRGB(196, 206, 255),
 			SeaBase = Color3.fromRGB(14, 16, 48),
 			Support = "SupportRock",
 			SupportColor = Color3.fromRGB(74, 82, 150),

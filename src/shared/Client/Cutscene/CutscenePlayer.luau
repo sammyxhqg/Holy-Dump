@@ -1018,6 +1018,8 @@ local function applyCamera(ctx: Context)
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = CFrame.lookAt(position, look)
+	-- Blickpunkt merken: darauf stellt die Tiefenschärfe scharf (DepthOfFieldController)
+	camera.Focus = CFrame.new(look)
 	camera.FieldOfView = ctx.camFov
 end
 

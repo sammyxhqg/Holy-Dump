@@ -121,7 +121,7 @@ end
 
 local SCATTER = { S = 4, M = 7, L = 12 }
 
-function Track:dress(center: Vector3, half: number, size: string, bare: boolean?)
+function Track:dress(center: Vector3, half: number, size: string, bare: boolean?, avoid: Vector3?)
 	local theme = self.theme
 	if theme.Deco and not bare then
 		self.b:scatter(
@@ -130,7 +130,9 @@ function Track:dress(center: Vector3, half: number, size: string, bare: boolean?
 			half * 0.9,
 			theme.Deco,
 			SCATTER[size] or 6,
-			self.ids * 7 + #self.path
+			self.ids * 7 + #self.path,
+			avoid,
+			13
 		)
 	end
 	if theme.Dress then
@@ -158,8 +160,10 @@ function Track:start(size: string): Vector3
 	local half = theme.Half[size]
 	local center = self.pos
 	theme.Ground(self.b, size, center, self.heading)
-	self:dress(center, half, size)
-	self.b:start(center - self:f() * (half * 0.55), self.heading)
+	-- hinter dem Startpunkt steht die Kamera: dort keine Deko, die die Figur verdeckt
+	local spawn = center - self:f() * (half * 0.55)
+	self:dress(center, half, size, false, spawn - self:f() * 5)
+	self.b:start(spawn, self.heading)
 	self.b:dustLine(
 		center + Vector3.new(0, 2.5, 0),
 		center + self:f() * (half * 0.7) + Vector3.new(0, 2.5, 0),
@@ -337,7 +341,7 @@ function Track:planks(count: number, options: { [string]: any }?)
 	local rope = o.Rope or 18
 	local amplitude = o.Amplitude or 30
 	local reach = math.sin(math.rad(amplitude)) * rope
-	local half = 3.3
+	local half = 2.4
 	for index = 1, count do
 		-- Ruhelage: am nahen Umkehrpunkt liegt die Planke fast an der letzten Kante
 		local rest = self:at(if index == 1 then 1.5 + reach + half else 2 * reach + 1.4 + half)
@@ -423,6 +427,7 @@ function Track:bridge(length: number, size: string?, options: { [string]: any }?
 	local center = self:ground(size or "M", o)
 	local last = self.last
 	self.b:starPoint(center - self:f() * (last.half - 2.8) + Vector3.new(0, 4.5, 0), c)
+	self.b:teach(a, "Bridge", { a, c })
 	local from = center - self:f() * (last.half + length - 4) + Vector3.new(0, 3 - rise, 0)
 	self.b:dustLine(
 		from,
@@ -438,9 +443,10 @@ function Track:rope(length: number, size: string?): Vector3
 	local d = length / 2
 	local low = self:at(-1.6, 0, 4.5)
 	local a, c = self:id("R"), self:id("R")
-	self.b:ropeStar(low, a, c, true)
+	self.b:ropeStar(low, a, c, true, false, self.heading)
 	local high = low + self:f() * d + Vector3.new(0, d * 0.8, 0)
 	self.b:ropeStar(high, c, nil, false, true, self.heading)
+	self.b:teach(a, "Rope", { a, c })
 	-- Sternenstaub entlang der Schwungbahn
 	local seat = math.sqrt(d * d + (d * 0.8 + 3.4) ^ 2)
 	self.b:dustArc(
@@ -464,8 +470,10 @@ function Track:guard(length: number, options: { [string]: any }?): Vector3
 	self.b:starPoint(self:at(-13, -5, 4.5), p1, p2)
 	self.b:starPoint(self:at(-5, 0, 4.5), p2, p3)
 	self.b:starPoint(self:at(-13, 5, 4.5), p3)
+	self.b:teach(p1, "Arrow", { p1, p2, p3 })
 	local k1, k2 = self:id("K"), self:id("K")
 	self.b:starPoint(self:at(-3, 6, 4.5), k1, k2)
+	self.b:teach(k1, "Bridge", { k1, k2 })
 	local center = self:ground("L", { Gap = length })
 	local last = self.last
 	local near = center - f * last.half
@@ -506,6 +514,7 @@ function Track:crossfire(options: { [string]: any }?): Vector3
 	self.b:starPoint(center - f * (half * 0.72) - r * 5 + Vector3.new(0, 4.5, 0), d1, d2)
 	self.b:starPoint(center - f * (half * 0.72) + r * 5 + Vector3.new(0, 4.5, 0), d2, d3)
 	self.b:starPoint(center - f * (half * 0.2) + Vector3.new(0, 4.5, 0), d3, d1)
+	self.b:teach(d1, "Shield", { d1, d2, d3, d1 })
 	local sideHalf = theme.Half.S
 	for index, side in { -1, 1 } do
 		local spot = center + r * side * (half + 9 + sideHalf) + f * (index * 6 - 9)
@@ -541,6 +550,7 @@ function Track:barrier(): Vector3
 	self.b:starPoint(center - f * (half * 0.75) - self:r() * 5 + Vector3.new(0, 4.5, 0), p1, p2)
 	self.b:starPoint(center - f * (half * 0.15) + Vector3.new(0, 4.5, 0), p2, p3)
 	self.b:starPoint(center - f * (half * 0.75) + self:r() * 5 + Vector3.new(0, 4.5, 0), p3)
+	self.b:teach(p1, "Arrow", { p1, p2, p3 })
 	self.b:barrier(center + f * (half * 0.55), self.heading, 2)
 	self.time += 5
 	return center

@@ -409,6 +409,14 @@
  "RuneGlow": {
   "neon": "#3F8FA8"
  },
+ "SeaCloud": {
+  "grad": [
+   "height",
+   "#8B8FA8",
+   "#FFFFFF",
+   0.035
+  ]
+ },
  "ShadowMoss": {
   "grad": [
    "height",

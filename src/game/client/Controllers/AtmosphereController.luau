@@ -27,6 +27,7 @@ type Defaults = {
 	FogColor: Color3,
 	FogStart: number,
 	FogEnd: number,
+	Exposure: number,
 }
 
 local defaults: Defaults? = nil
@@ -64,6 +65,7 @@ local function apply(look: LevelLooks.Look?, time: number)
 		FogColor = l.FogColor or base.FogColor,
 		FogStart = l.FogStart or base.FogStart,
 		FogEnd = l.FogEnd or base.FogEnd,
+		ExposureCompensation = l.Exposure or base.Exposure,
 	}):Play()
 	TweenService:Create(effect, info, {
 		TintColor = l.Tint or Color3.new(1, 1, 1),
@@ -71,7 +73,7 @@ local function apply(look: LevelLooks.Look?, time: number)
 		Contrast = l.Contrast or 0,
 	}):Play()
 	local pipLight = l.PipLight
-	if l.Dark and pipLight then
+	if pipLight then
 		CompanionController.setLantern(pipLight[1], pipLight[2])
 	else
 		CompanionController.setLantern(nil, nil)
@@ -92,6 +94,7 @@ function AtmosphereController.start()
 		FogColor = Lighting.FogColor,
 		FogStart = Lighting.FogStart,
 		FogEnd = Lighting.FogEnd,
+		Exposure = Lighting.ExposureCompensation,
 	}
 	local effect = Instance.new("ColorCorrectionEffect")
 	effect.Name = "SF_LevelLook"

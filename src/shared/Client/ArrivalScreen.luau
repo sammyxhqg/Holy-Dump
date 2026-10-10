@@ -33,7 +33,13 @@ function ArrivalScreen.adopt(gui: ScreenGui?)
 	-- Wurzel ist eine CanvasGroup (siehe UI/Screens/LoadingScreen)
 	local root = gui:FindFirstChildWhichIsA("CanvasGroup", true)
 	if root then
-		local tween = TweenService:Create(root, TweenInfo.new(FADE_TIME), { GroupTransparency = 1 })
+		-- wie beim Einblenden: der Himmel weitet sich, während er verblasst
+		local info = TweenInfo.new(FADE_TIME, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+		local zoom = root:FindFirstChild("Zoom")
+		if zoom and zoom:IsA("UIScale") then
+			TweenService:Create(zoom, info, { Scale = 1.08 }):Play()
+		end
+		local tween = TweenService:Create(root, info, { GroupTransparency = 1 })
 		tween:Play()
 		tween.Completed:Wait()
 	end

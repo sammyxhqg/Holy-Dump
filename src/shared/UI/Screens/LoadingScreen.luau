@@ -28,6 +28,7 @@ local LOBBY_TIPS = { "tip.jump", "tip.longjump", "tip.stomp", "tip.constellation
 export type Props = {
 	Destination: "Level" | "Lobby",
 	LevelId: string?,
+	Visible: boolean?, -- false: blendet aus (LoadingLayer hält ihn so lange gerendert)
 }
 
 -- Feste, "zufällige" Sternpositionen (gleich bei jedem Rendern)
@@ -147,6 +148,10 @@ end
 local function LoadingScreen(props: Props)
 	local t = useApp.useLocale()
 	local canvas = useViewport.useCanvasSize()
+	-- Einblenden nach dem Mount, Ausblenden über Visible = false
+	local mounted = useMotion.useMounted()
+	local shown =
+		useMotion.useAnimatedValue(if props.Visible ~= false and mounted then 1 else 0, Theme.Motion.Slide)
 
 	local def = props.LevelId and Levels.ById[props.LevelId]
 	-- Zeile und Tipp einmal pro Ladebildschirm auswürfeln
@@ -165,14 +170,29 @@ local function LoadingScreen(props: Props)
 	return e("CanvasGroup", {
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		GroupTransparency = shown:map(function(value: number)
+			return 1 - math.clamp(value, 0, 1)
+		end),
 	}, {
+		-- der Himmel "atmet" beim Kommen und Gehen leicht (auch der Ziel-Place nutzt Zoom
+		-- zum Ausblenden, siehe Client/ArrivalScreen)
+		Zoom = e("UIScale", {
+			Scale = shown:map(function(value: number)
+				return 1.07 - 0.07 * value
+			end),
+		}),
 		Sky = e(Sky),
 
 		Center = e("Frame", {
 			BackgroundTransparency = 1,
 			ZIndex = 2,
 			Size = UDim2.fromOffset(width, 260),
-			Position = UDim2.fromScale(0.5, 0.42),
+			-- Titel gleitet von unten an seinen Platz
+			Position = shown:map(function(value: number)
+				return UDim2.new(0.5, 0, 0.42, (1 - value) * 46)
+			end),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 		}, {
 			Layout = e("UIListLayout", {

@@ -1519,6 +1519,21 @@
     "hash": "",
     "type": "Mesh"
   },
+  "SeaCloudA_SeaCloud": {
+    "assetId": "72650634314083",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SeaCloudB_SeaCloud": {
+    "assetId": "130711196876116",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SeaCloudC_SeaCloud": {
+    "assetId": "87018290967384",
+    "hash": "",
+    "type": "Mesh"
+  },
   "SeedFloat_PuffCream": {
     "assetId": "124647697208980",
     "hash": "",
@@ -2483,6 +2498,96 @@
     "assetId": "135326068526597",
     "hash": "41287a5b0594b5e327d5af216b702c7a8acd6e8b5dabce2898e46b8b056c06db",
     "type": "Image"
+  },
+  "gs_archer_charge": {
+    "assetId": "126804989361730",
+    "hash": "7a23b27a1d169100ab0ed4817a5e598336cdb79950f39231bdf9ac3853a02cb5",
+    "type": "Audio"
+  },
+  "gs_archer_shot": {
+    "assetId": "138523061981524",
+    "hash": "5be5dfb5fbcb2903c3cdddc309b92d692f312c92759f45377a619f7074156101",
+    "type": "Audio"
+  },
+  "gs_blink": {
+    "assetId": "139935443314551",
+    "hash": "4f68ed827723370236951eb6cd70e002ec0a3ff518ce83c7467e78321765d076",
+    "type": "Audio"
+  },
+  "gs_boss_hurt": {
+    "assetId": "91752441597737",
+    "hash": "2ceeaa4f98ec41bf51a3c992dba842a0838f57b703032fa2f1e67bcfcd4c468d",
+    "type": "Audio"
+  },
+  "gs_charge": {
+    "assetId": "100247457403565",
+    "hash": "245da36095b6ed76d9e3121ce31c90000cc04e890d86589e62bd49db2be0a7f9",
+    "type": "Audio"
+  },
+  "gs_crumble": {
+    "assetId": "80761709076250",
+    "hash": "69ad135b437596c201e797bd0a7bc354ffe4973ebedb9258bbb531aaf991ef58",
+    "type": "Audio"
+  },
+  "gs_death": {
+    "assetId": "130366136186993",
+    "hash": "771b217135fe9c63745836740fde2c2a6bad7b70a7c32a93f289541f414c59f7",
+    "type": "Audio"
+  },
+  "gs_defeat": {
+    "assetId": "110425279162552",
+    "hash": "0f10fead87e1b092f2902c2b87fb176b5ff770c1c8191db278d65baf87f07a76",
+    "type": "Audio"
+  },
+  "gs_orb_shot": {
+    "assetId": "91589538857894",
+    "hash": "48c16569d1064cbad579d80f08e41bf0de76422bb0ab8458dc7517029eb6f790",
+    "type": "Audio"
+  },
+  "gs_poof": {
+    "assetId": "119474168157682",
+    "hash": "49e21e4a82175f400d878ef77b3cd8db701f64d8e431489be212145a095eb32d",
+    "type": "Audio"
+  },
+  "gs_reflect": {
+    "assetId": "92306450292090",
+    "hash": "9bdf83765883ad7b219d869e4a747c3d81f16ec5c65601a272d2c8050a27b5db",
+    "type": "Audio"
+  },
+  "gs_roar": {
+    "assetId": "108491389716384",
+    "hash": "555329b1a62050a01cab83078e814217b34fd2538bfd290d1594883fee32aaba",
+    "type": "Audio"
+  },
+  "gs_rope": {
+    "assetId": "81138462731805",
+    "hash": "62b132297a6f80bdf271fe286e067d68f9ad5feb45cf7f8289de9227192aba1f",
+    "type": "Audio"
+  },
+  "gs_rumble": {
+    "assetId": "126083005036706",
+    "hash": "3adf0b30080a775eebd6253fe7e8f44649bf3b15abce528e805a4394ede7f208",
+    "type": "Audio"
+  },
+  "gs_slam": {
+    "assetId": "89927088276040",
+    "hash": "589e6496a3e81a884f090be1ce3f45bb065b90ca97d9e208866abc4dfcea087c",
+    "type": "Audio"
+  },
+  "gs_sword_whoosh": {
+    "assetId": "96440385815366",
+    "hash": "e978430f2f2ffa3bb064ddbb81b034045feb38314327cab347aedb3d2eb55717",
+    "type": "Audio"
+  },
+  "gs_wave": {
+    "assetId": "108392789523974",
+    "hash": "17aac409878f2c767912e537aafe16418d5b8f95b91f216c3e487d8f3b12b7ba",
+    "type": "Audio"
+  },
+  "gs_wind": {
+    "assetId": "128480478403584",
+    "hash": "0157028f71c57770dd5a656e8266442b1fa57e9e73edc4d9246ed474900a0c41",
+    "type": "Audio"
   },
   "icon_arena": {
     "assetId": "103075498266666",

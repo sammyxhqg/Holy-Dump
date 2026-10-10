@@ -18,6 +18,7 @@
   gs_crumble        Plattform bröckelt
   gs_blink          Plattform erscheint
   gs_defeat         Boss zerfällt in Sternenlicht
+  gs_death          kurzes fallendes Motiv, wenn die Figur scheitert
 
 Aufruf:  python tools/gen_game_sounds.py
 Danach hochladen (Creator Dashboard) und die IDs mit
@@ -252,7 +253,21 @@ def gs_defeat() -> np.ndarray:
     return finish(reverb(buf, 0.5), 0.95)
 
 
+def gs_death() -> np.ndarray:
+    """Kurzes fallendes Motiv: vier Glockentöne abwärts, der letzte tief und lang."""
+    buf = np.zeros(int(RATE * 1.9))
+    for index, (freq, at) in enumerate(((784, 0.0), (659, 0.16), (523, 0.32), (392, 0.5))):
+        place(buf, bell(freq, 0.5, 7), at, 0.5)
+        place(buf, bell(freq * 2, 0.3, 12), at, 0.15)
+    place(buf, bell(196, 1.1, 3.5), 0.72, 0.6)
+    place(buf, bell(294, 1.0, 4), 0.72, 0.25)
+    slide = np.sin(sweep(520, 130, 0.5, 0.6)) * np.exp(-t_axis(0.5) * 5)
+    place(buf, slide, 0.72, 0.18)
+    return finish(reverb(buf, 0.4), 0.85)
+
+
 SOUNDS = {
+    "gs_death": gs_death,
     "gs_sword_whoosh": gs_sword_whoosh,
     "gs_slam": gs_slam,
     "gs_charge": gs_charge,

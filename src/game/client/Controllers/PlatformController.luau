@@ -203,9 +203,53 @@ local function onTouched(hit: BasePart)
 	end
 end
 
+-- Sprunghilfen jeden Frame prüfen: das Touched-Ereignis allein kommt nicht immer
+-- (z. B. wenn man ohne Sprung auf den Pilz läuft oder schon darauf steht)
+local pads: { { part: BasePart, glide: boolean } } = {}
+
+local function checkPads()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid or root.Anchored or root.AssemblyLinearVelocity.Y > 4 then
+		return
+	end
+	local feet = root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
+	for _, pad in pads do
+		local part = pad.part
+		if not part.Parent then
+			continue
+		end
+		if pad.glide or part.Shape == Enum.PartType.Ball then
+			-- Pusteblume: Kugel
+			if (root.Position - part.Position).Magnitude < part.Size.X / 2 + 2.8 then
+				bounce(part, pad.glide)
+				return
+			end
+		elseif part.Shape == Enum.PartType.Cylinder then
+			-- liegender Zylinder: lokale X-Achse zeigt nach oben
+			local point = part.CFrame:PointToObjectSpace(feet)
+			local radial = math.sqrt(point.Y * point.Y + point.Z * point.Z)
+			local above = point.X - part.Size.X / 2
+			if radial < part.Size.Y / 2 + 0.6 and above > -1.2 and above < 1.4 then
+				bounce(part, false)
+				return
+			end
+		end
+	end
+end
+
 local function register()
 	table.clear(movers)
 	table.clear(fallers)
+	table.clear(pads)
+	for _, entry in { { LevelTags.Bouncer, false }, { LevelTags.Dandelion, true } } do
+		for _, part in CollectionService:GetTagged(entry[1] :: string) do
+			if part:IsA("BasePart") and part:IsDescendantOf(workspace) then
+				table.insert(pads, { part = part, glide = entry[2] :: boolean })
+			end
+		end
+	end
 	for _, instance in CollectionService:GetTagged(LevelTags.MovingPlatform) do
 		if instance:IsA("PVInstance") and instance:IsDescendantOf(workspace) then
 			movers[instance] = {
@@ -245,6 +289,7 @@ function PlatformController.start()
 
 	-- Vor der Physik bewegen, damit Mitfahren sauber funktioniert
 	RunService.PreSimulation:Connect(updateMovers)
+	RunService.Heartbeat:Connect(checkPads)
 end
 
 return PlatformController

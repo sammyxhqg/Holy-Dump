@@ -105,6 +105,8 @@ local Sounds: { [string]: SoundDef } = {
 	Rope = { Id = ownOr("gs_rope", own("sf_snap")), Group = "Sfx", Volume = 0.6 },
 	Puff = { Id = ownOr("gs_poof", own("sf_bounce")), Group = "Sfx", Volume = 0.6 },
 	Crumble = { Id = ownOr("gs_crumble", own("sf_land")), Group = "Sfx", Volume = 0.6 },
+	-- kurzes Motiv beim Scheitern (bis zum Upload: tiefer Hinweiston)
+	Death = { Id = ownOr("gs_death", own("ui_notice")), Group = "Sfx", Volume = 0.7 },
 	Blink = { Id = ownOr("gs_blink", own("sparkle")), Group = "Sfx", Volume = 0.35 },
 	-- Ambiente (Pro Sound Effects)
 	NightAmbience = { Id = rbx(9112764573), Group = "Sfx", Volume = 0.12, Looped = true },

@@ -17,6 +17,7 @@ local Levels = require(Shared.Config.Levels)
 local Net = require(Shared.Net)
 local Places = require(Shared.Config.Places)
 local Progress = require(Shared.Gameplay.Progress)
+local Ragdoll = require(Shared.Gameplay.Ragdoll)
 local Signal = require(Shared.Util.Signal)
 
 local SharedServer = ServerScriptService:WaitForChild("Shared")
@@ -35,7 +36,12 @@ type Session = {
 	finished: boolean,
 	deaths: number,
 	pausedAt: number?, -- Zeitpunkt der aktuellen Pause
+	dying: boolean?, -- Sturz-Animation läuft, Wiedereinstieg steht bevor
 }
+
+-- Dauer der Sturz-Inszenierung bis zum Wiedereinstieg (Sekunden)
+local DEATH_DELAY = 1.5
+local DEATH_DELAY_VOID = 1.2
 
 local LevelService = {}
 
@@ -195,6 +201,11 @@ local function spawnPlayer(player: Player, cframe: CFrame)
 	if humanoid and humanoid.Health <= 0 then
 		player:LoadCharacter()
 	end
+	-- nach der Todes-Animation: Gelenke wieder fassen, bevor die Figur versetzt wird
+	local current = player.Character
+	if current and Ragdoll.isLimp(current) then
+		Ragdoll.set(current, false)
+	end
 	placeCharacter(player, cframe)
 	-- Der Client besitzt die Physik seiner Figur: er setzt Position, Blickrichtung
 	-- und Geschwindigkeit selbst (sonst fällt er mit altem Schwung weiter)
@@ -220,14 +231,23 @@ end
 -- Tod: zurück zum letzten Checkpoint (Client blendet kurz ab)
 function LevelService.kill(player: Player, reason: string)
 	local session = sessions[player]
-	if not session or session.finished then
+	if not session or session.finished or session.dying then
 		return
 	end
+	session.dying = true
 	session.deaths += 1
-	send(player, { Type = "Died", Reason = reason })
+	-- so lange zeigt der Client den Sturz (Kamera bleibt stehen, Figur fällt)
+	local delay = if reason == "Void" then DEATH_DELAY_VOID else DEATH_DELAY
+	-- die Figur fällt schlaff (für alle sichtbar; der Client macht es bei sich sofort)
+	local character = player.Character
+	if character then
+		Ragdoll.set(character, true)
+	end
+	send(player, { Type = "Died", Reason = reason, Delay = delay })
 	LevelService.Died:Fire(player, reason)
-	task.delay(0.45, function()
+	task.delay(delay, function()
 		if sessions[player] == session then
+			session.dying = false
 			spawnPlayer(player, session.checkpoint)
 		end
 	end)

@@ -16,6 +16,8 @@ local LevelTags = require(Shared.Config.LevelTags)
 local Net = require(Shared.Net)
 
 local LevelController = require(script.Parent.LevelController)
+local LevelReady = require(script.Parent.Parent.LevelReady)
+local Smooth = require(script.Parent.Parent.Smooth)
 local MovementController = require(Shared.Client.Controllers.MovementController)
 
 local EnemyController = {}
@@ -118,6 +120,7 @@ end
 local function watchOrbs(folder: Instance)
 	folder.ChildAdded:Connect(function(child)
 		if child:IsA("BasePart") then
+			Smooth.part(child)
 			-- Kugeln der Schützen wechseln beim Abschuss aus dem Schützen in diesen Ordner
 			task.defer(function()
 				if child.Parent then
@@ -132,7 +135,21 @@ local function watchOrbs(folder: Instance)
 	end)
 end
 
+-- Schattenwesen und Schützen bekommen ein lokales, weich bewegtes Abbild
+local function smoothEnemies(level: Model)
+	Smooth.clear()
+	for _, tag in { LevelTags.Enemy, LevelTags.ShadowSpitter } do
+		for _, instance in CollectionService:GetTagged(tag) do
+			if instance:IsA("Model") and instance:IsDescendantOf(level) then
+				Smooth.model(instance)
+			end
+		end
+	end
+end
+
 function EnemyController.start()
+	Smooth.start()
+	LevelReady.onReady(smoothEnemies)
 	for _, instance in CollectionService:GetTagged(LevelTags.ShadowSpitter) do
 		watchShooter(instance)
 	end

@@ -15,8 +15,8 @@ return function(Kit, Track)
 		-- Ruinen auf Felsnadeln über einem Wolkenmeer im Mondlicht
 		Ground = {
 			Sea = "Clouds",
-			SeaColor = Color3.fromRGB(150, 162, 236),
-			SeaBase = Color3.fromRGB(66, 72, 150),
+			SeaColor = Color3.fromRGB(228, 234, 255),
+			SeaBase = Color3.fromRGB(40, 46, 118),
 			Support = "SupportRock",
 			SupportColor = Color3.fromRGB(124, 116, 204),
 			StalkColor = Color3.fromRGB(104, 190, 132),

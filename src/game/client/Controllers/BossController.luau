@@ -30,7 +30,9 @@ local ProgressStore = require(Shared.Client.Stores.ProgressStore)
 local Store = require(Shared.Util.Store)
 
 local AtmosphereController = require(script.Parent.AtmosphereController)
+local TutorialController = require(script.Parent.TutorialController)
 local LevelReady = require(script.Parent.Parent.LevelReady)
+local Smooth = require(script.Parent.Parent.Smooth)
 
 local Config = Boss.Umbra
 local Layout = Config.Layout
@@ -435,64 +437,128 @@ local function shockwave(at: number, center: Vector3)
 	end)
 end
 
--- Bahn, über die gleich eine Schattenwelle fegt
+-- Bahn, über die gleich eine Schattenwoge fegt: Randlinien und laufende Pfeilspitzen
+-- zeigen Verlauf und Richtung
 local function laneWarning(from: Vector3, to: Vector3, time: number)
 	local dark = Config.Dark
-	local middle = (from + to) / 2
 	local length = (to - from).Magnitude
-	local strip = glowPart(Vector3.new(dark.WaveWidth, 0.25, length), Colors.Warning, 0.6)
-	strip.CFrame = CFrame.lookAt(middle + Vector3.new(0, 0.35, 0), to + Vector3.new(0, 0.35, 0))
-	-- Randlinien und ein Lauflicht zeigen die Richtung
-	local edges = {
-		glowPart(Vector3.new(0.5, 0.5, length), Colors.Warning, 0.1),
-		glowPart(Vector3.new(0.5, 0.5, length), Colors.Warning, 0.1),
-	}
-	edges[1].CFrame = strip.CFrame * CFrame.new(dark.WaveWidth / 2, 0.2, 0)
-	edges[2].CFrame = strip.CFrame * CFrame.new(-dark.WaveWidth / 2, 0.2, 0)
-	local runner = glowPart(Vector3.new(dark.WaveWidth, 0.4, 5), Color3.new(1, 1, 1), 0.3)
+	local frame = CFrame.lookAt((from + to) / 2 + Vector3.new(0, 0.4, 0), to + Vector3.new(0, 0.4, 0))
+	local parts: { Part } = {}
+	for _, side in { -1, 1 } do
+		local edge = glowPart(Vector3.new(0.45, 0.45, length), Colors.Warning, 0.15)
+		edge.CFrame = frame * CFrame.new(side * dark.WaveWidth / 2, 0, 0)
+		table.insert(parts, edge)
+	end
+	-- Pfeilspitzen: je zwei schräge Leisten, die in Laufrichtung zeigen
+	local chevrons: { { left: Part, right: Part, offset: number } } = {}
+	local count = 7
+	local arm = dark.WaveWidth * 0.36
+	for index = 1, count do
+		local left = glowPart(Vector3.new(arm, 0.3, 0.7), Colors.Warning, 0.3)
+		local right = glowPart(Vector3.new(arm, 0.3, 0.7), Colors.Warning, 0.3)
+		table.insert(parts, left)
+		table.insert(parts, right)
+		chevrons[index] = { left = left, right = right, offset = (index - 1) / count }
+	end
 	local started = os.clock()
 	AudioController.play("Charge", 0.75)
 	run(function()
 		local elapsed = os.clock() - started
-		-- pulsiert schneller, je näher die Welle ist
-		local pulse = math.sin(elapsed * (6 + elapsed * 8)) * 0.5 + 0.5
-		strip.Transparency = 0.5 + pulse * 0.35
-		local travel = (elapsed * 2.2) % 1
-		runner.CFrame = strip.CFrame * CFrame.new(0, 0.2, length / 2 - travel * length)
+		-- pulsiert und läuft schneller, je näher die Woge ist
+		local urgency = math.clamp(elapsed / time, 0, 1)
+		local pulse = math.sin(elapsed * (6 + urgency * 14)) * 0.5 + 0.5
+		for _, chevron in chevrons do
+			local travel = (chevron.offset + elapsed * (0.35 + urgency * 0.5)) % 1
+			local along = length / 2 - travel * length
+			local fade = math.sin(travel * math.pi) -- an den Enden ausblenden
+			local transparency = 1 - fade * (0.45 + pulse * 0.4)
+			local base = frame * CFrame.new(0, 0, along)
+			chevron.left.CFrame = base * CFrame.new(-arm * 0.42, 0, 0) * CFrame.Angles(0, math.rad(-35), 0)
+			chevron.right.CFrame = base * CFrame.new(arm * 0.42, 0, 0) * CFrame.Angles(0, math.rad(35), 0)
+			chevron.left.Transparency = transparency
+			chevron.right.Transparency = transparency
+		end
 		return elapsed < time
 	end, function()
-		strip:Destroy()
-		runner:Destroy()
-		for _, edge in edges do
-			edge:Destroy()
+		for _, part in parts do
+			part:Destroy()
 		end
 	end)
 end
 
+-- Schattenwoge: eine Wand aus wälzendem Schatten (dunkle Ballen mit glühendem Kamm,
+-- dichter Rauch, Funken) – keine Kiste. Getroffen wird wie bisher über die Bahn.
 local function shadowWave(at: number, from: Vector3, to: Vector3)
 	local dark = Config.Dark
 	local direction = (to - from).Unit
 	local length = (to - from).Magnitude
-	local wall =
-		glowPart(Vector3.new(dark.WaveWidth, dark.WaveHeight, dark.WaveBand * 2), Colors.Shadow, 0.08)
-	local crest = glowPart(Vector3.new(dark.WaveWidth + 0.6, 0.6, dark.WaveBand * 2 + 0.8), Colors.Glow, 0.05)
-	local foot = glowPart(Vector3.new(dark.WaveWidth, 0.3, 9), Colors.Warning, 0.4)
-	local smoke = Instance.new("ParticleEmitter")
-	smoke.Texture = Images.fx_puff or ""
-	smoke.Color = ColorSequence.new(Colors.Glow, Colors.Shadow)
-	smoke.LightInfluence = 0
-	smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 7) })
-	smoke.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.3),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	smoke.Lifetime = NumberRange.new(0.5, 0.9)
-	smoke.Speed = NumberRange.new(2, 8)
-	smoke.SpreadAngle = Vector2.new(40, 40)
-	smoke.Rotation = NumberRange.new(0, 360)
-	smoke.EmissionDirection = Enum.NormalId.Top
-	smoke.Rate = 120
-	smoke.Parent = wall
+	-- unsichtbarer Träger: an ihm hängen Rauch und Licht
+	local carrier = ghostPart(Vector3.new(dark.WaveWidth, dark.WaveHeight, 3))
+	carrier.Transparency = 1
+	carrier.Parent = container()
+	local light = Instance.new("PointLight")
+	light.Color = Colors.Glow
+	light.Brightness = 3
+	light.Range = 26
+	light.Parent = carrier
+
+	local function ball(size: Vector3, color: Color3, transparency: number): Part
+		local part = glowPart(Vector3.one, color, transparency)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Scale = size
+		mesh.Parent = part
+		return part
+	end
+	local rollers: { { body: Part, crest: Part, side: number, phase: number, size: number } } = {}
+	local count = 6
+	for index = 1, count do
+		local size = dark.WaveWidth / count * 1.9
+		local side = ((index - 0.5) / count - 0.5) * dark.WaveWidth
+		rollers[index] = {
+			body = ball(Vector3.new(size, dark.WaveHeight * 1.5, size * 0.9), Colors.Shadow, 0.05),
+			crest = ball(Vector3.new(size * 0.7, dark.WaveHeight * 0.5, size * 0.6), Colors.Glow, 0.15),
+			side = side,
+			phase = index * 1.7,
+			size = size,
+		}
+	end
+
+	local function emitter(
+		texture: string,
+		color: ColorSequence,
+		sizeFrom: number,
+		sizeTo: number,
+		rate: number
+	): ParticleEmitter
+		local particles = Instance.new("ParticleEmitter")
+		particles.Texture = texture
+		particles.Color = color
+		particles.LightInfluence = 0
+		particles.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, sizeFrom),
+			NumberSequenceKeypoint.new(1, sizeTo),
+		})
+		particles.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.2),
+			NumberSequenceKeypoint.new(0.6, 0.5),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		particles.Lifetime = NumberRange.new(0.5, 1.0)
+		particles.Speed = NumberRange.new(3, 12)
+		particles.SpreadAngle = Vector2.new(50, 50)
+		particles.Rotation = NumberRange.new(0, 360)
+		particles.RotSpeed = NumberRange.new(-80, 80)
+		particles.EmissionDirection = Enum.NormalId.Top
+		particles.Rate = rate
+		particles.Parent = carrier
+		return particles
+	end
+	local smoke = emitter(Images.fx_puff or "", ColorSequence.new(Colors.Glow, Colors.Shadow), 4, 9, 150)
+	local sparks = emitter(Images.fx_star or "", ColorSequence.new(Colors.Warning), 1.2, 0, 40)
+	sparks.LightEmission = 1
+	sparks.Speed = NumberRange.new(10, 22)
+
 	AudioController.play("Wave")
 	local shaken = false
 	run(function()
@@ -501,10 +567,16 @@ local function shadowWave(at: number, from: Vector3, to: Vector3)
 			return false
 		end
 		local position = from + direction * along
-		local half = Vector3.new(0, dark.WaveHeight / 2, 0)
-		wall.CFrame = CFrame.lookAt(position + half, position + direction + half)
-		crest.CFrame = wall.CFrame * CFrame.new(0, dark.WaveHeight / 2, 0)
-		foot.CFrame = wall.CFrame * CFrame.new(0, -dark.WaveHeight / 2 + 0.2, -5)
+		local frame = CFrame.lookAt(position, position + direction)
+		carrier.CFrame = frame * CFrame.new(0, dark.WaveHeight / 2, 0)
+		local clock = os.clock()
+		for _, roller in rollers do
+			local bob = math.sin(clock * 9 + roller.phase) * 0.6
+			local lean = math.sin(clock * 6 + roller.phase * 1.3) * 0.8
+			roller.body.CFrame = frame * CFrame.new(roller.side, dark.WaveHeight * 0.55 + bob, lean)
+			roller.crest.CFrame = frame
+				* CFrame.new(roller.side, dark.WaveHeight * 1.15 + bob * 1.4, -roller.size * 0.3 + lean)
+		end
 		local part = root()
 		if part then
 			local delta = part.Position - from
@@ -526,9 +598,15 @@ local function shadowWave(at: number, from: Vector3, to: Vector3)
 		end
 		return true
 	end, function()
-		wall:Destroy()
-		crest:Destroy()
-		foot:Destroy()
+		-- die Woge zerstäubt: Rauch verweht noch kurz
+		smoke.Enabled = false
+		sparks.Enabled = false
+		burst(carrier.Position, Colors.Shadow, 26, 20, Images.fx_puff, 6)
+		Debris:AddItem(carrier, 1.2)
+		for _, roller in rollers do
+			roller.body:Destroy()
+			roller.crest:Destroy()
+		end
 	end)
 end
 
@@ -576,6 +654,9 @@ local function platformWarning(position: Vector3, time: number)
 	local marker = platformMarker(platform, Colors.Warning)
 	local blade = glowPart(Vector3.new(2.4, 64, 9), Colors.Shadow, 1)
 	local edge = glowPart(Vector3.new(0.8, 64, 9.6), Colors.Glow, 1)
+	-- Spitze der Klinge: auf die Ecke gestelltes Quadrat am unteren Ende
+	local tip = glowPart(Vector3.new(2.4, 6.4, 6.4), Colors.Shadow, 1)
+	local tipEdge = glowPart(Vector3.new(0.8, 6.8, 6.8), Colors.Glow, 1)
 	local high = platform.center + Vector3.new(0, 120, 0)
 	local started = os.clock()
 	AudioController.play("Charge", 0.9)
@@ -591,11 +672,17 @@ local function platformWarning(position: Vector3, time: number)
 		edge.Transparency = math.max(1 - appear * 0.9, fade)
 		blade.CFrame = CFrame.new(bladePosition) * origin.Rotation
 		edge.CFrame = blade.CFrame
+		tip.CFrame = blade.CFrame * CFrame.new(0, -32, 0) * CFrame.Angles(math.rad(45), 0, 0)
+		tipEdge.CFrame = tip.CFrame
+		tip.Transparency = blade.Transparency
+		tipEdge.Transparency = edge.Transparency
 		return elapsed < time + 0.35
 	end, function()
 		marker:Destroy()
 		blade:Destroy()
 		edge:Destroy()
+		tip:Destroy()
+		tipEdge:Destroy()
 	end)
 end
 
@@ -695,10 +782,12 @@ end
 -- Schattenkugeln schmücken (die Kugeln selbst bewegt der Server)
 ---------------------------------------------------------------------------
 
-local function decorateOrb(orb: Instance)
-	if not orb:IsA("BasePart") then
+local function decorateOrb(source: Instance)
+	if not source:IsA("BasePart") then
 		return
 	end
+	-- der Server bewegt die Kugel ruckartig; geschmückt wird ihr weiches Abbild
+	local orb = Smooth.part(source)
 	local radius = orb.Size.X / 2
 	local top = Instance.new("Attachment")
 	top.Position = Vector3.new(0, radius * 0.8, 0)
@@ -741,8 +830,8 @@ local function decorateOrb(orb: Instance)
 		smoke.Color = ColorSequence.new(Colors.Lantern)
 		core.Color = Color3.new(1, 1, 1)
 	end)
-	orb.AncestryChanged:Connect(function()
-		if not orb.Parent then
+	source.AncestryChanged:Connect(function()
+		if not source.Parent then
 			follow:Disconnect()
 			burst(core.Position, Colors.Glow, 14, 18)
 			core:Destroy()
@@ -1080,6 +1169,11 @@ local function onEvent(payload: { [string]: any })
 		else
 			AudioController.play("Charge", if payload.Kind == "Volley" then 0.8 else 1)
 		end
+		if payload.Kind == "Throw" then
+			TutorialController.setHint("Shield", { "S1", "S2", "S3", "S1" }, "boss.hint.shield")
+		elseif payload.Kind == "Slam" then
+			TutorialController.setHint(nil)
+		end
 	elseif kind == "Slam" then
 		shockwave(payload.At, payload.Origin)
 	elseif kind == "Wave" then
@@ -1095,6 +1189,7 @@ local function onEvent(payload: { [string]: any })
 		flashSphere(payload.Position, Colors.Lantern, 10, 0.25)
 		shake(0.3, 0.25)
 	elseif kind == "Staggered" then
+		TutorialController.setHint("Arrow", { "S1", "S2", "S3" }, "boss.hint.arrow")
 		AudioController.play("BossHurt", 1.2)
 		AudioController.play("Sparkle")
 		CompanionController.react("Happy")
@@ -1104,6 +1199,12 @@ local function onEvent(payload: { [string]: any })
 			flashSphere(chest(figure), Colors.Lantern, 12, 0.3)
 		end
 	elseif kind == "Landed" then
+		-- Pfeilspitze zeigt dorthin, wo er sitzt
+		TutorialController.setHint(
+			"Arrow",
+			if payload.Side == "S" then { "S1", "S4", "S3" } else { "S1", "S2", "S3" },
+			"boss.hint.arrow"
+		)
 		-- er kracht erschöpft auf seinen Landeplatz
 		AudioController.playAt("Slam", if figure then figure.position else origin.Position, 1.15, 400)
 		AudioController.play("Sparkle")
@@ -1114,6 +1215,7 @@ local function onEvent(payload: { [string]: any })
 			dustRing(figure.position, 22, 16, Color3.fromRGB(120, 90, 170))
 		end
 	elseif kind == "Hit" then
+		TutorialController.setHint(nil)
 		AudioController.play("BossHurt")
 		AudioController.play("Reflect", 0.8)
 		shake(0.9, 0.5)
@@ -1136,6 +1238,7 @@ local function onEvent(payload: { [string]: any })
 			end
 		end
 	elseif kind == "Recover" then
+		TutorialController.setHint(nil)
 		AudioController.play("Roar", 1.15)
 		shake(0.5, 0.8)
 	elseif kind == "Flinch" then
@@ -1175,6 +1278,7 @@ local function onEvent(payload: { [string]: any })
 			end
 		end
 	elseif kind == "Defeated" then
+		TutorialController.setHint(nil)
 		clearRunning()
 		setChargeOrb(false)
 		setStars(false)
@@ -1210,6 +1314,7 @@ local function onEvent(payload: { [string]: any })
 		startStarRain(if part then part.Position else origin.Position)
 		CompanionController.react("Happy", 4)
 	elseif kind == "Reset" then
+		TutorialController.setHint(nil)
 		clearRunning()
 		stopStarRain()
 		setChargeOrb(false)
@@ -1235,6 +1340,9 @@ local function updatePose(figure: Actor.Actor, a: BasePart, flying: boolean)
 		end
 		setChargeOrb(pose == "Charge")
 		setStars(pose == "Stagger")
+		if pose == "Roar" or pose == "Sweep" then
+			TutorialController.setHint(nil)
+		end
 		if pose == "Slam" then
 			-- nach dem Hieb stemmt er sich wieder hoch, die Spur verglimmt
 			task.delay(0.65, function()

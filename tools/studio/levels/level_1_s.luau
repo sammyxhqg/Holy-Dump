@@ -18,7 +18,10 @@ return function(Kit, Track)
 			SeaBase = Color3.fromRGB(196, 186, 240),
 		},
 		-- die gefallenen Sterne hier sind schwarz (Nox' verlorene Sterne)
-		Tint = { BrokenStar = Color3.fromRGB(22, 16, 44), NightDark = Color3.fromRGB(60, 50, 90) },
+		Tint = {
+			BrokenStar = Color3.fromRGB(22, 16, 44),
+			NightDark = Color3.fromRGB(60, 50, 90),
+		},
 	})
 	local SCALE = { S = 0.8, M = 1.2, L = 1.9 }
 	local THEME = {

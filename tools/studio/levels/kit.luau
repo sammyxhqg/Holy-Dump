@@ -173,6 +173,13 @@ function Kit:groundHeight(): number
 	return (ground and ground.Height) or (self.model:GetAttribute("VoidHeight") + 6)
 end
 
+-- So tief reichen Stützen in den Grund: fester Boden nur ein Stück, im Wolkenmeer
+-- bis unter die Fläche in den Lücken zwischen den Wolken (Config.CloudSea.FloorDepth)
+function Kit:sink(): number
+	local ground = self.ground
+	return if ground and ground.Sea == "Clouds" then 64 else 12
+end
+
 -- Stütze von top hinunter bis in den Grund; radius = Breite an der Oberkante
 function Kit:support(top: Vector3, radius: number, kind: string?, color: Color3?): Model?
 	local ground = self.ground
@@ -180,7 +187,7 @@ function Kit:support(top: Vector3, radius: number, kind: string?, color: Color3?
 	if not ground or not name then
 		return nil
 	end
-	local depth = top.Y - (self:groundHeight() - 12)
+	local depth = top.Y - (self:groundHeight() - self:sink())
 	if depth < 5 then
 		return nil
 	end
@@ -279,7 +286,7 @@ function Kit:tall(
 	rotY: number?,
 	width: number?
 ): Model
-	local base = self:groundHeight() - 14
+	local base = self:groundHeight() - self:sink() - 2
 	local model = self:asset(name, CFrame.new(position.X, base, position.Z) * rot(rotY), self.folders.Deco)
 	local w = width or 1
 	stretch(model, Vector3.new(w, math.max(1, (topY - base) / height), w))
@@ -294,13 +301,33 @@ function Kit:backdrop(name: string, position: Vector3, rotY: number?, scale: num
 	return model
 end
 
--- Der Grund selbst: Fläche bis zum Horizont, darüber Wolken (oder ein Fluss in der Schlucht)
+-- Sternpunkt als Lehrstück markieren: beim ersten Mal erklärt das Spiel hier die Form
+-- (TutorialController). ids = Sternpunkte in Zeichenreihenfolge.
+function Kit:teach(pointId: string, shape: string, ids: { string })
+	local star = self.model:FindFirstChild("StarPoint_" .. pointId, true)
+	if star then
+		star:SetAttribute("Teach", shape)
+		star:SetAttribute("TeachIds", table.concat(ids, ","))
+	end
+end
+
+-- Der Grund selbst. Wolkenmeer: das Level merkt sich nur Höhe und Farben – die Wolken
+-- baut der Client rund um die Kamera (CloudSeaController), endlos bis in den Dunst.
+-- Schlucht: fester Boden mit Fluss und Dunstbänken, hier gebaut.
 function Kit:buildSea()
 	local ground = self.ground
 	if not ground or ground.Sea == "None" then
 		return
 	end
 	local height = self:groundHeight()
+	self.model:SetAttribute("Sea", ground.Sea)
+	self.model:SetAttribute("SeaHeight", height)
+	if ground.Sea == "Clouds" then
+		local color: Color3 = ground.SeaColor or Color3.fromRGB(255, 240, 246)
+		self.model:SetAttribute("SeaColor", color)
+		self.model:SetAttribute("SeaBase", ground.SeaBase or shade(color, 0.2))
+		return
+	end
 	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
 	for _, folderName in { "Ground", "Gameplay" } do
 		for _, part in self.folders[folderName]:GetDescendants() do
@@ -341,7 +368,7 @@ function Kit:buildSea()
 		}
 	do
 		local tile = floor:Clone()
-		tile.Position = center + offset - Vector3.new(0, 5, 0)
+		tile.Position = center + offset - Vector3.new(0, 16, 0)
 		tile.Parent = sea
 	end
 	floor:Destroy()
@@ -378,6 +405,7 @@ function Kit:buildSea()
 			for _, part in cloud:GetDescendants() do
 				if part:IsA("BasePart") then
 					part.Color = seaColor:Lerp(baseColor, random:NextNumber(0, 0.35))
+					part.Transparency = ground.SeaTransparency or 0.32
 					part.CastShadow = false
 				end
 			end
@@ -739,8 +767,8 @@ function Kit:checkpoint(position: Vector3, rotY: number?, order: number)
 			part.Color = LANTERN_OFF
 			local light = Instance.new("PointLight")
 			light.Color = Color3.fromRGB(255, 200, 120)
-			light.Brightness = 0.7
-			light.Range = 13
+			light.Brightness = 0.45
+			light.Range = 11
 			light.Enabled = false
 			light.Parent = part
 		end
@@ -999,19 +1027,20 @@ function Kit:scatter(
 	outer: number,
 	names: { string },
 	count: number,
-	seed: number
+	seed: number,
+	avoid: Vector3?, -- um diesen Punkt bleibt es frei (z. B. Startpunkt: nichts vor der Kamera)
+	avoidRadius: number?
 )
 	local random = Random.new(seed)
 	for _ = 1, count do
 		local a = random:NextNumber(0, math.pi * 2)
 		local r = random:NextNumber(inner, outer)
 		local name = names[random:NextInteger(1, #names)]
-		self:deco(
-			name,
-			center + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r),
-			random:NextNumber(0, 360),
-			random:NextNumber(0.8, 1.25)
-		)
+		local position = center + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+		local yaw, scale = random:NextNumber(0, 360), random:NextNumber(0.8, 1.25)
+		if not avoid or (position - avoid).Magnitude > (avoidRadius or 10) then
+			self:deco(name, position, yaw, scale)
+		end
 	end
 end
 
@@ -1306,25 +1335,31 @@ function Kit:plankSwing(
 	phase: number?,
 	rotY: number?
 )
-	local holder = self:platformModel("HangingPlank", position, { RotY = rotY })
+	-- die Planke liegt quer (ihre Seile laufen zum Balken), geschwungen wird längs:
+	-- darum ist das Modell um 90° gegen seine Schwungachse gedreht
+	local holder = self:platformModel("HangingPlank", position, { RotY = (rotY or 0) + 90 })
+	local swingFrame = CFrame.new(position) * rot(rotY)
+	holder.WorldPivot = swingFrame
 	local pivot = position + Vector3.new(0, ropeLength, 0)
 	tag(holder, "SF_Swing", { Pivot = pivot, Amplitude = amplitude, Period = period, Phase = phase or 0 })
 	holder.Parent = self.folders.Gameplay
 	-- Balken quer zur Schwungrichtung, Pfosten links und rechts vom Weg
 	self:gantry(pivot, 10, nil, (rotY or 0) - 90)
-	-- Seile von der Planke hinauf zum Balken
-	local rope = Instance.new("Part")
-	rope.Name = "Rope"
-	rope.Size = Vector3.new(0.35, ropeLength, 0.35)
-	rope.CFrame = CFrame.new(position + Vector3.new(0, ropeLength / 2, 0))
-	rope.Anchored = true
-	rope.CanCollide = false
-	rope.CanQuery = false
-	rope.CanTouch = false
-	rope.CastShadow = false
-	rope.Color = Color3.fromRGB(196, 160, 104)
-	rope.Material = Enum.Material.SmoothPlastic
-	rope.Parent = holder
+	-- zwei Seile von den Enden der Planke hinauf zum Balken
+	for _, side in { -1, 1 } do
+		local rope = Instance.new("Part")
+		rope.Name = "Rope"
+		rope.Size = Vector3.new(0.35, ropeLength, 0.35)
+		rope.CFrame = swingFrame * CFrame.new(0, ropeLength / 2, side * 2.9)
+		rope.Anchored = true
+		rope.CanCollide = false
+		rope.CanQuery = false
+		rope.CanTouch = false
+		rope.CastShadow = false
+		rope.Color = Color3.fromRGB(196, 160, 104)
+		rope.Material = Enum.Material.SmoothPlastic
+		rope.Parent = holder
+	end
 	self:count("Swing")
 end
 
@@ -1425,7 +1460,11 @@ function Kit:ropeStar(
 	rotY: number?
 )
 	if post then
-		self:asset("RopePost", CFrame.new(position - Vector3.new(0, 4.5, 0)), self.folders.Gameplay)
+		self:asset(
+			"RopePost",
+			CFrame.new(position - Vector3.new(0, 4.5, 0)) * rot(rotY),
+			self.folders.Gameplay
+		)
 	end
 	if hang then
 		-- Aufhängepunkt mitten über dem Abgrund: hängt an einem Gerüst

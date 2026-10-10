@@ -42,6 +42,7 @@ function Bootstrap.start(options: Options)
 	-- Einstellungen zuerst, damit alle anderen die aufgelösten Werte sehen
 	require(Controllers.PreferencesController).start()
 	require(Controllers.GraphicsController).start()
+	require(Controllers.DepthOfFieldController).start()
 	require(Controllers.SkyController).start()
 	require(Controllers.AudioController).start(options.Music)
 	require(Controllers.WorldAnimationController).start()

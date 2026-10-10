@@ -18,6 +18,7 @@ local AppStore = require(script.Parent.Parent.Stores.AppStore)
 local ToastController = require(script.Parent.ToastController)
 
 local LOADING_GUI = "SF_Loading"
+local IN_TIME = 0.55 -- Einblend-Animation des Ladebildschirms
 
 local TravelController = {}
 
@@ -39,6 +40,8 @@ function TravelController.begin(travel: AppStore.Travel, send: () -> ())
 	end
 	AppStore:set({ travel = travel, modal = Store.None })
 	task.spawn(function()
+		-- erst wenn der Ladebildschirm fertig eingeblendet ist (er reist als Standbild mit)
+		task.wait(IN_TIME)
 		registerTeleportGui()
 		send()
 	end)

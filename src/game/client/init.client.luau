@@ -27,7 +27,10 @@ Bootstrap.start({
 		require(Controllers.EnemyController),
 		require(Controllers.PipController),
 		require(Controllers.AtmosphereController),
+		require(Controllers.CloudSeaController),
+		require(Controllers.TutorialController),
 		require(Controllers.BossController),
+		require(Controllers.DeathController),
 	},
 	App = require(script.UI.App),
 })

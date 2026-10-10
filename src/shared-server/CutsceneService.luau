@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Constellations = require(Shared.Config.Constellations)
 local Cutscenes = require(Shared.Config.Cutscenes)
 local Net = require(Shared.Net)
 
@@ -20,7 +21,13 @@ end
 
 function CutsceneService.start()
 	Net.event(Net.Events.CutsceneSeen).OnServerEvent:Connect(function(player, id)
-		if type(id) ~= "string" or not Cutscenes.ById[id] then
+		if type(id) ~= "string" then
+			return
+		end
+		-- neben Cutscenes merkt sich der Spielstand hier auch gelernte Sternbilder
+		-- ("Learn.<Form>"), damit ihre Anleitung nur beim ersten Mal erscheint
+		local shape = string.match(id, "^Learn%.(%a+)$")
+		if not Cutscenes.ById[id] and not (shape and Constellations.ById[shape]) then
 			return
 		end
 		local data = DataService.get(player)

@@ -18,7 +18,7 @@ local CreditsMenu = require(script.Parent.Screens.CreditsMenu)
 local CutsceneOverlay = require(ReplicatedStorage.Shared.UI.Screens.CutsceneOverlay)
 local CutsceneStore = require(ReplicatedStorage.Shared.Client.Stores.CutsceneStore)
 local FadeOverlay = require(ReplicatedStorage.Shared.UI.Screens.FadeOverlay)
-local LoadingScreen = require(ReplicatedStorage.Shared.UI.Screens.LoadingScreen)
+local LoadingLayer = require(ReplicatedStorage.Shared.UI.Screens.LoadingLayer)
 local LobbyHUD = require(script.Parent.Screens.Lobby.LobbyHUD)
 local MapHUD = require(script.Parent.Screens.Map.MapHUD)
 local MapLabels = require(script.Parent.Screens.Map.MapLabels)
@@ -55,9 +55,6 @@ local function App()
 	end)
 	local modal = useApp.useAppState(function(state)
 		return state.modal
-	end)
-	local travel = useApp.useAppState(function(state)
-		return state.travel
 	end)
 	local touch = useApp.useAppState(function(state)
 		return state.input == "Touch"
@@ -137,16 +134,7 @@ local function App()
 			Fade = e(FadeOverlay),
 		}),
 
-		SF_Loading = travel and e(ScaledScreen, {
-			Name = "SF_Loading",
-			DisplayOrder = 100,
-			Insets = Enum.ScreenInsets.None,
-		}, {
-			Screen = e(LoadingScreen, {
-				Destination = travel.Destination,
-				LevelId = travel.LevelId,
-			}),
-		}),
+		SF_Loading = e(LoadingLayer),
 
 		SF_Cutscene = e(ScaledScreen, {
 			Name = "SF_Cutscene",

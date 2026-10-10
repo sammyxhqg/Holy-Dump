@@ -172,5 +172,8 @@
   "SupportRock": "World1/Shared/Supports",
   "SupportStalk": "World1/Shared/Supports",
   "SupportTrunk": "World1/Shared/Supports",
-  "SupportColumn": "World1/Shared/Supports"
+  "SupportColumn": "World1/Shared/Supports",
+  "SeaCloudA": "World1/Shared/Clouds",
+  "SeaCloudB": "World1/Shared/Clouds",
+  "SeaCloudC": "World1/Shared/Clouds"
 }

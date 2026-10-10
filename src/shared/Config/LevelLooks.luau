@@ -7,7 +7,9 @@
 --   FogColor / FogStart / FogEnd            Dunst in der Ferne (oder Dunkelheit nah)
 --   Tint / Saturation / Contrast            Farbstimmung des ganzen Bildes
 --   Dark                                    dunkles Level: Pip leuchtet als Laterne
---   PipLight = { Reichweite, Helligkeit }   Stärke von Pips Licht (nur mit Dark sinnvoll)
+--   PipLight = { Reichweite, Helligkeit }   Stärke von Pips Licht (heller in dunklen Leveln,
+--                                           schwächer, wo es helle Flächen überstrahlen würde)
+--   Exposure                                Belichtung (negativ: dunkler, gegen Überstrahlen)
 --   Sky                                     eigener Himmel: "dawn" | "sunset" | "gloom"
 --                                           (tools/gen_sky.py; ohne Angabe der Nachthimmel)
 
@@ -24,6 +26,7 @@ export type Look = {
 	Dark: boolean?,
 	PipLight: { number }?,
 	Sky: string?,
+	Exposure: number?,
 }
 
 local rgb = Color3.fromRGB
@@ -73,6 +76,7 @@ local Looks: { [string]: Look } = {
 		FogColor = rgb(255, 196, 232),
 		FogStart = 300,
 		FogEnd = 1500,
+		Exposure = -0.15,
 	},
 	-- 1-5 Seilschwung: Schlucht im Abendrot
 	["1-5"] = {
@@ -137,7 +141,10 @@ local Looks: { [string]: Look } = {
 	},
 	-- Geheimlevel: Sternengarten über den Wolken, traumhaft hell
 	["1-S"] = {
-		Brightness = 2.0,
+		Brightness = 1.3,
+		Exposure = -0.4,
+		-- die Wolkeninseln sind fast weiß: Pips Licht würde sie überstrahlen
+		PipLight = { 13, 0.8 },
 		Tint = rgb(240, 236, 255),
 		Saturation = 0.1,
 		FogColor = rgb(206, 196, 255),

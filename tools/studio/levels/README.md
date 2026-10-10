@@ -75,6 +75,13 @@ den Grund des Levels (Wolkenmeer, Nebel oder Schluchtboden mit Fluss) und die St
   in den Grund (`SupportRock`, `SupportStalk`, `SupportTrunk`, `SupportColumn` – neutral
   bemalt, vom Level getönt; Quelle `assets/blender/build_supports.py`).
   `{ Float = true }` lässt eine Plattform bewusst schweben (Wolken, Sternsplitter).
+- Das Wolkenmeer (`Sea = "Clouds"`) steht nicht im Level: der Baukasten schreibt nur
+  Höhe und Farben als Attribute ans Level-Model (`Sea`, `SeaHeight`, `SeaColor`,
+  `SeaBase`). Die Wolken selbst baut der Client rund um die Kamera
+  (`src/game/client/Controllers/CloudSeaController.luau`, Werte in
+  `src/shared/Config/CloudSea.luau`, Meshes aus `assets/blender/build_clouds.py`) –
+  endlos bis in den Dunst, lückenlos (zwei versetzte Schichten), langsam driftend, mit rund 550 Teilen. `SeaColor` hell wählen (auch
+  in Nachtleveln); Stützen reichen von selbst tief genug (`sink`).
 - Bewegliches, Bröckelndes und Blinkendes schwebt mit Sternenschimmer (`floatGlow`).
 - Pendel und obere Seilsterne hängen an einem Gerüst (`gantry`).
 - Hohe Kulissen stehen auf dem Grund: `tall(name, pos, topY, höhe)` streckt Stämme,

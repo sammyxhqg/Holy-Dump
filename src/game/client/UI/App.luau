@@ -17,7 +17,7 @@ local AppStore = require(Shared.Client.Stores.AppStore)
 local CutsceneOverlay = require(Shared.UI.Screens.CutsceneOverlay)
 local CutsceneStore = require(Shared.Client.Stores.CutsceneStore)
 local ScaledScreen = require(Shared.UI.Components.ScaledScreen)
-local LoadingScreen = require(Shared.UI.Screens.LoadingScreen)
+local LoadingLayer = require(Shared.UI.Screens.LoadingLayer)
 local SettingsMenu = require(Shared.UI.Screens.SettingsMenu)
 local ToastLayer = require(Shared.UI.Screens.ToastLayer)
 local useApp = require(Shared.UI.Hooks.useApp)
@@ -30,6 +30,7 @@ local LevelHUD = require(script.Parent.Screens.LevelHUD)
 local MessagePopup = require(script.Parent.Screens.MessagePopup)
 local PauseMenu = require(script.Parent.Screens.PauseMenu)
 local ResultScreen = require(script.Parent.Screens.ResultScreen)
+local TutorialCard = require(script.Parent.Screens.TutorialCard)
 local TouchControls = require(Shared.UI.Screens.TouchControls)
 
 local e = React.createElement
@@ -70,9 +71,6 @@ local function App()
 	local touch = useApp.useAppState(function(state)
 		return state.input == "Touch"
 	end)
-	local travel = useApp.useAppState(function(state)
-		return state.travel
-	end)
 
 	-- Während einer Cutscene verschwinden HUD und Touch-Steuerung
 	local cutscene = useStore(CutsceneStore, function(state: CutsceneStore.CutsceneState)
@@ -99,6 +97,7 @@ local function App()
 		}, {
 			Hud = playing and e(LevelHUD),
 			Boss = playing and e(BossBar),
+			Tutorial = playing and e(TutorialCard),
 			Message = e(MessagePopup),
 		}),
 
@@ -132,16 +131,7 @@ local function App()
 			Overlay = e(CutsceneOverlay),
 		}),
 
-		SF_Loading = travel and e(ScaledScreen, {
-			Name = "SF_Loading",
-			DisplayOrder = 100,
-			Insets = Enum.ScreenInsets.None,
-		}, {
-			Screen = e(LoadingScreen, {
-				Destination = travel.Destination,
-				LevelId = travel.LevelId,
-			}),
-		}),
+		SF_Loading = e(LoadingLayer),
 	})
 end
 

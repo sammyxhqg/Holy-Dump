@@ -21,6 +21,7 @@ local TravelController = require(Shared.Client.Controllers.TravelController)
 local AudioController = require(Shared.Client.Controllers.AudioController)
 local LevelTags = require(Shared.Config.LevelTags)
 local Net = require(Shared.Net)
+local Ragdoll = require(Shared.Gameplay.Ragdoll)
 local Signal = require(Shared.Util.Signal)
 local Store = require(Shared.Util.Store)
 
@@ -204,7 +205,7 @@ local function watchCharacter(character: Model)
 end
 
 -- Checkpoint-Laternen leuchten auf, sobald sie erreicht sind
-local LANTERN_ON = Color3.fromRGB(240, 168, 72)
+local LANTERN_ON = Color3.fromRGB(186, 124, 52)
 
 local function setLantern(trigger: Instance, on: boolean)
 	for _, part in trigger:GetDescendants() do
@@ -289,6 +290,12 @@ local function onLevelState(payload: { [string]: any })
 		InputController.setEnabled(true)
 		MovementController.setEnabled(true)
 		if typeof(payload.Spawn) == "CFrame" then
+			-- erst die Gelenke wieder fassen (Ragdoll aus der Todes-Animation), sonst
+			-- bleibt beim Versetzen der halbe Körper zurück
+			local character = Players.LocalPlayer.Character
+			if character and Ragdoll.isLimp(character) then
+				Ragdoll.set(character, false)
+			end
 			MovementController.teleport(payload.Spawn)
 		end
 		CameraController.snap()
@@ -300,18 +307,27 @@ local function onLevelState(payload: { [string]: any })
 	elseif kind == "Respawn" then
 		-- Position, Blickrichtung und Schwung selbst setzen, Kamera dahinter
 		if typeof(payload.Spawn) == "CFrame" then
+			-- erst die Gelenke wieder fassen (Ragdoll aus der Todes-Animation), sonst
+			-- bleibt beim Versetzen der halbe Körper zurück
+			local character = Players.LocalPlayer.Character
+			if character and Ragdoll.isLimp(character) then
+				Ragdoll.set(character, false)
+			end
 			MovementController.teleport(payload.Spawn)
 		end
 		CameraController.snap()
+		task.delay(0.25, function()
+			LevelController.Store:set({ fading = false })
+		end)
 	elseif kind == "Checkpoint" then
 		LevelController.Store:set({ checkpoint = payload.Order })
 		AudioController.play("Notice")
 		lightLantern(payload.Order)
 	elseif kind == "Died" then
-		LevelController.Store:set({ fading = true })
-		task.delay(0.55, function()
-			CameraController.snap()
-			LevelController.Store:set({ fading = false })
+		-- der DeathController zeigt den Sturz; kurz vor dem Wiedereinstieg wird abgeblendet
+		local delay = if type(payload.Delay) == "number" then payload.Delay else 0.5
+		task.delay(math.max(0, delay - 0.4), function()
+			LevelController.Store:set({ fading = true })
 		end)
 	elseif kind == "Award" then
 		local partial: { [string]: any } = { stardust = payload.Stardust }

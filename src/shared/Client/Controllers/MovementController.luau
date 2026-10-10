@@ -140,8 +140,20 @@ local function doJump(kind: string, height: number)
 	MovementController.Jumped:Fire(kind)
 end
 
+-- so lange nach einem Abschuss (Sprungpilz, Pusteblume) zählt kein eigener Sprung:
+-- sonst ersetzt der kleinere Sprung den Abschuss, wenn man beim Aufkommen Springen drückt
+local LAUNCH_LOCK = 0.22
+
+local function justLaunched(now: number): boolean
+	return lastJumpKind == "Bounce" and now - lastJumpTime < LAUNCH_LOCK
+end
+
 local function tryJump(now: number)
 	if now - jumpBufferedAt > Movement.JumpBuffer or mode ~= "Normal" then
+		return
+	end
+	if justLaunched(now) then
+		jumpBufferedAt = -math.huge
 		return
 	end
 	local canGroundJump = grounded or (not jumpedSinceGround and now - lastGrounded <= Movement.CoyoteTime)
@@ -165,6 +177,15 @@ local function tryJump(now: number)
 			doJump("Jump", Movement.JumpHeight)
 		end
 	elseif abilities.DoubleJump and not doubleJumpUsed then
+		-- Noch im Aufstieg eines Abschusses, schneller als der Doppelsprung selbst:
+		-- er würde den Flug nur kürzen. Aufheben, bis er etwas bringt.
+		if
+			not playerJump
+			and root
+			and root.AssemblyLinearVelocity.Y > jumpVelocity(Movement.DoubleJumpHeight)
+		then
+			return
+		end
 		doubleJumpUsed = true
 		longJumping = false
 		doJump("Double", Movement.DoubleJumpHeight)
@@ -204,7 +225,7 @@ local function onLanded(impact: number)
 		end
 		-- kleiner Hüpfer nach dem Aufprall
 		task.defer(function()
-			if humanoid and grounded then
+			if humanoid and grounded and not justLaunched(os.clock()) then
 				humanoid.JumpPower = jumpVelocity(Movement.GroundPoundBounce)
 				humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 				setVerticalVelocity(humanoid.JumpPower)
@@ -425,6 +446,7 @@ function MovementController.launch(height: number, glide: boolean?)
 	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 	setVerticalVelocity(humanoid.JumpPower)
 	jumpedSinceGround = true
+	jumpBufferedAt = -math.huge
 	doubleJumpUsed = false
 	playerJump = false
 	gliding = glide == true

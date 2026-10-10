@@ -18,7 +18,7 @@ return function(Kit, Track)
 		-- der Turm ragt aus Schattennebel, Simse stehen auf Säulen
 		Ground = {
 			Sea = "Clouds",
-			SeaColor = Color3.fromRGB(64, 38, 104),
+			SeaColor = Color3.fromRGB(146, 114, 196),
 			SeaBase = Color3.fromRGB(16, 8, 30),
 			SeaSpacing = 70,
 			Support = "SupportColumn",

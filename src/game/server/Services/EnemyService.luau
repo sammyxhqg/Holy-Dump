@@ -32,6 +32,7 @@ type Creature = {
 	direction: number,
 	pause: number,
 	clock: number,
+	sent: number, -- Zeitpunkt der letzten übertragenen Position
 	alive: boolean,
 	saved: Saved,
 }
@@ -235,6 +236,7 @@ local function onLevelLoaded(level: Model)
 				direction = 1,
 				pause = 0,
 				clock = math.random() * 10,
+				sent = 0,
 				alive = true,
 				saved = save(instance),
 			}
@@ -277,6 +279,19 @@ end
 -- Simulation
 ---------------------------------------------------------------------------
 
+local SEND_INTERVAL = 1 / 12
+local SEND_RANGE = 220
+
+local function playerNear(position: Vector3, range: number): boolean
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player)
+		if root and (root.Position - position).Magnitude < range then
+			return true
+		end
+	end
+	return false
+end
+
 local function updateCreature(creature: Creature, dt: number)
 	if not creature.alive then
 		return
@@ -299,7 +314,17 @@ local function updateCreature(creature: Creature, dt: number)
 		end
 	end
 
+	-- Position nur einige Male pro Sekunde setzen und nur, wenn jemand in der Nähe ist:
+	-- jede Änderung geht übers Netz, und viele Wesen pro Frame verstopfen die Leitung.
+	-- Der Client stellt die Bewegung weich dar (game/client/Smooth).
+	if creature.clock - creature.sent < SEND_INTERVAL then
+		return
+	end
 	local position = creature.origin.Position + look * creature.offset
+	if not playerNear(position, SEND_RANGE) then
+		return
+	end
+	creature.sent = creature.clock
 	local bob = math.abs(math.sin(creature.clock * 7)) * 0.5
 	local facing = look * creature.direction
 	creature.model:PivotTo(CFrame.lookAt(position, position + facing) + Vector3.new(0, bob, 0))
