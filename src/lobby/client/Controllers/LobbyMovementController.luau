@@ -31,6 +31,9 @@ function LobbyMovementController.start()
 	-- lobby.project.json); gesteuert wird über Input-/MovementController und
 	-- die eigenen Touch-Knöpfe.
 	MovementController.setAbilities({ DoubleJump = false, LongJump = false, GroundPound = false })
+	-- Stampfen gibt es hier nicht: seine Tasten bleiben frei (X = "Betreten"
+	-- bzw. "Start" auf dem Controller – sonst schluckte die Aktions-Taste den Druck)
+	InputController.setPassthrough("Action", true)
 
 	AppStore.Changed:Connect(refresh)
 	CutsceneStore.Changed:Connect(function(state, previous)

@@ -40,9 +40,9 @@ local Looks: { [string]: Look } = {
 		FogStart = 260,
 		FogEnd = 1300,
 		Sky = "dawn",
-		Ambient = rgb(128, 120, 160),
-		OutdoorAmbient = rgb(170, 160, 196),
-		Brightness = 2.0,
+		Ambient = rgb(104, 98, 136),
+		OutdoorAmbient = rgb(140, 132, 168),
+		Brightness = 1.45,
 	},
 	-- 1-2 Brückenbau: kühles Mondlicht über den Ruinen
 	["1-2"] = {
@@ -68,15 +68,15 @@ local Looks: { [string]: Look } = {
 	-- 1-4 Pustelblumen: helles Pastell, viel Himmel
 	["1-4"] = {
 		Sky = "dawn",
-		Ambient = rgb(140, 132, 170),
-		OutdoorAmbient = rgb(186, 176, 206),
-		Brightness = 2.1,
+		Ambient = rgb(110, 104, 140),
+		OutdoorAmbient = rgb(148, 140, 172),
+		Brightness = 1.5,
 		Tint = rgb(255, 240, 250),
 		Saturation = 0.02,
 		FogColor = rgb(255, 196, 232),
 		FogStart = 300,
 		FogEnd = 1500,
-		Exposure = -0.15,
+		Exposure = -0.3,
 	},
 	-- 1-5 Seilschwung: Schlucht im Abendrot
 	["1-5"] = {
@@ -88,8 +88,8 @@ local Looks: { [string]: Look } = {
 		FogEnd = 850,
 		Sky = "sunset",
 		Ambient = rgb(120, 84, 96),
-		OutdoorAmbient = rgb(170, 120, 110),
-		Brightness = 1.7,
+		OutdoorAmbient = rgb(144, 102, 96),
+		Brightness = 1.35,
 	},
 	-- 1-6 Schattenfelder: ausgeblichen, bedrückend
 	["1-6"] = {
@@ -106,8 +106,8 @@ local Looks: { [string]: Look } = {
 	["1-7"] = {
 		Sky = "sunset",
 		Ambient = rgb(104, 84, 96),
-		OutdoorAmbient = rgb(150, 124, 120),
-		Brightness = 1.8,
+		OutdoorAmbient = rgb(128, 106, 104),
+		Brightness = 1.4,
 		Tint = rgb(255, 242, 224),
 		Saturation = -0.06,
 		FogColor = rgb(250, 170, 130),
@@ -143,8 +143,8 @@ local Looks: { [string]: Look } = {
 	["1-D"] = {
 		Sky = "aurora",
 		Ambient = rgb(70, 96, 120),
-		OutdoorAmbient = rgb(110, 150, 170),
-		Brightness = 1.5,
+		OutdoorAmbient = rgb(96, 132, 150),
+		Brightness = 1.2,
 		Tint = rgb(232, 250, 246),
 		Saturation = 0.08,
 		FogColor = rgb(70, 150, 150),
@@ -153,8 +153,8 @@ local Looks: { [string]: Look } = {
 	},
 	-- Geheimlevel: Sternengarten über den Wolken, traumhaft hell
 	["1-S"] = {
-		Brightness = 1.3,
-		Exposure = -0.4,
+		Brightness = 1.1,
+		Exposure = -0.45,
 		-- die Wolkeninseln sind fast weiß: Pips Licht würde sie überstrahlen
 		PipLight = { 13, 0.8 },
 		Tint = rgb(240, 236, 255),

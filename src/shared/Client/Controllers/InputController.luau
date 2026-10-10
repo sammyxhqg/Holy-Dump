@@ -1,18 +1,18 @@
 --!strict
 -- Vereinheitlichte Eingaben für Tastatur, Controller und Touch.
--- Aktionen: "Jump", "Sprint" (halten), "Action" (Stampfen/Weitsprung) und
--- "Link" (halten: mit Freunden zu einem Sternbild verbinden, nur im Koop).
+-- Aktionen: "Jump", "Sprint" (halten) und "Action" (Stampfen/Weitsprung).
 -- Touch-Buttons der UI rufen InputController.set(...) auf, der Touch-Stick
 -- InputController.setTouchMove(...). Bewegung: WASD/Pfeile, linker Stick, Touch-Stick.
 -- Die Roblox-Standardsteuerung ist im Gameplay-Place abgeschaltet (Scriptable).
 
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Signal = require(ReplicatedStorage:WaitForChild("Shared").Util.Signal)
 
-export type ActionName = "Jump" | "Sprint" | "Action" | "Link"
+export type ActionName = "Jump" | "Sprint" | "Action"
 
 local BINDINGS: { [ActionName]: { Enum.KeyCode } } = {
 	Jump = { Enum.KeyCode.Space, Enum.KeyCode.ButtonA },
@@ -24,7 +24,6 @@ local BINDINGS: { [ActionName]: { Enum.KeyCode } } = {
 		Enum.KeyCode.ButtonX,
 		Enum.KeyCode.ButtonL2,
 	},
-	Link = { Enum.KeyCode.F, Enum.KeyCode.ButtonL1 },
 }
 
 local InputController = {}
@@ -35,6 +34,16 @@ InputController.Released = Signal.new() :: Signal.Signal<ActionName>
 local held: { [string]: boolean } = {}
 local touchHeld: { [string]: boolean } = {}
 local enabled = true
+-- Gründe, aus denen die Spieleingaben gerade ruhen (z. B. "Focus": mit dem Controller
+-- ist ein Menü-Element ausgewählt – Stick und A gehören dann dem Menü)
+local blocks: { [string]: boolean } = {}
+-- Aktionen, deren Tasten dieser Place nicht braucht: sie werden durchgereicht, damit
+-- andere sie belegen können (Sternwarte: X ist "Betreten", nicht "Stampfen")
+local passthrough: { [string]: boolean } = {}
+
+local function active(): boolean
+	return enabled and next(blocks) == nil
+end
 local touchMove = Vector2.zero -- vom Touch-Stick, x rechts, y vorwärts
 
 local STICK_DEADZONE = 0.18
@@ -81,7 +90,7 @@ function InputController.setTouch(action: ActionName, down: boolean)
 end
 
 function InputController.set(action: ActionName, down: boolean)
-	if not enabled or held[action] == down then
+	if not active() or held[action] == down then
 		return
 	end
 	held[action] = down
@@ -101,6 +110,22 @@ function InputController.setEnabled(value: boolean)
 		end
 		table.clear(held)
 	end
+end
+
+-- Spieleingaben aus einem benannten Grund ruhen lassen (mehrere Gründe zugleich möglich)
+function InputController.block(reason: string, value: boolean)
+	if (blocks[reason] == true) == value then
+		return
+	end
+	blocks[reason] = if value then true else nil
+	if value then
+		table.clear(held)
+	end
+end
+
+-- Tasten einer Aktion durchreichen statt sie zu belegen (true) oder wieder belegen
+function InputController.setPassthrough(action: ActionName, value: boolean)
+	passthrough[action] = if value then true else nil
 end
 
 function InputController.setTouchMove(value: Vector2)
@@ -128,12 +153,12 @@ end
 
 -- Rohe Stick-/Tasten-Eingabe (x = rechts, y = vorwärts), z. B. zum Lenken des Drachen
 function InputController.getRawMove(): Vector2
-	return if enabled then rawMove() else Vector2.zero
+	return if active() then rawMove() else Vector2.zero
 end
 
 -- Bewegungsrichtung relativ zur Kamera als flacher Weltvektor (Länge 0..1)
 function InputController.getMoveVector(): Vector3
-	if not enabled then
+	if not active() then
 		return Vector3.zero
 	end
 	local raw = rawMove()
@@ -151,6 +176,10 @@ function InputController.start()
 	for action, keys in BINDINGS do
 		-- Hohe Priorität + Sink: nichts anderes bekommt diese Tasten
 		ContextActionService:BindActionAtPriority("SF_" .. action, function(_, state)
+			-- Controller: ist ein Menü-Element ausgewählt, gehört die Taste dem Menü
+			if passthrough[action] or GuiService.SelectedObject ~= nil then
+				return Enum.ContextActionResult.Pass
+			end
 			if state == Enum.UserInputState.Begin then
 				InputController.set(action, true)
 			elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then

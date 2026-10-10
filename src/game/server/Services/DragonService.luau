@@ -9,6 +9,7 @@
 --     kann dem Drachen nichts anhaben (ConstellationService.isShielded).
 --   * Landeplatz erreicht (Tag DragonLanding): der Drache gleitet hinunter, die Figur
 --     steht wieder auf eigenen Füßen.
+--   * Schattenfronten (Tag ShadowStorm): wer ohne Schild darin steckt, scheitert.
 --   * Himmelstore sind Checkpoints mit dem Attribut Flight: wer dort wieder einsteigt
 --     (oder im Koop von einem Fliegenden aus der Sternblase befreit wird), fliegt weiter.
 -- Allein spielbar; gemeinsam fliegt jeder seinen eigenen Drachen.
@@ -126,11 +127,37 @@ local function land(player: Player, flight: Flight, zone: BasePart)
 	end)
 end
 
+-- Schattensturm: wer ungeschützt in einer Sturm-Zone steckt, scheitert
+local function updateStorms(level: Model)
+	local zones = CollectionService:GetTagged(LevelTags.ShadowStorm)
+	if #zones == 0 then
+		return
+	end
+	for _, player in LevelService.alivePlayers() do
+		local root = rootOf(player)
+		if not root then
+			continue
+		end
+		for _, zone in zones do
+			if
+				zone:IsA("BasePart")
+				and zone:IsDescendantOf(level)
+				and inside(zone, root.Position)
+				and not ConstellationService.isShielded(root.Position)
+			then
+				LevelService.kill(player, "Storm")
+				break
+			end
+		end
+	end
+end
+
 local function scan()
 	local level = LevelService.getLevel()
 	if not level then
 		return
 	end
+	updateStorms(level)
 	local gates = CollectionService:GetTagged(LevelTags.DragonGate)
 	if #gates == 0 then
 		return

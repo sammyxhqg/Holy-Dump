@@ -49,6 +49,9 @@ function Bootstrap.start(options: Options)
 	require(Controllers.ShootingStarController).start()
 	require(Controllers.DevController).start()
 	require(Controllers.PartyController).start()
+	-- Controller / Konsole: Menü-Auswahl und Vibration
+	require(Controllers.FocusController).start()
+	require(Controllers.HapticsController).start()
 
 	for _, controller in options.Controllers do
 		controller.start()

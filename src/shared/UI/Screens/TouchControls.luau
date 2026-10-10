@@ -146,7 +146,7 @@ local function Stick()
 end
 
 local function HoldButton(props: {
-	Action: "Jump" | "Sprint" | "Action" | "Link",
+	Action: "Jump" | "Sprint" | "Action",
 	Icon: string,
 	Accent: Color3,
 	Size: number,
@@ -208,7 +208,6 @@ end
 
 export type Props = {
 	Action: boolean?, -- false: ohne Aktions-Knopf (Lobby)
-	Link: boolean?, -- true: Verbinden-Knopf (Koop im Level)
 	Dragon: boolean?, -- true: Flug als Sternbild-Drache (Aktion = Feuer, Sprint = Schild)
 }
 
@@ -231,13 +230,6 @@ local function TouchControls(props: Props)
 			Accent = if props.Dragon then Theme.Colors.Star else Theme.Colors.Pink,
 			Size = 78,
 			Position = UDim2.new(1, -(Theme.Spacing.XL + 56 + 112), 1, -(Theme.Spacing.XL + 30)),
-		}),
-		Link = props.Link == true and e(HoldButton, {
-			Action = "Link",
-			Icon = "Link",
-			Accent = Theme.Colors.Mint,
-			Size = 78,
-			Position = UDim2.new(1, -(Theme.Spacing.XL + 56 + 112 + 64), 1, -(Theme.Spacing.XL + 112 + 20)),
 		}),
 		Sprint = e(HoldButton, {
 			Action = "Sprint",

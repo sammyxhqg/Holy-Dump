@@ -21,6 +21,7 @@ export type Props = {
 	Accent: Color3?,
 	Size: number?, -- Durchmesser
 	KeyHint: string?,
+	KeyImage: string?, -- Bild einer Controller-Taste statt des Buchstabens
 	Position: UDim2?,
 	AnchorPoint: Vector2?,
 	LayoutOrder: number?,
@@ -88,6 +89,15 @@ local function IconButton(props: Props)
 			}, {
 				Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
 				Ring = e("UIStroke", { Color = Theme.Colors.Cream, Thickness = 3 }),
+			}),
+			KeyImage = props.KeyImage and props.KeyImage ~= "" and e("ImageLabel", {
+				BackgroundTransparency = 1,
+				Image = props.KeyImage,
+				ScaleType = Enum.ScaleType.Fit,
+				Size = UDim2.fromOffset(26, 26),
+				Position = UDim2.new(1, 5, 0, -5),
+				AnchorPoint = Vector2.new(1, 0),
+				ZIndex = 3,
 			}),
 			KeyHint = props.KeyHint and e("Frame", {
 				BackgroundColor3 = Theme.Colors.Brass,

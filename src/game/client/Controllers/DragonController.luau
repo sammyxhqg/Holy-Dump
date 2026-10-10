@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioController = require(Shared.Client.Controllers.AudioController)
 local Config = require(Shared.Config.DragonFlight)
+local HapticsController = require(Shared.Client.Controllers.HapticsController)
 local InputController = require(Shared.Client.Controllers.InputController)
 local LevelTags = require(Shared.Config.LevelTags)
 local MovementController = require(Shared.Client.Controllers.MovementController)
@@ -366,6 +367,7 @@ local function bump(current: Flight, normal: Vector3, forward: Vector3)
 	end
 	current.turn = 0
 	AudioController.play("Impact", 1.2)
+	HapticsController.pulse(0.7, 0.18)
 end
 
 local function steer(current: Flight, dt: number)
@@ -572,6 +574,7 @@ local function onPressed(action: string)
 		fireReady = now + Config.FireCooldown
 		visual.dragon:fire(Config.FireRange)
 		AudioController.play("DragonFire")
+		HapticsController.pulse(0.4, 0.12, true)
 		Net.event(Net.Events.DragonAction):FireServer("Fire", visual.dragon:position(), visual.dragon.look)
 		DragonController.Store:set({ fireReady = fireReady })
 	elseif action == "Sprint" and now >= shieldReady then

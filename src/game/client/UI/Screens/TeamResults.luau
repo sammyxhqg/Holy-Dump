@@ -25,7 +25,6 @@ local AWARD_COLORS: { [string]: Color3 } = {
 	Stardust = Theme.Colors.Star,
 	Rescuer = Theme.Colors.Mint,
 	Shards = Theme.Colors.Cyan,
-	FriendStars = Theme.Colors.Pink,
 	Bubbles = Theme.Colors.Violet,
 	Flawless = Theme.Colors.BrassLight,
 }
@@ -192,12 +191,6 @@ local function TeamResults(props: { Result: { [string]: any }, Width: number, He
 	for index, member in result.Players or {} do
 		rows["Member" .. tostring(member.UserId)] = e(MemberRow, { Member = member, Index = index })
 	end
-	local friendTotal = result.FriendStarsTotal or 0
-	local friendFound = 0
-	for _ in result.FriendStars or {} do
-		friendFound += 1
-	end
-
 	return e("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.fromOffset(props.Width, props.Height),
@@ -212,16 +205,10 @@ local function TeamResults(props: { Result: { [string]: any }, Width: number, He
 			Position = UDim2.fromOffset(0, 18),
 		}),
 		Sub = e(Label, {
-			Text = if friendTotal > 0
-				then string.format(
-					t("coop.result.friendStars"),
-					math.min(friendFound, friendTotal),
-					friendTotal
-				)
-				else t("coop.result.sub"),
+			Text = t("coop.result.sub"),
 			Font = Theme.Fonts.BodyBold,
 			TextSize = Theme.TextSize.Tiny,
-			TextColor3 = if friendTotal > 0 then Theme.Colors.Pink else Theme.Colors.CreamMuted,
+			TextColor3 = Theme.Colors.CreamMuted,
 			Size = UDim2.new(1, 0, 0, 18),
 			Position = UDim2.fromOffset(0, 52),
 		}),

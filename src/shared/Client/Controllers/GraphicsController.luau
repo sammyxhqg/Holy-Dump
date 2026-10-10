@@ -4,9 +4,14 @@
 --   SF_Particle    – ParticleEmitter (Attribut BaseRate wird automatisch gemerkt)
 --   SF_DecorLight  – Light, das auf "Niedrig" abgeschaltet wird
 --   SF_ShadowLight – Light, dessen Schatten nur auf "Hoch" aktiv sind
+-- Außerdem stimmt er die Welt selbst auf die Stufe ab (workspace.Lobby / WorldMap / Level):
+-- Belichtung, Farbe leuchtender Teile (Neon), Helligkeit der Lichter, Lichtscheine um
+-- Sammelobjekte und Schatten kleiner Teile. Schwächere Geräte rechnen das Licht einfacher –
+-- ohne diese Abstimmung ist dort alles zu hell und Neon eine grelle Fläche.
 
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -17,6 +22,21 @@ local AppStore = require(ReplicatedStorage.Shared.Client.Stores.AppStore)
 local SettingsStore = require(ReplicatedStorage.Shared.Client.Stores.SettingsStore)
 
 local GraphicsController = {}
+
+-- Teile der Welt, die abgestimmt werden (Spielfiguren und Effekte bleiben, wie sie sind)
+local WORLD_ROOTS = { Lobby = true, WorldMap = true, Level = true }
+
+local weak = { __mode = "k" }
+local baseBrightness: { [Light]: number } = setmetatable({}, weak) :: any
+local baseColor: { [BasePart]: Color3 } = setmetatable({}, weak) :: any
+local appliedColor: { [BasePart]: Color3 } = setmetatable({}, weak) :: any
+local baseHalo: { [ImageLabel]: number } = setmetatable({}, weak) :: any
+local castsShadow: { [BasePart]: boolean } = setmetatable({}, weak) :: any
+local watched: { [Instance]: RBXScriptConnection } = {}
+
+local baseExposure = 0 -- Belichtung des Places bzw. des Levels, ohne den Versatz der Stufe
+local exposure = 0
+local exposureWeight = 1 -- dunkle Level bekommen nur einen Teil des Versatzes
 
 -- "Auto" orientiert sich an der Roblox-Grafikstufe des Spielers.
 local function resolveAuto(): string
@@ -70,6 +90,97 @@ local function applyShadowLight(light: Instance, preset: GraphicsPresets.Preset)
 	end
 end
 
+-- Ein Teil der Welt auf die Stufe abstimmen
+local function tune(instance: Instance, preset: GraphicsPresets.Preset)
+	if instance:IsA("Light") then
+		local base = baseBrightness[instance]
+		if not base then
+			base = instance.Brightness
+			baseBrightness[instance] = base
+		end
+		instance.Brightness = base * preset.LocalLights
+	elseif instance:IsA("BasePart") then
+		if instance.Material == Enum.Material.Neon then
+			-- nur anfassen, was seit dem letzten Mal niemand sonst umgefärbt hat (Laternen ...)
+			local applied = appliedColor[instance]
+			if applied == nil or applied == instance.Color then
+				local base = baseColor[instance]
+				if not base then
+					base = instance.Color
+					baseColor[instance] = base
+				end
+				local color = Color3.new(base.R * preset.Neon, base.G * preset.Neon, base.B * preset.Neon)
+				instance.Color = color
+				appliedColor[instance] = color
+			end
+		end
+		local casts = castsShadow[instance]
+		if casts == nil then
+			casts = instance.CastShadow
+			castsShadow[instance] = casts
+		end
+		if casts then
+			local size = instance.Size
+			instance.CastShadow = math.max(size.X, size.Y, size.Z) >= preset.SmallShadows
+		end
+	elseif instance:IsA("ImageLabel") and instance.Parent and instance.Parent.Name == "Halo" then
+		local base = baseHalo[instance]
+		if not base then
+			base = instance.ImageTransparency
+			baseHalo[instance] = base
+		end
+		instance.ImageTransparency = 1 - (1 - base) * preset.Halo
+	end
+end
+
+local function tuneWorld(root: Instance, preset: GraphicsPresets.Preset)
+	for index, instance in root:GetDescendants() do
+		tune(instance, preset)
+		if index % 4000 == 0 then
+			task.wait()
+		end
+	end
+end
+
+-- Welt-Teile beobachten: was da ist und was später dazukommt (Streaming, Levelwechsel)
+local function watch(root: Instance)
+	if not WORLD_ROOTS[root.Name] or watched[root] then
+		return
+	end
+	watched[root] = root.DescendantAdded:Connect(function(instance)
+		tune(instance, GraphicsController.getPreset())
+	end)
+	task.spawn(tuneWorld, root, GraphicsController.getPreset())
+end
+
+local function applyExposure(time: number?)
+	local preset = GraphicsController.getPreset()
+	local target = baseExposure + preset.Exposure * exposureWeight
+	if target == exposure and time == nil then
+		return
+	end
+	exposure = target
+	if time and time > 0 then
+		local info = TweenInfo.new(time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+		TweenService:Create(Lighting, info, { ExposureCompensation = target }):Play()
+	else
+		Lighting.ExposureCompensation = target
+	end
+end
+
+-- Belichtung des Places bzw. Levels setzen; der Versatz der Grafik-Stufe kommt dazu.
+-- dark = dunkles Level (dort würde der volle Versatz alles verschlucken).
+function GraphicsController.setExposure(value: number, time: number?, dark: boolean?)
+	baseExposure = value
+	exposureWeight = if dark then 0.3 else 1
+	applyExposure(time or 0)
+end
+
+-- Belichtung des Places ohne den Versatz der Stufe
+function GraphicsController.getBaseExposure(): number
+	return baseExposure
+end
+
 local function applyLighting(preset: GraphicsPresets.Preset)
 	local function setEnabled(name: string, enabled: boolean)
 		local effect = Lighting:FindFirstChild(name)
@@ -85,6 +196,10 @@ end
 local function applyAll()
 	local preset = GraphicsController.getPreset()
 	applyLighting(preset)
+	applyExposure(0.4)
+	for root in watched do
+		task.spawn(tuneWorld, root, preset)
+	end
 	for _, emitter in CollectionService:GetTagged("SF_Particle") do
 		applyParticle(emitter, preset)
 	end
@@ -101,8 +216,22 @@ local function updateQuality()
 end
 
 function GraphicsController.start()
+	baseExposure = Lighting.ExposureCompensation
+	exposure = baseExposure
 	updateQuality()
 	applyAll()
+
+	for _, child in workspace:GetChildren() do
+		watch(child)
+	end
+	workspace.ChildAdded:Connect(watch)
+	workspace.ChildRemoved:Connect(function(child)
+		local connection = watched[child]
+		if connection then
+			connection:Disconnect()
+			watched[child] = nil
+		end
+	end)
 
 	SettingsStore.Changed:Connect(function(values, previous)
 		if values.GraphicsQuality ~= previous.GraphicsQuality then

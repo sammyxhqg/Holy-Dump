@@ -13,6 +13,7 @@ local Store = require(ReplicatedStorage.Shared.Util.Store)
 local AppStore = require(ReplicatedStorage.Shared.Client.Stores.AppStore)
 local AreaCard = require(script.Parent.AreaCard)
 local IconButton = require(ReplicatedStorage.Shared.UI.Components.IconButton)
+local PadHint = require(ReplicatedStorage.Shared.UI.Components.PadHint)
 local StardustCounter = require(ReplicatedStorage.Shared.UI.Components.StardustCounter)
 local useApp = require(ReplicatedStorage.Shared.UI.Hooks.useApp)
 local useMotion = require(ReplicatedStorage.Shared.UI.Hooks.useMotion)
@@ -100,6 +101,8 @@ local function LobbyHUD()
 				}),
 				Buttons = e(React.Fragment, nil, buttons),
 			}),
+			-- Controller: welche Taste die Auswahl ins HUD holt
+			Pad = input == "Gamepad" and e(PadHint, { LayoutOrder = 3 }),
 		}),
 		Area = e(AreaCard),
 	})

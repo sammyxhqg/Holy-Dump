@@ -86,8 +86,6 @@ return function(Kit, Track)
 	t:ground("M")
 	t:movers(1, { Mode = "Lift", Span = 14, Period = 5 })
 	t:checkpoint()
-	-- Freunde-Weg (Koop): nur gemeinsam erreichbar, dort liegen die Freundessterne
-	t:friends("Dragon", "DragonRoostIsle", 1, { Distance = 150, Rise = 46 })
 
 	-- 5: Wolkenmeer ------------------------------------------------------------------------------
 	t:turn(30)

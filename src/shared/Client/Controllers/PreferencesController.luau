@@ -3,11 +3,14 @@
 -- Merkt sich außerdem die zuletzt genutzte Eingabeart.
 
 local LocalizationService = game:GetService("LocalizationService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Locale = require(ReplicatedStorage:WaitForChild("Shared").Locale)
 
+local Gamepad = require(script.Parent.Parent.Gamepad)
 local AppStore = require(ReplicatedStorage.Shared.Client.Stores.AppStore)
 local SettingsStore = require(ReplicatedStorage.Shared.Client.Stores.SettingsStore)
 
@@ -46,14 +49,33 @@ function PreferencesController.start()
 	SettingsStore.Changed:Connect(apply)
 
 	local initial = inputKind(UserInputService:GetLastInputType())
-	if initial then
+	if Gamepad.isConsole() then
+		-- Konsole: von der ersten Sekunde an Controller-Bedienung (Auswahl im Titelbild)
+		AppStore:set({ input = "Gamepad" })
+	elseif initial then
 		AppStore:set({ input = initial })
 	elseif UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
 		AppStore:set({ input = "Touch" })
 	end
+	-- Studio-Werkzeug: Eingabeart festhalten, um z. B. die Konsolen-Bedienung ohne
+	-- Controller zu prüfen – Spieler-Attribut SF_ForceInput = "Gamepad" | "Touch" | "Keyboard"
+	local forced: string? = nil
+	if RunService:IsStudio() then
+		local player = Players.LocalPlayer
+		local function readForced()
+			local value = player:GetAttribute("SF_ForceInput")
+			forced = if value == "Gamepad" or value == "Touch" or value == "Keyboard" then value else nil
+			if forced then
+				AppStore:set({ input = forced :: any })
+			end
+		end
+		player:GetAttributeChangedSignal("SF_ForceInput"):Connect(readForced)
+		readForced()
+	end
+
 	UserInputService.LastInputTypeChanged:Connect(function(inputType)
 		local kind = inputKind(inputType)
-		if kind then
+		if kind and not forced then
 			AppStore:set({ input = kind })
 		end
 	end)

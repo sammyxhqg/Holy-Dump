@@ -31,6 +31,8 @@ local useProgress = require(Shared.UI.Hooks.useProgress)
 
 local MapController = require(script.Parent.Parent.Parent.Parent.Controllers.MapController)
 
+local Gamepad = require(ReplicatedStorage.Shared.Client.Gamepad)
+
 local e = React.createElement
 
 local PANEL_WIDTH = 600
@@ -210,7 +212,10 @@ local function LevelPanel()
 	if not view then
 		return nil
 	end
-	local keyHint = if input == "Keyboard" then "E" elseif input == "Gamepad" then "X" else nil
+	local keyHint = if input == "Keyboard"
+		then "E"
+		elseif input == "Gamepad" then Gamepad.name(Enum.KeyCode.ButtonX)
+		else nil
 
 	local collectibles = {}
 	for index, found in view.Shards or {} do
@@ -344,7 +349,6 @@ local function LevelPanel()
 				TextSize = Theme.TextSize.Small,
 				Position = UDim2.new(1, -Theme.Spacing.L, 0.5, 0),
 				AnchorPoint = Vector2.new(1, 0.5),
-				AutoSelect = visible,
 				OnActivated = view.OnAction,
 			})
 			else view.BadgeText and e(Badge, {

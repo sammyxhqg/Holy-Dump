@@ -94,8 +94,6 @@ return function(Kit, Track)
 	t:movers(1, { Mode = "Lift", Span = 16, Period = 6 })
 	decks(4)
 	t:checkpoint()
-	-- Freunde-Weg (Koop): nur gemeinsam erreichbar, dort liegen die Freundessterne
-	t:friends("Tether", "KiteDeckIsle", -1)
 
 	-- 4: gegen und mit dem Wind ----------------------------------------------------------------
 	t:tailwind(4, { Gap = 19 })

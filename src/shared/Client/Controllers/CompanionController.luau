@@ -17,6 +17,7 @@ local Actor = require(Shared.Client.Actor)
 local AppStore = require(Shared.Client.Stores.AppStore)
 local AudioController = require(script.Parent.AudioController)
 local CutscenePlayer = require(Shared.Client.Cutscene.CutscenePlayer)
+local Gamepad = require(script.Parent.Parent.Gamepad)
 local Locale = require(Shared.Locale)
 local ProgressStore = require(Shared.Client.Stores.ProgressStore)
 local Theme = require(Shared.Theme)
@@ -164,7 +165,7 @@ function CompanionController.say(key: string, duration: number?)
 	if not label or not bubble then
 		return
 	end
-	local text = Locale.get(AppStore:get().language, key)
+	local text = Gamepad.format(Locale.get(AppStore:get().language, key))
 	hintSerial += 1
 	local serial = hintSerial
 	-- Höhe der Blase an den Text anpassen

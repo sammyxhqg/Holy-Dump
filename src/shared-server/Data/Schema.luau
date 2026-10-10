@@ -8,7 +8,7 @@ export type LevelProgress = {
 	Shards: { [string]: boolean }, -- Scherben-Id -> eingesammelt
 	Message: boolean,
 	BestTime: number?, -- Sekunden
-	FriendStars: { [string]: boolean }, -- Freundesstern-Id -> eingesammelt (nur im Koop erreichbar)
+	FriendStars: { [string]: boolean }, -- ungenutzt (Freunde-Wege gibt es nicht mehr), bleibt für alte Spielstände
 	-- Level wurde schon einmal gespielt (z. B. mit Freunden, deren Leiter es frei hatte):
 	-- es bleibt frei, auch wenn die Level davor noch nicht geschafft sind
 	Unlocked: boolean?,

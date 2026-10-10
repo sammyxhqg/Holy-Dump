@@ -1,13 +1,14 @@
 --!strict
 -- Der Sternbild-Drache (nur Anzeige): ein Wesen aus leuchtenden Sternpunkten und
--- Linien, das dem unsichtbaren Teil "Root" folgt, das der Server bewegt.
+-- Linien, das einem Teil folgt – der Spielfigur, die gerade als Drache fliegt
+-- (DragonController).
 --   * Kopf mit Hörnern und Augen, dahinter ein Schlangenleib aus Sternen, der der
 --     geflogenen Bahn folgt und sich dabei wellt; Rippen-Sterne machen ihn zum Sternbild
---   * zwei Flügel aus Linien, die schlagen (schneller, solange der Flügel-Spieler hält)
---   * der Leib trägt die Sternfarben der vier Spieler, vom Kopf bis zur Schwanzspitze
+--   * zwei Flügel aus Linien, die schlagen (schneller, solange der Drache steigt)
+--   * der Leib trägt die übergebenen Sternfarben, vom Kopf bis zur Schwanzspitze
 --   * Verwandlung: Lichtblitz und Druckwelle, dann rollt sich der Leib Stern für Stern aus
 --   * Feuerstoß (Lichtlanze nach vorn) und Schild (flirrende Kugel) auf Zuruf
--- Rund 90 kleine Teile, nur für einen Drachen gleichzeitig – das hält auch ein Handy aus.
+-- Rund 90 kleine Teile pro Drache.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

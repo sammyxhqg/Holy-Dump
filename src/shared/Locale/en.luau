@@ -246,7 +246,7 @@ return table.freeze({
 	["cutscene.blackstars.pip4"] = "Look – something is still glowing in there. Maybe a light that went out can be lit again.",
 	["tutorial.draw.Keyboard"] = "Hold the left mouse button on a star, drag to the next one, release.",
 	["tutorial.draw.Touch"] = "Put your finger on a star, drag to the next one, release.",
-	["tutorial.draw.Gamepad"] = "Hold Y, aim from star to star with the right stick, release.",
+	["tutorial.draw.Gamepad"] = "Hold {pad:Y}, aim from star to star with the right stick, release.",
 	["tutorial.Bridge.title"] = "Star Bridge",
 	["tutorial.Bridge"] = "Link the two stars – a bridge of light appears between them.",
 	["tutorial.Shield.title"] = "Shield",
@@ -335,12 +335,10 @@ return table.freeze({
 	["coop.award.Stardust"] = "Dust Hoover",
 	["coop.award.Rescuer"] = "Guardian Angel",
 	["coop.award.Shards"] = "Shard Hunter",
-	["coop.award.FriendStars"] = "Star Pal",
 	["coop.award.Bubbles"] = "Bubble Champ",
 	["coop.award.Flawless"] = "Untouchable",
 	["coop.result.title"] = "Your Team",
 	["coop.result.sub"] = "You made it together!",
-	["coop.result.friendStars"] = "Friend stars: %d of %d",
 	["coop.result.you"] = "(you)",
 	["coop.result.rescues"] = "%d rescued",
 	["coop.result.bubbles"] = "%d bubbles",
@@ -352,31 +350,8 @@ return table.freeze({
 	["coop.pause.lobbyAlone"] = "To the map alone",
 
 	-- Sternbilder mit Freunden (Phase 4)
-	["coop.link.title"] = "Link up!",
-	["coop.link.how.Keyboard"] = "Both hold [F] – you are the star points.",
-	["coop.link.how.Gamepad"] = "Both hold [L1] – you are the star points.",
-	["coop.link.how.Touch"] = "Both hold the link button – you are the star points.",
-	["coop.link.holding"] = "Linking …",
-	["coop.link.holdingHint"] = "Your friend has to hold the button too and stay close.",
-	["coop.shape.Tether"] = "Light Rope",
-	["coop.shape.Tether.hint"] = "One holds on, the other swings. Jump to let go!",
-	["coop.shape.Guard"] = "Guard Triangle",
-	["coop.shape.Guard.hint"] = "Everything inside is safe – shadows bounce off.",
-	["coop.shape.Dragon"] = "Constellation Dragon",
-	["coop.dragon.role.Steer"] = "You steer the dragon!",
-	["coop.dragon.role.Wings"] = "You are the wings!",
-	["coop.dragon.role.Fire"] = "You are the fire!",
-	["coop.dragon.role.Shield"] = "You are the shield!",
-	["coop.dragon.how.Steer"] = "Steer left and right, push forward to go faster.",
-	["coop.dragon.how.Wings"] = "Hold jump: the dragon climbs. Let go: it sinks.",
-	["coop.dragon.how.Fire"] = "Jump or action: star fire straight ahead!",
-	["coop.dragon.how.Shield"] = "Jump or action: a shield for everyone!",
 
 	-- Pip und die Freunde (Phase 4)
-	["pip.friends.Tether"] = "A light rope! One holds on, the other swings across!",
-	["pip.friends.Guard"] = "A guard triangle! Stay together, nothing can hurt you in here!",
-	["pip.friends.Dragon"] = "You are a DRAGON! I have never seen anything like it!",
-	["pip.friends.dragonEnd"] = "Wow … let's do that again right away, okay?",
 	["pip.friends.bubble"] = "Your friend is floating in a star bubble – touch it, quick!",
 	["pip.friends.rescued"] = "Rescued! You can count on each other!",
 
@@ -385,8 +360,6 @@ return table.freeze({
 	["cutscene.vote.blocked"] = "A friend is seeing this for the first time – watch it together!",
 
 	-- Verbinden-Knopf (Phase 4)
-	["coop.link.button"] = "Link up",
-	["coop.link.buttonHold"] = "hold",
 
 	-- Lobby-Neustart nach einem Update
 	["update.title"] = "Update!",
@@ -419,13 +392,18 @@ return table.freeze({
 	["dragon.key.steer.Gamepad"] = "Stick",
 	["dragon.key.steer.Touch"] = "Stick",
 	["dragon.key.climb.Keyboard"] = "Hold Space",
-	["dragon.key.climb.Gamepad"] = "Hold A",
+	["dragon.key.climb.Gamepad"] = "Hold {pad:A}",
 	["dragon.key.climb.Touch"] = "hold",
 	["dragon.key.fire.Keyboard"] = "Q",
-	["dragon.key.fire.Gamepad"] = "X",
+	["dragon.key.fire.Gamepad"] = "{pad:X}",
 	["dragon.key.fire.Touch"] = "",
 	["dragon.key.shield.Keyboard"] = "Shift",
-	["dragon.key.shield.Gamepad"] = "RT",
+	["dragon.key.shield.Gamepad"] = "{pad:R2}",
 	["dragon.key.shield.Touch"] = "",
 	["dragon.offCourse"] = "Back to the star trail!",
+
+	-- Controller / Konsole
+	["pad.menu"] = "Menu",
+	["pad.back"] = "Back",
+	["settings.vibration"] = "Controller vibration",
 })

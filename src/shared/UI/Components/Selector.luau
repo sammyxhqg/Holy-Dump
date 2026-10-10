@@ -1,9 +1,8 @@
 --!strict
 -- Auswahl zwischen Optionen: eingelassene Emaille-Plakette mit Messing-
--- Pfeilen links/rechts. Touch: Pfeile oder Mitte antippen. Gamepad: Steuerkreuz.
+-- Pfeilen links/rechts. Touch: Pfeile oder Mitte antippen. Gamepad: Steuerkreuz oder Stick.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Theme = require(ReplicatedStorage.Shared.Theme)
@@ -11,6 +10,7 @@ local Theme = require(ReplicatedStorage.Shared.Theme)
 local AudioController = require(ReplicatedStorage.Shared.Client.Controllers.AudioController)
 local Label = require(script.Parent.Label)
 local Pressable = require(script.Parent.Pressable)
+local usePadSteps = require(ReplicatedStorage.Shared.UI.Hooks.usePadSteps)
 
 local e = React.createElement
 
@@ -70,23 +70,11 @@ local function Selector(props: Props)
 		props.OnChange(props.Options[nextIndex].Value)
 	end
 
-	React.useEffect(function()
-		if not selected then
-			return
-		end
-		local connection = UserInputService.InputBegan:Connect(function(input)
-			if input.KeyCode == Enum.KeyCode.DPadRight then
-				shift(1)
-				AudioController.play("Hover")
-			elseif input.KeyCode == Enum.KeyCode.DPadLeft then
-				shift(-1)
-				AudioController.play("Hover")
-			end
-		end)
-		return function()
-			connection:Disconnect()
-		end
-	end, { selected, props.Value } :: { any })
+	-- Controller: Steuerkreuz oder Stick links/rechts wechselt die Option
+	usePadSteps(selected, function(direction: number)
+		shift(direction)
+		AudioController.play("Hover")
+	end)
 
 	local center = Pressable.usePressable({
 		OnActivated = function()

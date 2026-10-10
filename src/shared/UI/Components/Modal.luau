@@ -109,8 +109,13 @@ local function ModalContent(props: Props)
 		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
 
 		local thread = task.delay(0.05, function()
-			if AppStore:get().input == "Gamepad" and panelRef.current then
-				GuiService:Select(panelRef.current)
+			local panel = panelRef.current
+			if AppStore:get().input == "Gamepad" and panel then
+				-- hat sich ein Knopf im Panel schon selbst ausgewählt (AutoSelect)? Dann bleibt es dabei
+				local selected = GuiService.SelectedObject
+				if not (selected and selected:IsDescendantOf(panel)) then
+					GuiService:Select(panel)
+				end
 			end
 		end)
 		return function()

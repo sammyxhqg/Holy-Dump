@@ -39,8 +39,6 @@ local Events = table.freeze({
 	BossAction = "BossAction", -- C->S: Bosskampf (IntroDone)
 
 	-- Koop (Phase 4)
-	CoopAction = "CoopAction", -- C->S: Link an/aus | Revive userId | Dragon (Rollen-Eingabe)
-	CoopState = "CoopState", -- S->C: Freunde-Sternbilder, Sternblasen, Drache (Ereignisse)
 	DragonAction = "DragonAction", -- C->S: Flug als Sternbild-Drache (Fire Ursprung Richtung | Shield)
 	CutsceneVote = "CutsceneVote", -- C->S: Cutscene überspringen (Stimme) | Done
 	CutsceneSync = "CutsceneSync", -- S->C: Cutscene für alle starten / Abstimmung / überspringen
@@ -58,7 +56,6 @@ local Limits: { [string]: { Rate: number, Burst: number } } = {
 	RequestPlayLevel = { Rate = 1, Burst = 3 },
 	RequestSpawn = { Rate = 1, Burst = 3 },
 	PartyAction = { Rate = 3, Burst = 8 },
-	CoopAction = { Rate = 25, Burst = 50 }, -- enthält die laufende Drachen-Steuerung
 	CutsceneVote = { Rate = 2, Burst = 6 },
 	DragonAction = { Rate = 4, Burst = 8 },
 	DevAction = { Rate = 1, Burst = 3 },

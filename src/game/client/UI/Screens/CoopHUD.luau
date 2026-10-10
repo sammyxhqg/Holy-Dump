@@ -12,7 +12,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
-local Levels = require(Shared.Config.Levels)
 local Party = require(Shared.Config.Party)
 local Theme = require(Shared.Theme)
 
@@ -82,60 +81,6 @@ local function MateBadge(props: { Mate: CoopController.Mate, LayoutOrder: number
 	})
 end
 
-local function FriendStars(props: { LayoutOrder: number })
-	local levelId = useStore(LevelController.Store, function(state)
-		return state.levelId
-	end)
-	local found = useStore(LevelController.Store, function(state)
-		return state.friendStars
-	end)
-	local known = useStore(LevelController.Store, function(state)
-		return state.knownFriendStars
-	end)
-	local def = levelId and Levels.ById[levelId]
-	local total = def and def.FriendStars or 0
-	if total <= 0 then
-		return nil
-	end
-	local have: { [string]: boolean } = {}
-	for id in known do
-		have[id] = true
-	end
-	for id in found do
-		have[id] = true
-	end
-	local count = 0
-	for _ in have do
-		count += 1
-	end
-	return e("Frame", {
-		BackgroundColor3 = Theme.Colors.Panel,
-		BackgroundTransparency = 0.15,
-		Size = UDim2.fromOffset(104, 40),
-		LayoutOrder = props.LayoutOrder,
-	}, {
-		Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-		Rim = e("UIStroke", { Color = Theme.Colors.Pink, Thickness = 1.5, Transparency = 0.35 }),
-		Icon = e(Icon, {
-			Name = "FriendStar",
-			Color = Theme.Colors.Pink,
-			Tint = true,
-			Size = UDim2.fromOffset(26, 26),
-			Position = UDim2.new(0, 10, 0.5, 0),
-			AnchorPoint = Vector2.new(0, 0.5),
-		}),
-		Text = e(Label, {
-			Text = `{math.min(count, total)}/{total}`,
-			Font = Theme.Fonts.Display,
-			TextSize = Theme.TextSize.Small,
-			TextColor3 = Theme.Colors.Cream,
-			Size = UDim2.new(1, -44, 1, 0),
-			Position = UDim2.fromOffset(40, 0),
-		}),
-	})
-end
-
--- Pfeil am Rand zu einem Mitspieler außerhalb des Bildes
 local function Arrow(props: { Mate: CoopController.Mate })
 	local clock = useMotion.useClock()
 	local canvas = useViewport.useCanvasSize()
@@ -275,7 +220,6 @@ local function CoopHUD()
 				arrows["Arrow" .. mate.UserId] = e(Arrow, { Mate = mate })
 			end
 		end
-		strip.FriendStars = e(FriendStars, { LayoutOrder = 10 })
 	end
 
 	return e("Frame", {

@@ -11,6 +11,7 @@ local Levels = require(Shared.Config.Levels)
 local Theme = require(Shared.Theme)
 
 local Icon = require(Shared.UI.Components.Icon)
+local Gamepad = require(Shared.Client.Gamepad)
 local IconButton = require(Shared.UI.Components.IconButton)
 local Label = require(Shared.UI.Components.Label)
 local StardustCounter = require(Shared.UI.Components.StardustCounter)
@@ -140,6 +141,9 @@ local function Shards()
 end
 
 local function LevelHUD()
+	local input = useApp.useAppState(function(state)
+		return state.input
+	end)
 	local stardust = useStore(LevelController.Store, function(state)
 		return state.stardust
 	end)
@@ -162,6 +166,8 @@ local function LevelHUD()
 				Position = UDim2.fromScale(1, 0),
 				AnchorPoint = Vector2.new(1, 0),
 				Sound = "Open",
+				-- Controller: die Menü-Taste (View / Touchpad) pausiert
+				KeyImage = if input == "Gamepad" then Gamepad.image(Enum.KeyCode.ButtonSelect) else nil,
 				OnActivated = LevelController.pause,
 			}),
 			Column = e("Frame", {

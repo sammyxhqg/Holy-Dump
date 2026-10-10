@@ -1,7 +1,7 @@
 --!strict
 -- Slider im Sternwarten-Stil: eingelassene Emaille-Rille, Messing-Füllung,
 -- ein goldener Stern als Knopf (dreht sich beim Verschieben ein wenig mit).
--- Maus, Touch und Gamepad (Steuerkreuz links/rechts, wenn ausgewählt).
+-- Maus, Touch und Gamepad (Steuerkreuz oder Stick links/rechts, wenn ausgewählt).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -13,6 +13,7 @@ local AudioController = require(ReplicatedStorage.Shared.Client.Controllers.Audi
 local Icon = require(script.Parent.Icon)
 local Label = require(script.Parent.Label)
 local Pressable = require(script.Parent.Pressable)
+local usePadSteps = require(ReplicatedStorage.Shared.UI.Hooks.usePadSteps)
 local useMotion = require(ReplicatedStorage.Shared.UI.Hooks.useMotion)
 
 local e = React.createElement
@@ -87,24 +88,10 @@ local function Slider(props: Props)
 	end, { dragging, props.OnChange } :: { any })
 
 	-- Gamepad: links/rechts verändert den Wert, solange ausgewählt
-	React.useEffect(function()
-		if not selected then
-			return
-		end
-		local connection = UserInputService.InputBegan:Connect(function(input)
-			local direction = if input.KeyCode == Enum.KeyCode.DPadRight
-				then 1
-				elseif input.KeyCode == Enum.KeyCode.DPadLeft then -1
-				else 0
-			if direction ~= 0 then
-				props.OnChange(props.Value + direction * props.Step)
-				AudioController.play("Hover")
-			end
-		end)
-		return function()
-			connection:Disconnect()
-		end
-	end, { selected, props.Value } :: { any })
+	usePadSteps(selected, function(direction: number)
+		props.OnChange(props.Value + direction * props.Step)
+		AudioController.play("Hover")
+	end)
 
 	return e("Frame", {
 		BackgroundTransparency = 1,

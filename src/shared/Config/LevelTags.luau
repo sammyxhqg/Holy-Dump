@@ -8,9 +8,7 @@
 --   Stardust       Part     Attribut Value (Standard 1)
 --   Shard          Part     Attribut ShardId ("A" | "B" | "C")
 --   Message        Part     Lumis Botschaft (Ende der Lichtspur)
---   FriendStar     Part     Attribut StarId ("A", "B" ...) – Freundesstern, zählt nur im Koop
---   FriendGate     Part/Model  Attribut Players (2..4) – Hinweis am Eingang eines Freunde-Wegs
---   ShadowStorm    Part     Zone: wer darin steht, scheitert – außer im Schild / Schutzdreieck
+--   ShadowStorm    Part     Zone: wer darin steckt, scheitert – außer im Schild (Drachenflug)
 --   KillZone       Part     Berührung = Tod (z. B. Dornen, Abgrund-Fläche)
 --   MovingPlatform Part/Model  Offset (Vector3), Period (s), Phase (0..1)
 --   FallingPlatform Part    Delay (s), Respawn (s)
@@ -50,8 +48,6 @@ return table.freeze({
 	Stardust = "SF_Stardust",
 	Shard = "SF_Shard",
 	Message = "SF_Message",
-	FriendStar = "SF_FriendStar",
-	FriendGate = "SF_FriendGate",
 	ShadowStorm = "SF_ShadowStorm",
 	KillZone = "SF_KillZone",
 	MovingPlatform = "SF_MovingPlatform",

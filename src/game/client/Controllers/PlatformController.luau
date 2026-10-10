@@ -68,16 +68,17 @@ local function updateMovers()
 	end
 end
 
+local standParams = RaycastParams.new()
+standParams.FilterType = Enum.RaycastFilterType.Include
+
 local function standingOn(part: BasePart): boolean
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root or not character then
 		return false
 	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { part }
-	return workspace:Raycast(root.Position, Vector3.new(0, -6, 0), params) ~= nil
+	standParams.FilterDescendantsInstances = { part }
+	return workspace:Raycast(root.Position, Vector3.new(0, -6, 0), standParams) ~= nil
 end
 
 -- Sichtbare Teile eines Bausteins: der markierte Teil selbst (oft unsichtbarer

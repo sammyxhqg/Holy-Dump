@@ -111,9 +111,6 @@ local Sounds: { [string]: SoundDef } = {
 	Death = { Id = ownOr("gs_death", own("ui_notice")), Group = "Sfx", Volume = 0.7 },
 	Blink = { Id = ownOr("gs_blink", own("sparkle")), Group = "Sfx", Volume = 0.35 },
 	-- Koop (Phase 4): eigene Sounds, bis zum Upload mit Ersatzklängen
-	LinkStart = { Id = ownOr("gs_link", own("sparkle")), Group = "Sfx", Volume = 0.4 },
-	TetherForm = { Id = ownOr("gs_tether", ownOr("gs_rope", own("sf_snap"))), Group = "Sfx", Volume = 0.7 },
-	GuardForm = { Id = ownOr("gs_guard", ownOr("gs_reflect", own("sf_snap"))), Group = "Sfx", Volume = 0.75 },
 	DragonForm = {
 		Id = ownOr("gs_dragon_form", ownOr("gs_roar", own("sf_fanfare"))),
 		Group = "Sfx",
@@ -130,12 +127,6 @@ local Sounds: { [string]: SoundDef } = {
 		Volume = 0.7,
 	},
 	DragonEnd = { Id = ownOr("gs_dragon_end", ownOr("gs_poof", own("sparkle"))), Group = "Sfx", Volume = 0.8 },
-	FormBreak = {
-		Id = ownOr("gs_form_break", ownOr("gs_blink", own("sparkle"))),
-		Group = "Sfx",
-		Volume = 0.5,
-	},
-	FriendStar = { Id = ownOr("gs_friend_star", own("sparkle")), Group = "Sfx", Volume = 0.8 },
 	BubbleIn = { Id = ownOr("gs_bubble_in", ownOr("gs_blink", own("sparkle"))), Group = "Sfx", Volume = 0.6 },
 	BubblePop = {
 		Id = ownOr("gs_bubble_pop", ownOr("gs_poof", own("sf_bounce"))),

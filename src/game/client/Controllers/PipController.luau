@@ -22,7 +22,6 @@ local ProgressStore = require(Shared.Client.Stores.ProgressStore)
 
 local ConstellationController = require(script.Parent.ConstellationController)
 local CoopController = require(script.Parent.CoopController)
-local FriendController = require(script.Parent.FriendController)
 local LevelController = require(script.Parent.LevelController)
 
 local ENEMY_RANGE = 24 -- Studs: so nah muss ein Schattenwesen sein
@@ -121,18 +120,6 @@ end
 
 function PipController.start()
 	LevelController.Event:Connect(onEvent)
-	-- Sternbilder mit Freunden: Pip feiert mit
-	FriendController.Formed:Connect(function(shape, own)
-		CompanionController.react("Happy", if shape == "Dragon" then 3 else 1.8)
-		if own then
-			CompanionController.say("pip.friends." .. shape, 4)
-		end
-	end)
-	FriendController.Ended:Connect(function(shape, own)
-		if own and shape == "Dragon" then
-			CompanionController.say("pip.friends.dragonEnd", 4)
-		end
-	end)
 	-- ein Freund schwebt in der Sternblase: Pip erinnert ans Befreien
 	local bubbled: { [number]: boolean } = {}
 	CoopController.Store.Changed:Connect(function(state: CoopController.CoopState)

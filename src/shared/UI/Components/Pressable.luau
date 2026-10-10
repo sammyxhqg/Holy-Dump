@@ -2,14 +2,13 @@
 -- Gemeinsame Interaktions-Logik für alle Buttons: Hover, Drücken,
 -- Gamepad-Auswahl, Sounds und Auto-Select. Liefert Zustand + Event-Props.
 
-local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 
 local AudioController = require(ReplicatedStorage.Shared.Client.Controllers.AudioController)
-local AppStore = require(ReplicatedStorage.Shared.Client.Stores.AppStore)
+local FocusController = require(ReplicatedStorage.Shared.Client.Controllers.FocusController)
 local useMotion = require(ReplicatedStorage.Shared.UI.Hooks.useMotion)
 
 -- Leeres Auswahl-Bild: die Gamepad-Auswahl wird selbst als Ring dargestellt
@@ -57,10 +56,16 @@ local function usePressable(options: Options): Result
 		useMotion.useAnimatedValue(targetScale, if pressed then Theme.Motion.Snappy else Theme.Motion.Pop)
 	local sink = useMotion.useAnimatedValue(if pressed and active then 1 else 0, Theme.Motion.Snappy)
 
-	-- Gamepad: beim Erscheinen automatisch auswählen
+	-- Gamepad: beim Erscheinen automatisch auswählen (und als Vorschlag merken, falls
+	-- der Controller erst später in die Hand genommen wird)
 	React.useEffect(function()
-		if options.AutoSelect and AppStore:get().input == "Gamepad" and ref.current then
-			GuiService.SelectedObject = ref.current
+		local instance = ref.current
+		if not options.AutoSelect or not instance then
+			return
+		end
+		FocusController.offer(instance)
+		return function()
+			FocusController.withdraw(instance)
 		end
 	end, { options.AutoSelect })
 

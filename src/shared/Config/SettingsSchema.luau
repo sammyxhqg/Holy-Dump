@@ -79,6 +79,13 @@ local Settings: { SettingDef } = {
 		Format = "Multiplier",
 	},
 	{
+		Id = "Vibration",
+		Kind = "Toggle",
+		Category = "Controls",
+		LabelKey = "settings.vibration",
+		Default = true,
+	},
+	{
 		Id = "Language",
 		Kind = "Choice",
 		Category = "Language",

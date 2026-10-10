@@ -21,15 +21,10 @@
   gs_death          kurzes fallendes Motiv, wenn die Figur scheitert
 
 Koop (Phase 4):
-  gs_link           Verbinden-Taste: heller, fragender Ton
-  gs_tether         Leuchtseil spannt sich zwischen zwei Freunden
-  gs_guard          Schutzdreieck schließt sich (drei Glocken, ein Akkord)
   gs_dragon_form    Verwandlung in den Sternbild-Drachen (Aufschwung, Akkord, Ruf)
   gs_dragon_fire    Sternenfeuer des Drachen
   gs_dragon_shield  Schild des Drachen
   gs_dragon_end     der Drache zerstiebt in Sternenstaub
-  gs_form_break     eine Form löst sich
-  gs_friend_star    Freundesstern eingesammelt (zwei Töne, die sich finden)
   gs_bubble_in      Sternblase umschließt eine Figur
   gs_bubble_pop     Sternblase platzt: befreit!
 
@@ -282,33 +277,6 @@ def gs_death() -> np.ndarray:
 # --------------------------------------------------------------------------- Koop (Phase 4)
 
 
-def gs_link() -> np.ndarray:
-    buf = np.zeros(int(RATE * 0.5))
-    place(buf, bell(988, 0.3, 12), 0.0, 0.5)
-    place(buf, bell(1319, 0.3, 11), 0.07, 0.45)
-    return finish(reverb(buf, 0.3), 0.55)
-
-
-def gs_tether() -> np.ndarray:
-    buf = np.zeros(int(RATE * 1.0))
-    t = t_axis(0.6)
-    place(buf, np.sin(sweep(196, 392, 0.6, 0.5)) * np.exp(-t * 5), 0.0, 0.6)
-    place(buf, np.sin(sweep(392, 784, 0.6, 0.5)) * np.exp(-t * 7), 0.0, 0.3)
-    for freq, at in ((784, 0.1), (1175, 0.2), (1568, 0.3)):
-        place(buf, bell(freq, 0.5, 8), at, 0.3)
-    return finish(reverb(buf, 0.4), 0.8)
-
-
-def gs_guard() -> np.ndarray:
-    buf = np.zeros(int(RATE * 1.4))
-    for freq, at in ((523, 0.0), (659, 0.12), (784, 0.24)):
-        place(buf, bell(freq, 0.9, 4.5), at, 0.5)
-        place(buf, bell(freq * 2, 0.6, 7), at, 0.2)
-    shimmer = np.sin(sweep(1568, 2093, 0.7, 1.0)) * swell(0.7, 0.2, 0.45) * 0.15
-    place(buf, shimmer, 0.3, 1.0)
-    return finish(reverb(buf, 0.45), 0.85)
-
-
 def gs_dragon_form() -> np.ndarray:
     rng = np.random.default_rng(21)
     buf = np.zeros(int(RATE * 3.2))
@@ -365,24 +333,6 @@ def gs_dragon_end() -> np.ndarray:
     return finish(reverb(buf, 0.45), 0.8)
 
 
-def gs_form_break() -> np.ndarray:
-    buf = np.zeros(int(RATE * 0.6))
-    place(buf, bell(1319, 0.3, 12), 0.0, 0.45)
-    place(buf, bell(880, 0.35, 10), 0.08, 0.45)
-    return finish(reverb(buf, 0.3), 0.5)
-
-
-def gs_friend_star() -> np.ndarray:
-    buf = np.zeros(int(RATE * 1.5))
-    # zwei Stimmen (Rosa und Türkis) laufen aufeinander zu und treffen sich im Einklang
-    for freq, at in ((659, 0.0), (784, 0.14), (988, 0.28), (1319, 0.44)):
-        place(buf, bell(freq, 0.6, 6), at, 0.4)
-    for freq, at in ((1976, 0.07), (1760, 0.21), (1568, 0.35), (1319, 0.44)):
-        place(buf, bell(freq, 0.6, 7), at, 0.3)
-    place(buf, bell(2637, 0.9, 5), 0.5, 0.3)
-    return finish(reverb(buf, 0.45), 0.85)
-
-
 def gs_bubble_in() -> np.ndarray:
     buf = np.zeros(int(RATE * 0.8))
     blub = np.sin(sweep(300, 900, 0.35, 1.8)) * swell(0.35, 0.03, 0.2)
@@ -423,15 +373,10 @@ SOUNDS = {
     "gs_crumble": gs_crumble,
     "gs_blink": gs_blink,
     "gs_defeat": gs_defeat,
-    "gs_link": gs_link,
-    "gs_tether": gs_tether,
-    "gs_guard": gs_guard,
     "gs_dragon_form": gs_dragon_form,
     "gs_dragon_fire": gs_dragon_fire,
     "gs_dragon_shield": gs_dragon_shield,
     "gs_dragon_end": gs_dragon_end,
-    "gs_form_break": gs_form_break,
-    "gs_friend_star": gs_friend_star,
     "gs_bubble_in": gs_bubble_in,
     "gs_bubble_pop": gs_bubble_pop,
 }

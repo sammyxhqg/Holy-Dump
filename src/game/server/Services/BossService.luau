@@ -55,9 +55,6 @@ type Orb = {
 
 local BossService = {}
 
--- wird beim Start gesetzt; der FriendService meldet hierüber das Drachenfeuer
-BossService.onDragonFire = nil :: ((from: Vector3, to: Vector3, radius: number) -> ())?
-
 local arena: Arena? = nil
 local state = "Idle" -- Idle | Intro | Fight | Done
 local phase = 0
@@ -72,7 +69,6 @@ local orbFolder: Folder? = nil
 local targetIndex = 0
 local landSide = "N"
 local darknessStart: number? = nil -- Server-Zeit, ab der die Dunkelheit steigt
-local darknessHold = 0 -- bis dahin steht sie still (zurückgeworfene Kugel)
 local introDeadline = 0
 
 ---------------------------------------------------------------------------
@@ -525,7 +521,7 @@ local function darkLoop(mine: number)
 	end
 end
 
--- Dunkelheit: steigt ab darknessStart, steht während darknessHold still
+-- Dunkelheit: steigt ab darknessStart (eine zurückgeworfene Kugel verschiebt den Beginn)
 local function darknessHeight(): number?
 	local start = darknessStart
 	local a = arena
@@ -539,7 +535,6 @@ end
 
 local function resetDarkness()
 	darknessStart = now() + Config.Eater.ClimbDelay
-	darknessHold = 0
 end
 
 -- Phase 3: riesig im Norden. Plattform-Hiebe und Kugelsalven, während die Dunkelheit steigt.
@@ -667,7 +662,6 @@ function onReflectedHit()
 			end
 		end)
 	elseif phase == 3 then
-		darknessHold = now() + Config.Eater.FlinchTime
 		if darknessStart then
 			darknessStart += Config.Eater.FlinchTime
 		end
@@ -894,28 +888,9 @@ local function step(dt: number)
 	end
 end
 
--- Feuerstoß des Sternbild-Drachen: trifft er die offene Schwachstelle, zählt das wie ein Pfeil
-local function onDragonFire(from: Vector3, to: Vector3, radius: number)
-	local a = arena
-	if not a or state ~= "Fight" or not vulnerable then
-		return
-	end
-	local point = a.weak.Position
-	local along = to - from
-	local t = math.clamp((point - from):Dot(along) / math.max(along:Dot(along), 1e-3), 0, 1)
-	if (point - (from + along * t)).Magnitude > radius + a.weak.Size.X / 2 then
-		return
-	end
-	local shooter = LevelService.players()[1]
-	if shooter then
-		onArrowHit(a.weak, shooter)
-	end
-end
-
 function BossService.start()
 	ConstellationService.addArrowTarget(Tags.Weak)
 	ConstellationService.Hit:Connect(onArrowHit)
-	BossService.onDragonFire = onDragonFire
 	LevelService.LevelLoaded:Connect(onLevelLoaded)
 	-- Neustart des Levels: der Kampf beginnt von vorn (solange niemand sonst kämpft)
 	LevelService.RunStarted:Connect(function()

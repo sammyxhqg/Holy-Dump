@@ -19,6 +19,8 @@ local Plaque = require(ReplicatedStorage.Shared.UI.Components.Plaque)
 local useApp = require(ReplicatedStorage.Shared.UI.Hooks.useApp)
 local useMotion = require(ReplicatedStorage.Shared.UI.Hooks.useMotion)
 
+local Gamepad = require(ReplicatedStorage.Shared.Client.Gamepad)
+
 local e = React.createElement
 
 local CARD_WIDTH = 460
@@ -59,7 +61,10 @@ local function AreaCard()
 	local accent = (Theme.Colors :: any)[area.Accent] or Theme.Colors.Star
 	local open = area.Status == "Open" and area.Opens ~= nil
 	local width = if open then OPEN_CARD_WIDTH else CARD_WIDTH
-	local keyHint = if input == "Keyboard" then "E" elseif input == "Gamepad" then "X" else nil
+	local keyHint = if input == "Keyboard"
+		then "E"
+		elseif input == "Gamepad" then Gamepad.name(Enum.KeyCode.ButtonX)
+		else nil
 
 	return e("Frame", {
 		BackgroundTransparency = 1,

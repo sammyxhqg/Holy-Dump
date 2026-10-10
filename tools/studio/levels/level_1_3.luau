@@ -111,8 +111,6 @@ return function(Kit, Track)
 	t:bridge(42, "M", { Rise = 8 })
 	shrooms(5)
 	t:checkpoint()
-	-- Freunde-Weg (Koop): nur gemeinsam erreichbar, dort liegen die Freundessterne
-	t:friends("Guard", "LanternStumpIsle", -1)
 
 	-- 6: verlöschen und wandern zugleich -----------------------------------------------------
 	t:blinkers(4, { Period = 4, Rise = 1 })

@@ -158,6 +158,10 @@ local function dampVector(current: Vector3, target: Vector3, sharpness: number, 
 	return current:Lerp(target, 1 - math.exp(-sharpness * dt))
 end
 
+local wallParams = RaycastParams.new()
+wallParams.FilterType = Enum.RaycastFilterType.Exclude
+wallParams.RespectCanCollide = true
+
 local function update(dt: number)
 	if not enabled then
 		return
@@ -258,11 +262,8 @@ local function update(dt: number)
 	local desiredDistance = finalDistance
 
 	-- Nicht von Wänden verdecken
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { character }
-	params.RespectCanCollide = true
-	local hit = workspace:Raycast(focus :: Vector3, backward * desiredDistance, params)
+	wallParams.FilterDescendantsInstances = { character }
+	local hit = workspace:Raycast(focus :: Vector3, backward * desiredDistance, wallParams)
 	if hit then
 		desiredDistance = math.max(CameraConfig.MinDistance, hit.Distance - CameraConfig.CollisionPadding)
 	end

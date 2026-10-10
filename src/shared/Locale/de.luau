@@ -246,7 +246,7 @@ return table.freeze({
 	["cutscene.blackstars.pip4"] = "Schau – da glimmt noch etwas. Vielleicht kann man ein erloschenes Licht wieder anzünden.",
 	["tutorial.draw.Keyboard"] = "Linke Maustaste auf einem Stern gedrückt halten, zum nächsten ziehen, loslassen.",
 	["tutorial.draw.Touch"] = "Finger auf einen Stern legen, zum nächsten ziehen, loslassen.",
-	["tutorial.draw.Gamepad"] = "Y gedrückt halten, mit dem rechten Stick von Stern zu Stern zielen, loslassen.",
+	["tutorial.draw.Gamepad"] = "{pad:Y} gedrückt halten, mit dem rechten Stick von Stern zu Stern zielen, loslassen.",
 	["tutorial.Bridge.title"] = "Sternenbrücke",
 	["tutorial.Bridge"] = "Verbinde die zwei Sterne – dazwischen entsteht eine Brücke aus Licht.",
 	["tutorial.Shield.title"] = "Schild",
@@ -335,12 +335,10 @@ return table.freeze({
 	["coop.award.Stardust"] = "Sternenstaubsauger",
 	["coop.award.Rescuer"] = "Schutzengel",
 	["coop.award.Shards"] = "Scherbenjäger",
-	["coop.award.FriendStars"] = "Sternenfreund",
 	["coop.award.Bubbles"] = "Blasenkönig",
 	["coop.award.Flawless"] = "Unberührbar",
 	["coop.result.title"] = "Euer Team",
 	["coop.result.sub"] = "Gemeinsam geschafft!",
-	["coop.result.friendStars"] = "Freundessterne: %d von %d",
 	["coop.result.you"] = "(du)",
 	["coop.result.rescues"] = "%d gerettet",
 	["coop.result.bubbles"] = "%d Blasen",
@@ -352,31 +350,8 @@ return table.freeze({
 	["coop.pause.lobbyAlone"] = "Allein zur Karte",
 
 	-- Sternbilder mit Freunden (Phase 4)
-	["coop.link.title"] = "Verbindet euch!",
-	["coop.link.how.Keyboard"] = "Haltet beide [F] – ihr selbst seid die Sternpunkte.",
-	["coop.link.how.Gamepad"] = "Haltet beide [L1] – ihr selbst seid die Sternpunkte.",
-	["coop.link.how.Touch"] = "Haltet beide den Verbinden-Knopf – ihr selbst seid die Sternpunkte.",
-	["coop.link.holding"] = "Verbinde …",
-	["coop.link.holdingHint"] = "Dein Freund muss die Taste auch halten und nah bei dir sein.",
-	["coop.shape.Tether"] = "Leuchtseil",
-	["coop.shape.Tether.hint"] = "Einer hält, der andere schwingt. Springen lässt los!",
-	["coop.shape.Guard"] = "Schutzdreieck",
-	["coop.shape.Guard.hint"] = "Alles im Dreieck ist sicher – Schatten prallen ab.",
-	["coop.shape.Dragon"] = "Sternbild-Drache",
-	["coop.dragon.role.Steer"] = "Du lenkst den Drachen!",
-	["coop.dragon.role.Wings"] = "Du bist die Flügel!",
-	["coop.dragon.role.Fire"] = "Du bist das Feuer!",
-	["coop.dragon.role.Shield"] = "Du bist der Schild!",
-	["coop.dragon.how.Steer"] = "Links und rechts lenken, nach vorn drücken macht schneller.",
-	["coop.dragon.how.Wings"] = "Springen halten: der Drache steigt. Loslassen: er sinkt.",
-	["coop.dragon.how.Fire"] = "Springen oder Aktion: Sternenfeuer nach vorn!",
-	["coop.dragon.how.Shield"] = "Springen oder Aktion: Schild für alle!",
 
 	-- Pip und die Freunde (Phase 4)
-	["pip.friends.Tether"] = "Ein Leuchtseil! Einer hält fest, der andere schwingt hinüber!",
-	["pip.friends.Guard"] = "Ein Schutzdreieck! Bleibt beisammen, hier drin kann euch nichts passieren!",
-	["pip.friends.Dragon"] = "Ihr seid ein DRACHE! So etwas habe ich noch nie gesehen!",
-	["pip.friends.dragonEnd"] = "Wow … das machen wir gleich nochmal, ja?",
 	["pip.friends.bubble"] = "Dein Freund schwebt in einer Sternblase – berühr sie, schnell!",
 	["pip.friends.rescued"] = "Gerettet! Auf euch ist Verlass!",
 
@@ -385,8 +360,6 @@ return table.freeze({
 	["cutscene.vote.blocked"] = "Ein Freund sieht das zum ersten Mal – schaut gemeinsam!",
 
 	-- Verbinden-Knopf (Phase 4)
-	["coop.link.button"] = "Verbinden",
-	["coop.link.buttonHold"] = "halten",
 
 	-- Lobby-Neustart nach einem Update
 	["update.title"] = "Update!",
@@ -419,13 +392,18 @@ return table.freeze({
 	["dragon.key.steer.Gamepad"] = "Stick",
 	["dragon.key.steer.Touch"] = "Stick",
 	["dragon.key.climb.Keyboard"] = "Leertaste halten",
-	["dragon.key.climb.Gamepad"] = "A halten",
+	["dragon.key.climb.Gamepad"] = "{pad:A} halten",
 	["dragon.key.climb.Touch"] = "halten",
 	["dragon.key.fire.Keyboard"] = "Q",
-	["dragon.key.fire.Gamepad"] = "X",
+	["dragon.key.fire.Gamepad"] = "{pad:X}",
 	["dragon.key.fire.Touch"] = "",
 	["dragon.key.shield.Keyboard"] = "Shift",
-	["dragon.key.shield.Gamepad"] = "RT",
+	["dragon.key.shield.Gamepad"] = "{pad:R2}",
 	["dragon.key.shield.Touch"] = "",
 	["dragon.offCourse"] = "Zurück zur Sternenspur!",
+
+	-- Controller / Konsole
+	["pad.menu"] = "Menü",
+	["pad.back"] = "Zurück",
+	["settings.vibration"] = "Vibration (Controller)",
 })

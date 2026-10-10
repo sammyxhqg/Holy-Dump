@@ -29,8 +29,6 @@ local order = {
 	require(Services.LevelService),
 	-- Flug als Sternbild-Drache im Speziallevel (braucht Level, Gegner und Schilde)
 	require(Services.DragonService),
-	-- Sternbilder mit Freunden (braucht Level, Gegner und Schilde)
-	require(Services.FriendService),
 }
 
 for _, service in order do

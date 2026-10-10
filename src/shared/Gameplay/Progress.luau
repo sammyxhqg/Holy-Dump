@@ -12,7 +12,6 @@ export type LevelProgress = {
 	Shards: { [string]: boolean }?,
 	Message: boolean?,
 	BestTime: number?,
-	FriendStars: { [string]: boolean }?, -- nur im Koop erreichbar, zählt nicht zum Weltfortschritt
 	Unlocked: boolean?, -- schon einmal gespielt (z. B. mit Freunden): bleibt frei
 }
 
@@ -41,11 +40,17 @@ local function count(map: { [string]: boolean }?): number
 	return n
 end
 
+-- Zählt dieses Level zum Fortschritt seiner Welt? Zusatzlevel ("Special") nicht: ihre
+-- Scherben und ihr Abschluss sind freiwillig und sperren nichts.
+local function counts(def: Levels.LevelDef, world: number): boolean
+	return def.World == world and def.Kind ~= "Special"
+end
+
 -- Gefundene Kometenscherben einer Welt
 function Progress.shardCount(snapshot: Snapshot, world: number): number
 	local total = 0
 	for _, def in Levels.List do
-		if def.World == world then
+		if counts(def, world) then
 			local progress = snapshot.Levels[def.Id]
 			total += math.min(def.Shards, count(progress and progress.Shards))
 		end
@@ -56,29 +61,11 @@ end
 function Progress.shardTotal(world: number): number
 	local total = 0
 	for _, def in Levels.List do
-		if def.World == world then
+		if counts(def, world) then
 			total += def.Shards
 		end
 	end
 	return total
-end
-
--- Gefundene Freundessterne eines Levels / einer Welt (Koop-Sammelobjekt)
-function Progress.friendStarCount(snapshot: Snapshot, levelId: string): number
-	local def = Levels.ById[levelId]
-	local progress = snapshot.Levels[levelId]
-	return math.min(def and def.FriendStars or 0, count(progress and progress.FriendStars))
-end
-
-function Progress.friendStarsOfWorld(snapshot: Snapshot, world: number): (number, number)
-	local have, total = 0, 0
-	for _, def in Levels.List do
-		if def.World == world then
-			total += def.FriendStars or 0
-			have += Progress.friendStarCount(snapshot, def.Id)
-		end
-	end
-	return have, total
 end
 
 -- Hat der Spieler dieses Level schon selbst gespielt oder geschafft? Dann bleibt es
@@ -152,7 +139,7 @@ end
 function Progress.worldPercent(snapshot: Snapshot, world: number): number
 	local have, total = 0, 0
 	for _, def in Levels.List do
-		if def.World == world then
+		if counts(def, world) then
 			local progress = snapshot.Levels[def.Id]
 			total += 1 + def.Shards + (if def.HasMessage then 1 else 0)
 			if progress then

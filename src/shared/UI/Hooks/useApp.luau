@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
+local Gamepad = require(ReplicatedStorage.Shared.Client.Gamepad)
 local Locale = require(ReplicatedStorage.Shared.Locale)
 
 local AppStore = require(ReplicatedStorage.Shared.Client.Stores.AppStore)
@@ -28,7 +29,7 @@ function useApp.useLocale(): (key: string) -> string
 		return state.language
 	end)
 	return React.useCallback(function(key: string): string
-		return Locale.get(language, key)
+		return Gamepad.format(Locale.get(language, key))
 	end, { language })
 end
 

@@ -18,6 +18,8 @@ local LevelController = require(script.Parent.LevelController)
 local BLEND_TIME = 1.2
 local SKY_FACES = { "SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp" }
 
+local GraphicsController = require(Shared.Client.Controllers.GraphicsController)
+
 local AtmosphereController = {}
 
 type Defaults = {
@@ -65,13 +67,14 @@ local function apply(look: LevelLooks.Look?, time: number)
 		FogColor = l.FogColor or base.FogColor,
 		FogStart = l.FogStart or base.FogStart,
 		FogEnd = l.FogEnd or base.FogEnd,
-		ExposureCompensation = l.Exposure or base.Exposure,
 	}):Play()
 	TweenService:Create(effect, info, {
 		TintColor = l.Tint or Color3.new(1, 1, 1),
 		Saturation = l.Saturation or 0,
 		Contrast = l.Contrast or 0,
 	}):Play()
+	-- Belichtung: der GraphicsController legt den Versatz der Grafik-Stufe darauf
+	GraphicsController.setExposure(l.Exposure or base.Exposure, time, l.Dark == true)
 	local pipLight = l.PipLight
 	if pipLight then
 		CompanionController.setLantern(pipLight[1], pipLight[2])
@@ -94,7 +97,7 @@ function AtmosphereController.start()
 		FogColor = Lighting.FogColor,
 		FogStart = Lighting.FogStart,
 		FogEnd = Lighting.FogEnd,
-		Exposure = Lighting.ExposureCompensation,
+		Exposure = GraphicsController.getBaseExposure(),
 	}
 	local effect = Instance.new("ColorCorrectionEffect")
 	effect.Name = "SF_LevelLook"

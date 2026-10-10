@@ -47,7 +47,6 @@ type Session = {
 	deaths: number,
 	rescues: number, -- Mitspieler aus der Blase befreit
 	shardsFound: number,
-	friendStarsFound: number,
 	messageFound: boolean,
 	finished: boolean, -- Lauf ist beendet (gespiegelt, für andere Services)
 	pausedAt: number?, -- Zeitpunkt der aktuellen Pause (nur allein)
@@ -55,7 +54,6 @@ type Session = {
 	bubble: boolean?, -- schwebt in der Sternblase
 	bubbleSince: number?,
 	shieldUntil: number?, -- Schonfrist nach der Befreiung
-	immune: boolean?, -- kann gerade nicht scheitern (Teil des Sternbild-Drachen)
 }
 
 -- Der gemeinsame Lauf aller Spieler dieses Servers
@@ -64,7 +62,6 @@ type Run = {
 	checkpointOrder: number,
 	shared: { [string]: boolean }, -- gemeinsam gesammelte Pickups (Ids)
 	shards: { [string]: boolean },
-	friendStars: { [string]: boolean },
 	message: boolean,
 	startTime: number,
 	begun: boolean, -- ein Client hat das Level vollständig geladen, Zeit läuft
@@ -133,7 +130,7 @@ local function inLevel(instance: Instance): boolean
 	return level ~= nil and instance:IsDescendantOf(level)
 end
 
-local PICKUP_TAGS = { LevelTags.Stardust, LevelTags.Shard, LevelTags.Message, LevelTags.FriendStar }
+local PICKUP_TAGS = { LevelTags.Stardust, LevelTags.Shard, LevelTags.Message }
 
 local function findPickup(id: string): BasePart?
 	if not level then
@@ -219,7 +216,6 @@ local function newRun(): Run
 		checkpointOrder = 0,
 		shared = {},
 		shards = {},
-		friendStars = {},
 		message = false,
 		startTime = now(),
 		begun = false,
@@ -235,7 +231,6 @@ local function newSession(): Session
 		deaths = 0,
 		rescues = 0,
 		shardsFound = 0,
-		friendStarsFound = 0,
 		messageFound = false,
 		finished = false,
 	}
@@ -252,13 +247,11 @@ local function sendStart(player: Player, current: Run, playBefore: boolean?)
 		-- schon früher gefundene Scherben/Botschaft (werden als "Geist" angezeigt)
 		KnownShards = progress and progress.Shards or {},
 		KnownMessage = progress and progress.Message or false,
-		KnownFriendStars = progress and progress.FriendStars or {},
 		BestTime = progress and progress.BestTime,
 		-- Stand des laufenden Laufs (wer später dazukommt, sieht ihn sofort)
 		Coop = count() >= 2,
 		Checkpoint = current.checkpointOrder,
 		Shards = current.shards,
-		FriendStars = current.friendStars,
 		Message = current.message,
 		Shared = current.shared,
 		-- Cutscene vor dem Level: spielt für alle, sobald einer sie noch nicht kennt
@@ -436,7 +429,7 @@ function LevelService.kill(player: Player, reason: string)
 	if not session or not current or current.finished or session.dying or session.bubble then
 		return
 	end
-	if session.immune or (session.shieldUntil and os.clock() < session.shieldUntil) then
+	if session.shieldUntil and os.clock() < session.shieldUntil then
 		return
 	end
 	session.dying = true
@@ -594,15 +587,6 @@ local function onCollect(player: Player, id: unknown)
 		local shardId = part:GetAttribute("ShardId")
 		current.shards[if type(shardId) == "string" then shardId else id] = true
 		session.shardsFound += 1
-	elseif CollectionService:HasTag(part, LevelTags.FriendStar) then
-		-- Freundessterne gibt es nur gemeinsam
-		if count() < 2 then
-			return
-		end
-		kind = "FriendStar"
-		local starId = part:GetAttribute("StarId")
-		current.friendStars[if type(starId) == "string" then starId else id] = true
-		session.friendStarsFound += 1
 	else
 		kind = "Message"
 		current.message = true
@@ -684,9 +668,6 @@ local function awards(): { [Player]: { string } }
 	best("Shards", function(session)
 		return session.shardsFound
 	end)
-	best("FriendStars", function(session)
-		return session.friendStarsFound
-	end)
 	best("Bubbles", function(session)
 		return session.deaths
 	end)
@@ -726,7 +707,6 @@ local function finish(secretExit: boolean)
 			Deaths = session.deaths,
 			Rescues = session.rescues,
 			Shards = session.shardsFound,
-			FriendStars = session.friendStarsFound,
 			Message = session.messageFound,
 			Awards = earned[player] or {},
 		})
@@ -751,8 +731,6 @@ local function finish(secretExit: boolean)
 			Bonus = bonus,
 			Shards = current.shards,
 			ShardsTotal = def and def.Shards or 3,
-			FriendStars = current.friendStars,
-			FriendStarsTotal = def and def.FriendStars or 0,
 			Message = current.message,
 			MessageKey = def and def.MessageKey,
 			Deaths = session.deaths,
@@ -774,9 +752,6 @@ local function finish(secretExit: boolean)
 			progress.Completed = true
 			for shardId in current.shards do
 				progress.Shards[shardId] = true
-			end
-			for starId in current.friendStars do
-				progress.FriendStars[starId] = true
 			end
 			progress.Message = progress.Message or current.message
 			if progress.BestTime == nil or time < progress.BestTime then
@@ -1021,13 +996,7 @@ local function watchVoid()
 		local height = if type(void) == "number" then void else LevelTags.DefaultVoidHeight
 		for player, session in sessions do
 			local root = rootOf(player)
-			if
-				root
-				and root.Position.Y < height
-				and not session.bubble
-				and not session.dying
-				and not session.immune
-			then
+			if root and root.Position.Y < height and not session.bubble and not session.dying then
 				LevelService.kill(player, "Void")
 			end
 		end
@@ -1076,14 +1045,6 @@ function LevelService.players(): { Player }
 		end
 	end
 	return list
-end
-
--- Spieler kann vorübergehend nicht scheitern (Sternbild-Drache)
-function LevelService.setImmune(player: Player, value: boolean)
-	local session = sessions[player]
-	if session then
-		session.immune = if value then true else nil
-	end
 end
 
 -- Schonfrist: so lange kann der Spieler nicht scheitern

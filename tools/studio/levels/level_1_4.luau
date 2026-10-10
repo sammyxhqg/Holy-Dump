@@ -85,8 +85,6 @@ return function(Kit, Track)
 	t:updraftUp(28, "M")
 	t:steps(5, { Zig = 4 })
 	t:checkpoint()
-	-- Freunde-Weg (Koop): nur gemeinsam erreichbar, dort liegen die Freundessterne
-	t:friends("Tether", "SeedBasketIsle", 1)
 
 	-- 6: zwei Pusteblumen hintereinander --------------------------------------------------------
 	t:ground("S")

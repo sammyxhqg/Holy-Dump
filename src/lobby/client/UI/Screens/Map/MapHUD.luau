@@ -14,6 +14,7 @@ local WorldMap = require(Shared.Config.WorldMap)
 local AppStore = require(Shared.Client.Stores.AppStore)
 local Icon = require(Shared.UI.Components.Icon)
 local IconButton = require(Shared.UI.Components.IconButton)
+local PadHint = require(Shared.UI.Components.PadHint)
 local Label = require(Shared.UI.Components.Label)
 local StardustCounter = require(Shared.UI.Components.StardustCounter)
 local useApp = require(Shared.UI.Hooks.useApp)
@@ -41,6 +42,9 @@ end
 
 local function MapHUD()
 	local t = useApp.useLocale()
+	local input = useApp.useAppState(function(app)
+		return app.input
+	end)
 	local state = useProgress()
 	local mounted = useMotion.useMounted()
 	local shown = useMotion.useAnimatedValue(if mounted then 1 else 0, Theme.Motion.Slide)
@@ -49,7 +53,6 @@ local function MapHUD()
 	local percent = Progress.worldPercent(state.snapshot, world)
 	local shards = Progress.shardCount(state.snapshot, world)
 	local shardTotal = Progress.shardTotal(world)
-	local friendStars, friendTotal = Progress.friendStarsOfWorld(state.snapshot, world)
 
 	return e("Frame", {
 		BackgroundTransparency = 1,
@@ -124,25 +127,8 @@ local function MapHUD()
 					Position = UDim2.fromOffset(50, 0),
 				}),
 			}),
-			-- Freundessterne (Koop): erst zeigen, wenn der erste gefunden ist
-			Friends = friendStars > 0 and e(Pill, { Width = 150, LayoutOrder = 3 }, {
-				Icon = e(Icon, {
-					Name = "FriendStar",
-					Color = Theme.Colors.Pink,
-					Tint = true,
-					Size = UDim2.fromOffset(28, 28),
-					Position = UDim2.new(0, 14, 0.5, 0),
-					AnchorPoint = Vector2.new(0, 0.5),
-				}),
-				Text = e(Label, {
-					Text = string.format("%d / %d", friendStars, friendTotal),
-					Font = Theme.Fonts.Display,
-					TextSize = Theme.TextSize.Body,
-					XAlignment = Enum.TextXAlignment.Left,
-					Size = UDim2.new(1, -56, 1, 0),
-					Position = UDim2.fromOffset(50, 0),
-				}),
-			}),
+			-- Controller: welche Taste die Auswahl ins HUD holt
+			Pad = input == "Gamepad" and e(PadHint, { LayoutOrder = 5 }),
 			Menus = e("Frame", {
 				BackgroundTransparency = 1,
 				AutomaticSize = Enum.AutomaticSize.X,

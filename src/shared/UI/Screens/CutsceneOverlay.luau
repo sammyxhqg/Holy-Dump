@@ -17,6 +17,8 @@ local useMotion = require(Shared.UI.Hooks.useMotion)
 local useStore = require(Shared.UI.Hooks.useStore)
 local useViewport = require(Shared.UI.Hooks.useViewport)
 
+local Gamepad = require(ReplicatedStorage.Shared.Client.Gamepad)
+
 local e = React.createElement
 
 local BAR_HEIGHT = 64
@@ -321,7 +323,7 @@ local function Skip()
 		then t("cutscene.skip.touch")
 		else string.format(
 			t("cutscene.skip"),
-			if input == "Gamepad" then "B" else t("cutscene.skip.key")
+			if input == "Gamepad" then Gamepad.name(Enum.KeyCode.ButtonB) else t("cutscene.skip.key")
 		)
 
 	return e("TextButton", {

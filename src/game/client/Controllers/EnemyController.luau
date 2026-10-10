@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioController = require(Shared.Client.Controllers.AudioController)
 local DragonFlight = require(Shared.Config.DragonFlight)
+local HapticsController = require(Shared.Client.Controllers.HapticsController)
 local Enemies = require(Shared.Config.Enemies)
 local LevelTags = require(Shared.Config.LevelTags)
 local Net = require(Shared.Net)
@@ -106,6 +107,7 @@ local function update()
 						Net.event(Net.Events.Stomp):FireServer(id)
 					end
 					AudioController.play("Stomp")
+					HapticsController.pulse(0.45, 0.1)
 					MovementController.launch(Enemies.Creature.StompBounce)
 				elseif now - lastHurt > 1.5 and not shielded(root.Position) then
 					lastHurt = now

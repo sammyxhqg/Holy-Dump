@@ -96,8 +96,6 @@ return function(Kit, Track)
 	t:crossfire({ Interval = 3.0 })
 	t:bridge(46, "M", { Rise = 8 })
 	t:checkpoint()
-	-- Freunde-Weg (Koop): nur gemeinsam erreichbar, dort liegen die Freundessterne
-	t:friends("Guard", "ShadowShrineIsle", 1)
 
 	-- 6: Wände und Wächter ----------------------------------------------------------------------
 	t:barrier()

@@ -26,6 +26,7 @@ local Signal = require(Shared.Util.Signal)
 local Store = require(Shared.Util.Store)
 
 local CameraController = require(script.Parent.CameraController)
+local HapticsController = require(Shared.Client.Controllers.HapticsController)
 local InputController = require(Shared.Client.Controllers.InputController)
 local LevelReady = require(script.Parent.Parent.LevelReady)
 local MovementController = require(Shared.Client.Controllers.MovementController)
@@ -42,8 +43,6 @@ export type LevelState = {
 	result: { [string]: any }?,
 	fading: boolean,
 	coop: boolean, -- mindestens zwei spielen gerade zusammen
-	friendStars: { [string]: boolean }, -- in diesem Lauf gefunden (nur im Koop)
-	knownFriendStars: { [string]: boolean }, -- früher schon gefunden
 	bubble: boolean, -- die eigene Figur schwebt in der Sternblase
 }
 
@@ -61,8 +60,6 @@ LevelController.Store = Store.new({
 	result = nil,
 	fading = false,
 	coop = false,
-	friendStars = {},
-	knownFriendStars = {},
 	bubble = false,
 } :: LevelState)
 
@@ -125,7 +122,6 @@ local function collectSpinners(model: Model)
 			and (
 				CollectionService:HasTag(part, LevelTags.Stardust)
 				or CollectionService:HasTag(part, LevelTags.Shard)
-				or CollectionService:HasTag(part, LevelTags.FriendStar)
 			)
 		then
 			-- Ausgangslage merken, sonst wandert sie bei jedem Neustart mit
@@ -142,9 +138,31 @@ local function collectSpinners(model: Model)
 	end
 end
 
+-- Jeden Frame bewegt wird nur, was in Kameranähe und noch nicht eingesammelt ist: ein
+-- Level hat einige hundert Sammelobjekte, und jedes Versetzen bewegt seine Meshes mit.
+-- Wer nah genug ist, wird einige Male pro Sekunde neu bestimmt.
+local SPIN_RANGE = 170
+local SPIN_REFRESH = 0.4
+local spinNear: { { part: BasePart, base: CFrame, phase: number } } = {}
+local spinRefreshedAt = 0
+
 local function spin()
 	local t = os.clock()
-	for _, entry in spinning do
+	if t - spinRefreshedAt >= SPIN_REFRESH then
+		spinRefreshedAt = t
+		table.clear(spinNear)
+		local eye = workspace.CurrentCamera.CFrame.Position
+		for _, entry in spinning do
+			if
+				(entry.base.Position - eye).Magnitude <= SPIN_RANGE
+				and entry.part.Parent
+				and not entry.part:GetAttribute("Collected")
+			then
+				table.insert(spinNear, entry)
+			end
+		end
+	end
+	for _, entry in spinNear do
 		if entry.part.Parent then
 			local bob = math.sin(t * 2 + entry.phase) * 0.35
 			entry.part.CFrame = entry.base
@@ -189,13 +207,6 @@ local function onTouched(hit: BasePart)
 		local id = hit:GetAttribute(LevelTags.PickupIdAttribute)
 		if type(id) == "string" and not hit:GetAttribute("Collected") and once(hit, 1) then
 			-- sofort lokal ausblenden (fühlt sich direkt an), Server bestätigt
-			hidePickup(hit)
-			Net.event(Net.Events.Collect):FireServer(id)
-		end
-	elseif CollectionService:HasTag(hit, LevelTags.FriendStar) then
-		-- Freundessterne zählen nur, wenn man gemeinsam unterwegs ist
-		local id = hit:GetAttribute(LevelTags.PickupIdAttribute)
-		if state.coop and type(id) == "string" and not hit:GetAttribute("Collected") and once(hit, 1) then
 			hidePickup(hit)
 			Net.event(Net.Events.Collect):FireServer(id)
 		end
@@ -335,10 +346,6 @@ local function onLevelState(payload: { [string]: any })
 			result = Store.None,
 			fading = false,
 			coop = payload.Coop == true,
-			friendStars = if type(payload.FriendStars) == "table" then payload.FriendStars else {},
-			knownFriendStars = if type(payload.KnownFriendStars) == "table"
-				then payload.KnownFriendStars
-				else {},
 			bubble = false,
 		})
 		-- wer zu einem laufenden Lauf dazukommt: schon Gesammeltes und erreichte
@@ -386,6 +393,7 @@ local function onLevelState(payload: { [string]: any })
 	elseif kind == "Checkpoint" then
 		LevelController.Store:set({ checkpoint = payload.Order })
 		AudioController.play("Notice")
+		HapticsController.pulse(0.35, 0.12, true)
 		lightLantern(payload.Order)
 	elseif kind == "Died" then
 		-- der DeathController zeigt den Sturz; kurz vor dem Wiedereinstieg wird abgeblendet
@@ -450,13 +458,7 @@ local function onCollected(id: string, kind: string, stardust: number, by: numbe
 	if part and kind ~= "Stardust" and not part:GetAttribute("Collected") then
 		hidePickup(part)
 	end
-	if kind == "FriendStar" and part then
-		local starId = part:GetAttribute("StarId")
-		local stars = table.clone(state.friendStars)
-		stars[if type(starId) == "string" then starId else id] = true
-		LevelController.Store:set({ friendStars = stars })
-		AudioController.play("FriendStar")
-	elseif kind == "Shard" and part then
+	if kind == "Shard" and part then
 		local shardId = part:GetAttribute("ShardId")
 		local shards = table.clone(state.shards)
 		shards[if type(shardId) == "string" then shardId else id] = true
