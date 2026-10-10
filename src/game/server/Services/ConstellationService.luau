@@ -488,10 +488,22 @@ end
 -- API für andere Services
 ---------------------------------------------------------------------------
 
+-- Weitere Schutz-Quellen (Schutzdreieck der Freunde, Schild des Drachen)
+local shieldChecks: { (position: Vector3) -> boolean } = {}
+
+function ConstellationService.addShieldCheck(check: (position: Vector3) -> boolean)
+	table.insert(shieldChecks, check)
+end
+
 -- Liegt die Position in einem Schild?
 function ConstellationService.isShielded(position: Vector3): boolean
 	for _, shield in shields do
 		if shield.part.Parent and (position - shield.center).Magnitude <= shield.radius then
+			return true
+		end
+	end
+	for _, check in shieldChecks do
+		if check(position) then
 			return true
 		end
 	end
@@ -504,7 +516,7 @@ function ConstellationService.addArrowTarget(tag: string)
 end
 
 function ConstellationService.start()
-	Net.event(Net.Events.Constellation).OnServerEvent:Connect(onDraw)
+	Net.on(Net.Events.Constellation, onDraw)
 	LevelService.RunStarted:Connect(clearFor)
 	Players.PlayerRemoving:Connect(function(player)
 		clearFor(player)

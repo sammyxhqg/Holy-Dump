@@ -22,7 +22,11 @@ local LoadingLayer = require(ReplicatedStorage.Shared.UI.Screens.LoadingLayer)
 local LobbyHUD = require(script.Parent.Screens.Lobby.LobbyHUD)
 local MapHUD = require(script.Parent.Screens.Map.MapHUD)
 local MapLabels = require(script.Parent.Screens.Map.MapLabels)
+local InviteMenu = require(script.Parent.Screens.Party.InviteMenu)
 local MemoriesMenu = require(ReplicatedStorage.Shared.UI.Screens.MemoriesMenu)
+local PartyCards = require(script.Parent.Screens.Party.PartyCards)
+local PartyPanel = require(script.Parent.Screens.Party.PartyPanel)
+local Theme = require(ReplicatedStorage.Shared.Theme)
 local PlaceholderMenu = require(script.Parent.Screens.PlaceholderMenu)
 local ScaledScreen = require(ReplicatedStorage.Shared.UI.Components.ScaledScreen)
 local SettingsMenu = require(ReplicatedStorage.Shared.UI.Screens.SettingsMenu)
@@ -31,6 +35,7 @@ local TitleScreen = require(script.Parent.Screens.Title.TitleScreen)
 local ToastLayer = require(ReplicatedStorage.Shared.UI.Screens.ToastLayer)
 local TouchControls = require(ReplicatedStorage.Shared.UI.Screens.TouchControls)
 local TransitionOverlay = require(script.Parent.Screens.TransitionOverlay)
+local UpdateScreen = require(script.Parent.Screens.UpdateScreen)
 local WorldLabels = require(script.Parent.Screens.Lobby.WorldLabels)
 local useApp = require(ReplicatedStorage.Shared.UI.Hooks.useApp)
 local useMotion = require(ReplicatedStorage.Shared.UI.Hooks.useMotion)
@@ -97,6 +102,10 @@ local function App()
 		}, {
 			Hud = phase == "Lobby" and e(LobbyHUD),
 			Map = phase == "Map" and e(MapHUD),
+			-- Party-Leiste links (auf der Karte unter dem Weltnamen)
+			Party = walking and e(PartyPanel, {
+				Top = if phase == "Map" then Theme.Spacing.M + 70 else Theme.Spacing.M,
+			}),
 		}),
 
 		SF_Menus = e(ScaledScreen, {
@@ -117,6 +126,11 @@ local function App()
 				Visible = modal == "Memories",
 				OnClose = closeModal,
 			}),
+			Party = e(InviteMenu, {
+				Visible = modal == "Party",
+				OnClose = closeModal,
+			}),
+			PartyCards = walking and e(PartyCards),
 			Toast = e(ToastLayer),
 			Placeholder = e(PlaceholderMenu, {
 				MenuId = if modal and placeholderIds[modal] then modal else nil,
@@ -132,6 +146,15 @@ local function App()
 		}, {
 			Transition = e(TransitionOverlay),
 			Fade = e(FadeOverlay),
+		}),
+
+		-- Hinweis "Update – die Server starten neu" (über allem außer dem Ladebildschirm)
+		SF_Update = e(ScaledScreen, {
+			Name = "SF_Update",
+			DisplayOrder = 90,
+			Insets = Enum.ScreenInsets.None,
+		}, {
+			Screen = e(UpdateScreen),
 		}),
 
 		SF_Loading = e(LoadingLayer),

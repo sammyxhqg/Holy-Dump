@@ -989,6 +989,7 @@ function Kit:spitter(ground: Vector3, rotY: number?, interval: number?, phase: n
 	self:collider(Enum.PartType.Cylinder, s, cf, model)
 	tag(model, "SF_ShadowSpitter", { Interval = interval, Phase = phase })
 	self:count("Spitter")
+	return model
 end
 
 function Kit:barrier(ground: Vector3, rotY: number?, scale: number?)
@@ -1677,6 +1678,371 @@ function Kit:scatterBox(
 			random:NextNumber(minScale or 0.8, maxScale or 1.25)
 		)
 	end
+end
+
+---------------------------------------------------------------------------
+-- Koop: Freunde-Wege (nur gemeinsam erreichbar) mit Freundessternen
+---------------------------------------------------------------------------
+
+-- Freundesstern: Sammelobjekt, das nur im Koop zählt (Attribut StarId)
+function Kit:friendStar(position: Vector3, starId: string)
+	local trigger = pickupTrigger("FriendStar" .. starId, 2.4, position, self.folders.Pickups)
+	attachVisual(
+		self:asset("FriendStar", CFrame.new(position + Vector3.new(0, 0.6, 0)), nil, 1),
+		trigger,
+		true
+	)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 150, 200)
+	light.Brightness = 1.2
+	light.Range = 13
+	light.Parent = trigger
+	tag(trigger, "SF_FriendStar", { StarId = starId })
+	self:count("FriendStar")
+end
+
+-- Eingang eines Freunde-Wegs: Stele, darüber so viele Sterne, wie es Spieler braucht
+function Kit:friendGate(position: Vector3, rotY: number?, players: number)
+	local model = self:asset("FriendGate", CFrame.new(position) * rot(rotY), self.folders.Deco)
+	local anchor = Instance.new("Part")
+	anchor.Name = "FriendGateHint"
+	anchor.Size = Vector3.one
+	anchor.Position = position + Vector3.new(0, 10.4, 0)
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	anchor.Parent = model
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(40 * players, 40)
+	gui.LightInfluence = 0
+	gui.MaxDistance = 130
+	gui.Adornee = anchor
+	gui.Parent = anchor
+	for index = 1, players do
+		local image = Instance.new("ImageLabel")
+		image.BackgroundTransparency = 1
+		image.Size = UDim2.fromOffset(36, 36)
+		image.Position = UDim2.fromOffset((index - 1) * 40 + 2, 2)
+		image.Image = AssetIds.Images.fx_star or ""
+		image.ImageColor3 = if index % 2 == 1
+			then Color3.fromRGB(255, 160, 205)
+			else Color3.fromRGB(120, 230, 215)
+		image.Parent = gui
+	end
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 170, 210)
+	light.Brightness = 0.6
+	light.Range = 12
+	light.Parent = anchor
+	tag(anchor, "SF_FriendGate", { Players = players })
+	self:count("FriendGate")
+end
+
+-- Steg (4 breit, 9 lang); center = Mitte der Lauffläche, die Pfosten zeigen in Richtung rotY
+function Kit:friendJetty(center: Vector3, rotY: number?)
+	local cframe = CFrame.new(center) * rot(rotY)
+	self:asset("FriendJetty", cframe, self.folders.Ground)
+	self:collider(Enum.PartType.Block, Vector3.new(4, 0.8, 9), cframe * CFrame.new(0, -0.4, 0))
+	self:count("FriendJetty")
+end
+
+-- Insel eines Freunde-Wegs (begehbar: Radius 7.5 um center, Oberkante bei center.Y)
+function Kit:friendIsle(name: string, center: Vector3, rotY: number?, float: boolean?)
+	local model = self:asset(name, CFrame.new(center) * rot(rotY), self.folders.Ground)
+	local size, cframe = flatCylinder(center, 7.5, 3)
+	self:collider(Enum.PartType.Cylinder, size, cframe)
+	if float then
+		self:floatGlow(model, 6)
+	else
+		self:support(center - Vector3.new(0, 8, 0), 3.2)
+	end
+	self:count("FriendIsle")
+end
+
+-- Schattensturm: Zone, in der man scheitert – außer in einem Schild oder im
+-- Schutzdreieck von drei Freunden. Dunkle Schwaden zeigen sie an.
+function Kit:shadowStorm(center: Vector3, size: Vector3, rotY: number?)
+	local zone = Instance.new("Part")
+	zone.Name = "ShadowStorm"
+	zone.Size = size
+	zone.CFrame = CFrame.new(center) * rot(rotY)
+	zone.Anchored = true
+	zone.CanCollide = false
+	zone.CanQuery = false
+	zone.CanTouch = false
+	zone.Transparency = 1
+	zone.Parent = self.folders.Gameplay
+	local volume = size.X * size.Y * size.Z
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Texture = AssetIds.Images.fx_puff or AssetIds.Images.fx_glow or ""
+	smoke.Color = ColorSequence.new(Color3.fromRGB(70, 40, 120), Color3.fromRGB(20, 12, 40))
+	smoke.LightInfluence = 0
+	smoke.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 3),
+		NumberSequenceKeypoint.new(0.5, 6),
+		NumberSequenceKeypoint.new(1, 4),
+	})
+	smoke.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.25, 0.35),
+		NumberSequenceKeypoint.new(0.8, 0.5),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	smoke.Lifetime = NumberRange.new(2.2, 3.6)
+	smoke.Speed = NumberRange.new(5, 12)
+	smoke.SpreadAngle = Vector2.new(180, 180)
+	smoke.Rotation = NumberRange.new(0, 360)
+	smoke.RotSpeed = NumberRange.new(-60, 60)
+	smoke.Rate = math.clamp(volume / 260, 12, 60)
+	smoke.Shape = Enum.ParticleEmitterShape.Box
+	smoke.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	smoke.Parent = zone
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = AssetIds.Images.fx_sparkle or AssetIds.Images.fx_star or ""
+	sparks.Color = ColorSequence.new(Color3.fromRGB(190, 120, 255))
+	sparks.LightEmission = 1
+	sparks.LightInfluence = 0
+	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
+	sparks.Lifetime = NumberRange.new(0.5, 1.1)
+	sparks.Speed = NumberRange.new(10, 26)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Rate = math.clamp(volume / 700, 5, 22)
+	sparks.Shape = Enum.ParticleEmitterShape.Box
+	sparks.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	sparks.Parent = zone
+	tag(zone, "SF_ShadowStorm")
+	tag(smoke, "SF_Particle")
+	tag(sparks, "SF_Particle")
+	self:count("ShadowStorm")
+end
+
+---------------------------------------------------------------------------
+-- Flug als Sternbild-Drache (Speziallevel 1-D, Config.DragonFlight)
+---------------------------------------------------------------------------
+
+local function zonePart(name: string, size: Vector3, cframe: CFrame, parent: Instance): Part
+	local zone = Instance.new("Part")
+	zone.Name = name
+	zone.Size = size
+	zone.CFrame = cframe
+	zone.Anchored = true
+	zone.CanCollide = false
+	zone.CanQuery = false
+	zone.CanTouch = false
+	zone.Transparency = 1
+	zone.Parent = parent
+	return zone
+end
+
+-- Drachentor: wer hindurchgeht, wird zum Sternbild-Drachen und fliegt in Richtung rotY.
+-- position = Bodenmitte. to = Landeplatz dieser Strecke (seitliche Grenze des Flugs);
+-- options: Radius (so weit darf man von der Strecke abkommen), Ceiling.
+function Kit:dragonGate(
+	position: Vector3,
+	rotY: number?,
+	gateId: string,
+	to: Vector3,
+	options: { [string]: any }?
+)
+	local o = options or {}
+	local frame = CFrame.new(position) * rot(rotY)
+	local model = self:asset("DragonGate", frame, self.folders.Gameplay)
+	local s, cf = flatCylinder(position + Vector3.new(0, 0.3, 0), 6.3, 1.1)
+	self:collider(Enum.PartType.Cylinder, s, cf)
+	local zone =
+		zonePart("DragonGate_" .. gateId, Vector3.new(8.6, 9, 4.6), frame * CFrame.new(0, 5, 0), model)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(140, 230, 245)
+	light.Brightness = 1.4
+	light.Range = 26
+	light.Parent = zone
+	-- Sternenfunken steigen aus dem Tor
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = AssetIds.Images.fx_star or AssetIds.Images.fx_sparkle or ""
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 236, 170), Color3.fromRGB(150, 235, 255))
+	sparks.LightEmission = 1
+	sparks.LightInfluence = 0
+	sparks.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.3, 0.9),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	sparks.Transparency = NumberSequence.new(0.1, 1)
+	sparks.Lifetime = NumberRange.new(1.2, 2.2)
+	sparks.Speed = NumberRange.new(2, 6)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Rate = 14
+	sparks.Shape = Enum.ParticleEmitterShape.Box
+	sparks.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	sparks.Parent = zone
+	tag(sparks, "SF_Particle")
+	tag(zone, "SF_DragonGate", { GateId = gateId, To = to, Radius = o.Radius, Ceiling = o.Ceiling })
+	self:count("DragonGate")
+end
+
+-- Landeplatz am Ende der Strecke von Tor gateId: Steinscheibe mit dem Sternbild des
+-- Drachen (center = Oberkante des Bodens darunter). Eine Lichtsäule zeigt ihn von weitem.
+function Kit:dragonLanding(center: Vector3, rotY: number?, gateId: string)
+	local top = center + Vector3.new(0, 0.3, 0)
+	self:asset("DragonPad", CFrame.new(top) * rot(rotY), self.folders.Ground)
+	local s, cf = flatCylinder(top, 7.3, 1.1)
+	self:collider(Enum.PartType.Cylinder, s, cf)
+	local zone = zonePart(
+		"DragonLanding_" .. gateId,
+		Vector3.new(64, 96, 64),
+		CFrame.new(center + Vector3.new(0, 44, 0)),
+		self.folders.Gameplay
+	)
+	tag(zone, "SF_DragonLanding", { GateId = gateId, Spot = top })
+	local beam = Instance.new("Part")
+	beam.Name = "LandingBeam"
+	beam.Shape = Enum.PartType.Cylinder
+	beam.Size = Vector3.new(150, 6, 6)
+	beam.CFrame = CFrame.new(center + Vector3.new(0, 76, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	beam.Anchored = true
+	beam.CanCollide = false
+	beam.CanQuery = false
+	beam.CanTouch = false
+	beam.CastShadow = false
+	beam.Material = Enum.Material.Neon
+	beam.Color = Color3.fromRGB(255, 226, 150)
+	beam.Transparency = 0.8
+	beam.Parent = self.folders.Deco
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 220, 150)
+	light.Brightness = 1.2
+	light.Range = 30
+	light.Parent = zone
+	self:count("DragonLanding")
+end
+
+-- Sternenring zum Hindurchfliegen (Radius 9 × scale), darin eine Reihe Sternenstaub
+function Kit:starRing(center: Vector3, rotY: number?, scale: number?, dust: number?)
+	local frame = CFrame.new(center) * rot(rotY)
+	self:asset("StarRing", frame, self.folders.Deco, scale)
+	local count = dust or 3
+	for index = 1, count do
+		self:stardust(center + frame.LookVector * ((index - (count + 1) / 2) * 7))
+	end
+	self:count("StarRing")
+end
+
+-- Himmelstor: Checkpoint im Flug (Radius 14). Wer hier wieder einsteigt, fliegt als
+-- Drache weiter (Strecke von Tor gateId). Die vier Laternen gehen an, sobald es erreicht ist.
+function Kit:skyGate(center: Vector3, rotY: number?, order: number, gateId: string)
+	local frame = CFrame.new(center) * rot(rotY)
+	local trigger = zonePart("Checkpoint" .. order, Vector3.new(30, 30, 9), frame, self.folders.Gameplay)
+	local model = self:asset("SkyGate", frame, trigger)
+	for _, part in model:GetDescendants() do
+		if part:IsA("MeshPart") and part.Name == "GateGlow" then
+			-- so findet der LevelController die Laternen (wie bei der Checkpoint-Laterne)
+			part.Name = "Glow"
+			local light = Instance.new("PointLight")
+			light.Color = Color3.fromRGB(255, 200, 120)
+			light.Brightness = 1.2
+			light.Range = 30
+			light.Enabled = false
+			light.Parent = part
+		end
+	end
+	tag(trigger, "SF_Checkpoint", { Order = order, Flight = gateId })
+	self:count("Checkpoint")
+end
+
+-- Felsnadel, die aus dem Wolkenmeer ragt (Hindernis im Flug): top = Spitze
+function Kit:spire(top: Vector3, radius: number, color: Color3?): Model?
+	local model = self:support(top, radius, "SupportRock", color)
+	local bottom = self:groundHeight() - self:sink()
+	local height = top.Y - bottom
+	if height < 5 then
+		return model
+	end
+	-- oben schlank, unten breit: zwei Zylinder treffen die Form gut genug
+	for index, width in { 1.15, 1.7 } do
+		local from = top.Y - (index - 1) * height / 2
+		self:collider(
+			Enum.PartType.Cylinder,
+			Vector3.new(height / 2, radius * 2 * width, radius * 2 * width),
+			CFrame.new(top.X, from - height / 4, top.Z) * CFrame.Angles(0, 0, math.rad(90))
+		)
+	end
+	self:count("Spire")
+	return model
+end
+
+-- Schwebendes Schattenwesen im Flugweg: pendelt quer (entlang rotY) hin und her
+function Kit:skyEnemy(center: Vector3, rotY: number?, patrol: number?, speed: number?, scale: number?)
+	local k = scale or 2.4
+	local frame = CFrame.new(center) * rot(rotY)
+	local model = self:asset("ShadowCreature", frame, self.folders.Shadows, k)
+	local hitbox = self:collider(Enum.PartType.Ball, Vector3.one * 4.2 * k, frame, model)
+	hitbox.Name = "Hitbox"
+	hitbox.CanCollide = false
+	tag(model, "SF_Enemy", { Patrol = patrol, Speed = speed })
+	self:count("Enemy")
+end
+
+-- Schattenfront: breite Wand aus Sturmwolken quer zur Flugrichtung. Hindurch kommt nur,
+-- wer einen Schild trägt (Tag ShadowStorm). center = Mitte der Wand.
+function Kit:stormFront(center: Vector3, rotY: number?, width: number, height: number, depth: number)
+	local frame = CFrame.new(center) * rot(rotY)
+	local zone = zonePart("ShadowStorm", Vector3.new(width, height, depth), frame, self.folders.Gameplay)
+	tag(zone, "SF_ShadowStorm")
+	local random = Random.new(math.floor(center.X * 7 + center.Z * 13))
+	local names = { "SeaCloudA", "SeaCloudB", "SeaCloudC" }
+	local columns = math.max(2, math.floor(width / 70))
+	local rows = math.max(2, math.floor(height / 56))
+	for column = 1, columns do
+		for row = 1, rows do
+			local x = ((column - 0.5) / columns - 0.5) * width + random:NextNumber(-10, 10)
+			local y = ((row - 0.5) / rows - 0.5) * height + random:NextNumber(-8, 8)
+			local cloud = self:asset(
+				names[random:NextInteger(1, #names)],
+				frame
+					* CFrame.new(x, y, random:NextNumber(-depth * 0.2, depth * 0.2))
+					* CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0),
+				self.folders.Shadows,
+				random:NextNumber(3.2, 4.1)
+			)
+			for _, part in cloud:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.Color = Color3.fromRGB(86, 58, 140)
+						:Lerp(Color3.fromRGB(34, 22, 66), random:NextNumber())
+					part.Transparency = 0
+					part.CastShadow = false
+					part.CanCollide = false
+					part.CanQuery = false
+					part.CanTouch = false
+				end
+			end
+		end
+	end
+	-- violette Blitze flackern in der Wand
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = AssetIds.Images.fx_sparkle or AssetIds.Images.fx_star or ""
+	sparks.Color = ColorSequence.new(Color3.fromRGB(205, 140, 255))
+	sparks.LightEmission = 1
+	sparks.LightInfluence = 0
+	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 5), NumberSequenceKeypoint.new(1, 0) })
+	sparks.Lifetime = NumberRange.new(0.4, 0.9)
+	sparks.Speed = NumberRange.new(12, 40)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Rate = 26
+	sparks.Shape = Enum.ParticleEmitterShape.Box
+	sparks.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	sparks.Parent = zone
+	tag(sparks, "SF_Particle")
+	for _, side in { -0.3, 0.3 } do
+		local glow = Instance.new("PointLight")
+		glow.Color = Color3.fromRGB(150, 90, 230)
+		glow.Brightness = 2
+		glow.Range = 60
+		local holder = zonePart("StormGlow", Vector3.one, frame * CFrame.new(side * width, 0, 0), zone)
+		glow.Parent = holder
+	end
+	self:count("StormFront")
 end
 
 ---------------------------------------------------------------------------

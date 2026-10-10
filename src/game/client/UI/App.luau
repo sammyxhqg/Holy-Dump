@@ -26,6 +26,13 @@ local useStore = require(Shared.UI.Hooks.useStore)
 
 local LevelController = require(script.Parent.Parent.Controllers.LevelController)
 local BossBar = require(script.Parent.Screens.BossBar)
+local CoopController = require(script.Parent.Parent.Controllers.CoopController)
+local CoopConfig = require(Shared.Config.Coop)
+local CoopHUD = require(script.Parent.Screens.CoopHUD)
+local DragonCard = require(script.Parent.Screens.DragonCard)
+local DragonController = require(script.Parent.Parent.Controllers.DragonController)
+local FriendCard = require(script.Parent.Screens.FriendCard)
+local LinkButton = require(script.Parent.Screens.LinkButton)
 local LevelHUD = require(script.Parent.Screens.LevelHUD)
 local MessagePopup = require(script.Parent.Screens.MessagePopup)
 local PauseMenu = require(script.Parent.Screens.PauseMenu)
@@ -78,6 +85,16 @@ local function App()
 	end)
 
 	local playing = phase == "Playing" and not cutscene
+	-- gemeinsam unterwegs: Verbinden-Knopf und Freunde-Hinweise
+	local coop = useStore(CoopController.Store, function(state: CoopController.CoopState)
+		return #state.mates >= 2
+	end)
+	-- Sternbilder mit Freunden lassen sich in Config.Coop ganz abschalten
+	local linking = coop and CoopConfig.Link.Enabled
+	-- Flug als Sternbild-Drache (Speziallevel)
+	local dragon = useStore(DragonController.Store, function(state: DragonController.DragonState)
+		return state.flying
+	end)
 
 	return e(React.Fragment, nil, {
 		SF_Controls = e(ScaledScreen, {
@@ -86,7 +103,7 @@ local function App()
 			Insets = Enum.ScreenInsets.None,
 			Enabled = playing and touch and modal == nil,
 		}, {
-			Touch = playing and touch and e(TouchControls),
+			Touch = playing and touch and e(TouchControls, { Link = linking, Dragon = dragon }),
 		}),
 
 		SF_Hud = e(ScaledScreen, {
@@ -98,6 +115,11 @@ local function App()
 			Hud = playing and e(LevelHUD),
 			Boss = playing and e(BossBar),
 			Tutorial = playing and e(TutorialCard),
+			Coop = playing and e(CoopHUD),
+			Friends = playing and linking and e(FriendCard),
+			Dragon = playing and e(DragonCard),
+			-- Tastatur/Controller: sichtbarer Verbinden-Knopf (Touch hat ihn bei den Knöpfen)
+			Link = playing and linking and not touch and e(LinkButton),
 			Message = e(MessagePopup),
 		}),
 

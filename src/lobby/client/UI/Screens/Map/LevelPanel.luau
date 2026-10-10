@@ -22,6 +22,8 @@ local Icon = require(Shared.UI.Components.Icon)
 local Label = require(Shared.UI.Components.Label)
 local Medallion = require(Shared.UI.Components.Medallion)
 local Plaque = require(Shared.UI.Components.Plaque)
+local PartyController = require(Shared.Client.Controllers.PartyController)
+local ToastController = require(Shared.Client.Controllers.ToastController)
 local TravelController = require(Shared.Client.Controllers.TravelController)
 local useApp = require(Shared.UI.Hooks.useApp)
 local useMotion = require(Shared.UI.Hooks.useMotion)
@@ -39,6 +41,16 @@ local SHARD_IDS = { "A", "B", "C" }
 local START_ACTION = "SF_MapStart"
 
 local function play(levelId: string)
+	if PartyController.isCoop() then
+		-- Koop: der Leiter schlägt das Level vor, alle bestätigen (PartyCards);
+		-- der Ladebildschirm kommt erst, wenn der Server die Reise beginnt
+		if PartyController.isLeader() then
+			Net.event(Net.Events.RequestPlayLevel):FireServer(levelId)
+		else
+			ToastController.show("party.ready.leaderOnly")
+		end
+		return
+	end
 	TravelController.begin({ Destination = "Level", LevelId = levelId }, function()
 		Net.event(Net.Events.RequestPlayLevel):FireServer(levelId)
 	end)
@@ -88,10 +100,15 @@ local function buildView(nodeId: string, t: (string) -> string, state: any): Vie
 		Kicker = if def.Kind == "Boss"
 			then t("map.boss")
 			elseif def.Kind == "Secret" then t("map.secret")
+			elseif def.Kind == "Special" then t("map.special")
 			else def.Id,
 		Status = "",
 		Number = if def.Kind == "Level" then tostring(def.Order) else nil,
-		Icon = if def.Kind == "Boss" then "Arena" elseif def.Kind == "Secret" then "Rift" else nil,
+		Icon = if def.Kind == "Boss"
+			then "Arena"
+			elseif def.Kind == "Secret" then "Rift"
+			elseif def.Kind == "Special" then "Dragon"
+			else nil,
 		Accent = Theme.Colors.Star,
 		Shards = if def.Shards > 0 then shards else nil,
 		Message = progress.Message == true,

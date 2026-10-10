@@ -10,7 +10,7 @@
 --   PipLight = { Reichweite, Helligkeit }   Stärke von Pips Licht (heller in dunklen Leveln,
 --                                           schwächer, wo es helle Flächen überstrahlen würde)
 --   Exposure                                Belichtung (negativ: dunkler, gegen Überstrahlen)
---   Sky                                     eigener Himmel: "dawn" | "sunset" | "gloom"
+--   Sky                                     eigener Himmel: "dawn" | "sunset" | "gloom" | "aurora"
 --                                           (tools/gen_sky.py; ohne Angabe der Nachthimmel)
 
 export type Look = {
@@ -138,6 +138,18 @@ local Looks: { [string]: Look } = {
 		Tint = rgb(224, 204, 255),
 		Contrast = 0.08,
 		Sky = "gloom",
+	},
+	-- Speziallevel Drachenflug: Polarlicht-Nacht hoch über den Wolken, klar und weit
+	["1-D"] = {
+		Sky = "aurora",
+		Ambient = rgb(70, 96, 120),
+		OutdoorAmbient = rgb(110, 150, 170),
+		Brightness = 1.5,
+		Tint = rgb(232, 250, 246),
+		Saturation = 0.08,
+		FogColor = rgb(70, 150, 150),
+		FogStart = 500,
+		FogEnd = 2400,
 	},
 	-- Geheimlevel: Sternengarten über den Wolken, traumhaft hell
 	["1-S"] = {

@@ -129,6 +129,38 @@
  "DarkCrystal": {
   "neon": "#7A2466"
  },
+ "DrCrystal": {
+  "neon": "#7E86D8"
+ },
+ "DrGold": {
+  "grad": [
+   "height",
+   "#B77A1C",
+   "#FFD76A",
+   0.0
+  ]
+ },
+ "DrPortal": {
+  "neon": "#7FE0F0",
+  "transparency": 0.5
+ },
+ "DrRing": {
+  "neon": "#E8B84A"
+ },
+ "DrRingPale": {
+  "neon": "#FFF0B8"
+ },
+ "DrStar": {
+  "neon": "#E0AE3C"
+ },
+ "DrStone": {
+  "grad": [
+   "height",
+   "#4E4A86",
+   "#CFC8F4",
+   0.08
+  ]
+ },
  "DryLeaf": {
   "grad": [
    "height",
@@ -148,6 +180,227 @@
  "FireflyGlow": {
   "neon": "#9A9440"
  },
+ "FrAsh": {
+  "grad": [
+   "height",
+   "#2C2440",
+   "#6E5E96",
+   0.08
+  ]
+ },
+ "FrBanner": {
+  "grad": [
+   "height",
+   "#8E2440",
+   "#E0506A",
+   0.0
+  ]
+ },
+ "FrBark": {
+  "grad": [
+   "height",
+   "#2A363C",
+   "#6A8078",
+   0.08
+  ]
+ },
+ "FrCanyon": {
+  "grad": [
+   "height",
+   "#B8603C",
+   "#F4B07C",
+   0.09
+  ]
+ },
+ "FrCloud": {
+  "grad": [
+   "height",
+   "#D8D0F6",
+   "#FFFFFF",
+   0.0
+  ]
+ },
+ "FrCrystal": {
+  "neon": "#7E86D8"
+ },
+ "FrEgg": {
+  "grad": [
+   "height",
+   "#E8E0CC",
+   "#FFFFFF",
+   0.0
+  ]
+ },
+ "FrFluff": {
+  "grad": [
+   "height",
+   "#F1EDFF",
+   "#FFFFFF",
+   0.0
+  ]
+ },
+ "FrGold": {
+  "grad": [
+   "height",
+   "#B77A1C",
+   "#FFD76A",
+   0.0
+  ]
+ },
+ "FrGrass": {
+  "grad": [
+   "height",
+   "#3BAE6A",
+   "#B6F28A",
+   0.06
+  ]
+ },
+ "FrLantern": {
+  "neon": "#A8702A"
+ },
+ "FrMoon": {
+  "neon": "#8E94C8"
+ },
+ "FrNight": {
+  "grad": [
+   "height",
+   "#5A5E9E",
+   "#C6CAF2",
+   0.06
+  ]
+ },
+ "FrPetal": {
+  "grad": [
+   "height",
+   "#FF7FB0",
+   "#FFE0EC",
+   0.0
+  ]
+ },
+ "FrPetalBlue": {
+  "grad": [
+   "height",
+   "#5FA8E8",
+   "#D6F0FF",
+   0.0
+  ]
+ },
+ "FrPink": {
+  "neon": "#C2507E"
+ },
+ "FrRings": {
+  "grad": [
+   "height",
+   "#8A6A48",
+   "#E0BE8A",
+   0.04
+  ]
+ },
+ "FrRock": {
+  "grad": [
+   "height",
+   "#4E4690",
+   "#9C8FE0",
+   0.1
+  ]
+ },
+ "FrRope": {
+  "grad": [
+   "height",
+   "#B79A66",
+   "#F2DDAA",
+   0.0
+  ]
+ },
+ "FrSail": {
+  "grad": [
+   "height",
+   "#E8DCC0",
+   "#FFFBEA",
+   0.0
+  ]
+ },
+ "FrSailRed": {
+  "grad": [
+   "height",
+   "#C2402E",
+   "#FF8A63",
+   0.0
+  ]
+ },
+ "FrSeed": {
+  "grad": [
+   "height",
+   "#6E4424",
+   "#B8834A",
+   0.0
+  ]
+ },
+ "FrShadowGlow": {
+  "neon": "#6A3EA8"
+ },
+ "FrShroom": {
+  "grad": [
+   "height",
+   "#5B2C9E",
+   "#C58BFF",
+   0.04
+  ]
+ },
+ "FrStem": {
+  "grad": [
+   "height",
+   "#2F9E55",
+   "#8FE37C",
+   0.04
+  ]
+ },
+ "FrStone": {
+  "grad": [
+   "height",
+   "#6F6A9A",
+   "#DAD4F2",
+   0.06
+  ]
+ },
+ "FrStraw": {
+  "grad": [
+   "height",
+   "#B8904A",
+   "#F6DC96",
+   0.07
+  ]
+ },
+ "FrTeal": {
+  "neon": "#2F9E96"
+ },
+ "FrTower": {
+  "grad": [
+   "height",
+   "#4A4470",
+   "#9A92C8",
+   0.07
+  ]
+ },
+ "FrWeave": {
+  "grad": [
+   "height",
+   "#9A6A34",
+   "#E8C078",
+   0.06
+  ]
+ },
+ "FrWell": {
+  "neon": "#3F9EC8"
+ },
+ "FrWood": {
+  "grad": [
+   "height",
+   "#7A4A28",
+   "#D09A5C",
+   0.05
+  ]
+ },
  "GardenLeaf": {
   "grad": [
    "height",
@@ -155,6 +408,9 @@
    "#B0F0D8",
    0.05
   ]
+ },
+ "GateGlow": {
+  "neon": "#3E5E9A"
  },
  "GearBrass": {
   "grad": [

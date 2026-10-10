@@ -286,6 +286,28 @@ local function Banner()
 	})
 end
 
+-- Koop: Stand der Abstimmung übers Überspringen, unter dem Knopf
+local function Vote()
+	local text = useStore(CutsceneStore, function(state: CutsceneStore.CutsceneState)
+		return state.vote
+	end)
+	if not text then
+		return nil
+	end
+	return e(Label, {
+		Text = text,
+		Font = Theme.Fonts.BodyBold,
+		TextSize = Theme.TextSize.Tiny,
+		TextColor3 = Theme.Colors.Cream,
+		Soft = true,
+		XAlignment = Enum.TextXAlignment.Right,
+		Size = UDim2.fromOffset(420, 22),
+		Position = UDim2.new(1, -Theme.Spacing.L, 0, BAR_HEIGHT + Theme.Spacing.M + 46),
+		AnchorPoint = Vector2.new(1, 0),
+		ZIndex = 6,
+	})
+end
+
 -- Oben rechts: gedrückt halten überspringt (Taste oder dieser Knopf)
 local function Skip()
 	local t = useApp.useLocale()
@@ -394,6 +416,7 @@ local function CutsceneOverlay()
 		Dialogue = e(Dialogue),
 		Banner = e(Banner),
 		Skip = not outro and e(Skip),
+		Vote = not outro and e(Vote),
 	})
 end
 

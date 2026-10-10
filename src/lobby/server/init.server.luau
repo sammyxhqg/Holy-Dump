@@ -16,10 +16,17 @@ local order = {
 	require(SharedServer.Travel),
 	require(SharedServer.CutsceneService),
 	require(SharedServer.DevService),
+	{
+		start = function()
+			require(SharedServer.Party.PartyService).start("Lobby")
+		end,
+	},
 	-- vor PlayerService: legt beim Beitritt fest, wo der Spieler spawnt
 	require(Services.MapService),
 	require(Services.PlayerService),
 	require(Services.LevelSelectService),
+	-- Neustart nach einem Update (nur hier in der Lobby, nie in laufenden Leveln)
+	require(Services.UpdateService),
 }
 
 for _, service in order do

@@ -73,6 +73,8 @@ return function(Kit, Track)
 	t:steps(4)
 	t:sweeper(70)
 	t:checkpoint()
+	-- Freunde-Weg (Koop): nur gemeinsam erreichbar, dort liegen die Freundessterne
+	t:friends("Tether", "TwinBloomIsle", -1)
 
 	-- 4: Pollenstrom hinauf, bröckelnde und blinkende Blätter ---------------------------
 	t:ground("S")

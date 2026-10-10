@@ -41,6 +41,10 @@ export type LevelState = {
 	checkpoint: number,
 	result: { [string]: any }?,
 	fading: boolean,
+	coop: boolean, -- mindestens zwei spielen gerade zusammen
+	friendStars: { [string]: boolean }, -- in diesem Lauf gefunden (nur im Koop)
+	knownFriendStars: { [string]: boolean }, -- früher schon gefunden
+	bubble: boolean, -- die eigene Figur schwebt in der Sternblase
 }
 
 local LevelController = {}
@@ -56,11 +60,17 @@ LevelController.Store = Store.new({
 	checkpoint = 0,
 	result = nil,
 	fading = false,
+	coop = false,
+	friendStars = {},
+	knownFriendStars = {},
+	bubble = false,
 } :: LevelState)
 
 -- Für Effekte/UI: (art, Position)
 LevelController.PickedUp = Signal.new() :: Signal.Signal<string, Vector3>
 LevelController.MessageFound = Signal.new() :: Signal.Signal<string?>
+-- Sammelobjekt bestätigt: (Art, UserId dessen, der es geholt hat)
+LevelController.Collected = Signal.new() :: Signal.Signal<string, number?>
 -- Level-Ereignis vom Server ist verarbeitet: (Type, payload) – z. B. für Pip
 LevelController.Event = Signal.new() :: Signal.Signal<string, { [string]: any }>
 
@@ -115,6 +125,7 @@ local function collectSpinners(model: Model)
 			and (
 				CollectionService:HasTag(part, LevelTags.Stardust)
 				or CollectionService:HasTag(part, LevelTags.Shard)
+				or CollectionService:HasTag(part, LevelTags.FriendStar)
 			)
 		then
 			-- Ausgangslage merken, sonst wandert sie bei jedem Neustart mit
@@ -181,6 +192,13 @@ local function onTouched(hit: BasePart)
 			hidePickup(hit)
 			Net.event(Net.Events.Collect):FireServer(id)
 		end
+	elseif CollectionService:HasTag(hit, LevelTags.FriendStar) then
+		-- Freundessterne zählen nur, wenn man gemeinsam unterwegs ist
+		local id = hit:GetAttribute(LevelTags.PickupIdAttribute)
+		if state.coop and type(id) == "string" and not hit:GetAttribute("Collected") and once(hit, 1) then
+			hidePickup(hit)
+			Net.event(Net.Events.Collect):FireServer(id)
+		end
 	elseif CollectionService:HasTag(hit, LevelTags.Checkpoint) then
 		local order = hit:GetAttribute("Order")
 		if type(order) == "number" and order > state.checkpoint and once(hit, 2) then
@@ -244,16 +262,47 @@ end
 
 -- Spielt die Cutscene eines Levels (Config.Levels: CutsceneBefore/-After),
 -- wenn der Spieler sie noch nicht gesehen hat. Blockiert bis zum Ende.
-local function playLevelCutscene(levelId: string?, field: "CutsceneBefore" | "CutsceneAfter")
+local function playLevelCutscene(levelId: string?, field: "CutsceneBefore" | "CutsceneAfter", force: boolean?)
 	local def = levelId and Levels.ById[levelId]
 	local id = def and (def :: any)[field]
 	if type(id) ~= "string" or not Cutscenes.ById[id] then
 		return
 	end
-	if ProgressStore:get().snapshot.Cutscenes[id] then
+	-- force: der Server lässt sie für die ganze Gruppe spielen (ein Mitspieler kennt
+	-- sie noch nicht), auch wenn man selbst sie schon gesehen hat
+	if not force and ProgressStore:get().snapshot.Cutscenes[id] then
 		return
 	end
 	CutscenePlayer.play(id)
+end
+
+-- Stand eines laufenden Gruppen-Laufs anwenden: gemeinsam Gesammeltes ausblenden,
+-- erreichte Checkpoints leuchten
+local function applyRunState(model: Model, payload: { [string]: any })
+	local shared = payload.Shared
+	if type(shared) == "table" and next(shared) ~= nil then
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") then
+				local id = part:GetAttribute(LevelTags.PickupIdAttribute)
+				if type(id) == "string" and shared[id] then
+					hidePickup(part)
+				end
+			end
+		end
+	end
+	local reached = payload.Checkpoint
+	if type(reached) == "number" then
+		for _, part in model:GetDescendants() do
+			local order = part:GetAttribute("Order")
+			if
+				CollectionService:HasTag(part, LevelTags.Checkpoint)
+				and type(order) == "number"
+				and order <= reached
+			then
+				setLantern(part, true)
+			end
+		end
+	end
 end
 
 local function onLevelState(payload: { [string]: any })
@@ -279,13 +328,24 @@ local function onLevelState(payload: { [string]: any })
 			startTime = payload.StartTime,
 			endTime = Store.None,
 			stardust = 0,
-			shards = {},
+			shards = if type(payload.Shards) == "table" then payload.Shards else {},
 			knownShards = payload.KnownShards or {},
-			message = false,
-			checkpoint = 0,
+			message = payload.Message == true,
+			checkpoint = if type(payload.Checkpoint) == "number" then payload.Checkpoint else 0,
 			result = Store.None,
 			fading = false,
+			coop = payload.Coop == true,
+			friendStars = if type(payload.FriendStars) == "table" then payload.FriendStars else {},
+			knownFriendStars = if type(payload.KnownFriendStars) == "table"
+				then payload.KnownFriendStars
+				else {},
+			bubble = false,
 		})
+		-- wer zu einem laufenden Lauf dazukommt: schon Gesammeltes und erreichte
+		-- Checkpoints der Gruppe übernehmen
+		if model then
+			applyRunState(model, payload)
+		end
 		AppStore:set({ phase = "Playing", modal = Store.None })
 		InputController.setEnabled(true)
 		MovementController.setEnabled(true)
@@ -301,7 +361,7 @@ local function onLevelState(payload: { [string]: any })
 		CameraController.snap()
 		TravelController.arrived()
 		ArrivalScreen.markReady()
-		playLevelCutscene(payload.LevelId, "CutsceneBefore")
+		playLevelCutscene(payload.LevelId, "CutsceneBefore", payload.PlayBefore == true)
 		-- erst jetzt läuft die Zeit (Server setzt die Startzeit neu)
 		Net.event(Net.Events.LevelAction):FireServer("Begin")
 	elseif kind == "Respawn" then
@@ -316,6 +376,10 @@ local function onLevelState(payload: { [string]: any })
 			MovementController.teleport(payload.Spawn)
 		end
 		CameraController.snap()
+		LevelController.Store:set({ bubble = false })
+		if payload.Revived then
+			AudioController.play("Sparkle")
+		end
 		task.delay(0.25, function()
 			LevelController.Store:set({ fading = false })
 		end)
@@ -326,9 +390,22 @@ local function onLevelState(payload: { [string]: any })
 	elseif kind == "Died" then
 		-- der DeathController zeigt den Sturz; kurz vor dem Wiedereinstieg wird abgeblendet
 		local delay = if type(payload.Delay) == "number" then payload.Delay else 0.5
-		task.delay(math.max(0, delay - 0.4), function()
-			LevelController.Store:set({ fading = true })
-		end)
+		-- im Koop geht es ohne Abblende in die Sternblase
+		if not payload.Bubble then
+			task.delay(math.max(0, delay - 0.4), function()
+				LevelController.Store:set({ fading = true })
+			end)
+		end
+	elseif kind == "Bubble" then
+		LevelController.Store:set({ bubble = true, fading = false })
+	elseif kind == "Coop" then
+		LevelController.Store:set({ coop = payload.Coop == true })
+	elseif kind == "GroupTravel" then
+		-- der Leiter bringt die Gruppe weiter: Ladebildschirm zeigen, der Server reist
+		TravelController.begin({
+			Destination = if payload.Destination == "Level" then "Level" else "Lobby",
+			LevelId = if type(payload.LevelId) == "string" then payload.LevelId else nil,
+		}, function() end)
 	elseif kind == "Award" then
 		local partial: { [string]: any } = { stardust = payload.Stardust }
 		if type(payload.Shard) == "string" then
@@ -347,7 +424,7 @@ local function onLevelState(payload: { [string]: any })
 		InputController.setEnabled(false)
 		MovementController.setEnabled(false)
 		-- Story geht weiter, bevor das Ergebnis erscheint
-		playLevelCutscene(payload.LevelId, "CutsceneAfter")
+		playLevelCutscene(payload.LevelId, "CutsceneAfter", payload.PlayAfter == true)
 		AppStore:set({ phase = "Results", modal = Store.None })
 		InputController.setEnabled(false)
 		MovementController.setEnabled(false)
@@ -357,7 +434,7 @@ local function onLevelState(payload: { [string]: any })
 	end
 end
 
-local function onCollected(id: string, kind: string, stardust: number)
+local function onCollected(id: string, kind: string, stardust: number, by: number?)
 	local state = LevelController.Store:get()
 	local model = level()
 	local part: BasePart? = nil
@@ -369,7 +446,17 @@ local function onCollected(id: string, kind: string, stardust: number)
 			end
 		end
 	end
-	if kind == "Shard" and part then
+	-- gemeinsame Sammelobjekte verschwinden bei allen, egal wer sie geholt hat
+	if part and kind ~= "Stardust" and not part:GetAttribute("Collected") then
+		hidePickup(part)
+	end
+	if kind == "FriendStar" and part then
+		local starId = part:GetAttribute("StarId")
+		local stars = table.clone(state.friendStars)
+		stars[if type(starId) == "string" then starId else id] = true
+		LevelController.Store:set({ friendStars = stars })
+		AudioController.play("FriendStar")
+	elseif kind == "Shard" and part then
 		local shardId = part:GetAttribute("ShardId")
 		local shards = table.clone(state.shards)
 		shards[if type(shardId) == "string" then shardId else id] = true
@@ -386,6 +473,13 @@ local function onCollected(id: string, kind: string, stardust: number)
 	if part then
 		LevelController.PickedUp:Fire(kind, part.Position)
 	end
+	LevelController.Collected:Fire(kind, by)
+end
+
+-- Berührung von außen melden: der Sternbild-Drache sammelt in größerem Umkreis ein und
+-- fliegt durch Himmelstore, ohne dass die (unsichtbare) Figur sie wirklich streift
+function LevelController.touch(hit: BasePart)
+	onTouched(hit)
 end
 
 -- Aktionen aus dem Pause-Menü / Ergebnis-Screen

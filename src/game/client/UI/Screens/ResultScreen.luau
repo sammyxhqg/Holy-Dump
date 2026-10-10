@@ -22,6 +22,8 @@ local useStore = require(Shared.UI.Hooks.useStore)
 local useViewport = require(Shared.UI.Hooks.useViewport)
 
 local LevelController = require(script.Parent.Parent.Parent.Controllers.LevelController)
+local PartyController = require(Shared.Client.Controllers.PartyController)
+local TeamResults = require(script.Parent.TeamResults)
 
 local e = React.createElement
 
@@ -157,6 +159,13 @@ local function ResultScreen()
 
 	local width = math.min(560, canvas.X - Theme.Spacing.L * 2)
 	local height = math.min(450, canvas.Y - Theme.Spacing.L * 2)
+	-- Koop: daneben steht die Team-Plakette; beides zusammen passt sich der Breite an
+	local coop = state.Coop == true
+	local teamWidth = 430
+	local gap = Theme.Spacing.M
+	local fit = if coop then math.min(1, (canvas.X - Theme.Spacing.L * 2) / (560 + teamWidth + gap)) else 1
+	local shift = if coop then -(teamWidth + gap) / 2 * fit else 0
+	local leading = not coop or PartyController.isLeader()
 
 	-- so viele Scherben hat das Level (der Boss z. B. nur eine)
 	local def = Levels.ById[state.LevelId]
@@ -195,13 +204,13 @@ local function ResultScreen()
 			BackgroundTransparency = 1,
 			Size = UDim2.fromOffset(width, height),
 			Position = progress:map(function(v: number)
-				return UDim2.new(0.5, 0, 0.5, (1 - v) * 60)
+				return UDim2.new(0.5, shift, 0.5, (1 - v) * 60)
 			end),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 		}, {
 			Scale = e("UIScale", {
 				Scale = progress:map(function(v: number)
-					return 0.9 + v * 0.1
+					return (0.9 + v * 0.1) * fit
 				end),
 			}),
 			Plaque = e(Plaque, { Ornament = true }),
@@ -257,7 +266,9 @@ local function ResultScreen()
 				Stardust = e(Row, { Label = t("result.stardust"), LayoutOrder = 5 }, {
 					Icon = e(Icon, { Name = "Stardust", Size = UDim2.fromOffset(28, 28), LayoutOrder = 1 }),
 					Value = e(Label, {
-						Text = "+" .. tostring(state.Stardust),
+						Text = if (state.Bonus or 0) > 0
+							then string.format(t("coop.result.bonus"), state.Stardust, state.Bonus)
+							else "+" .. tostring(state.Stardust),
 						Font = Theme.Fonts.Display,
 						TextSize = Theme.TextSize.H3,
 						TextColor3 = Theme.Colors.Star,
@@ -291,7 +302,16 @@ local function ResultScreen()
 						SortOrder = Enum.SortOrder.LayoutOrder,
 						Padding = UDim.new(0, Theme.Spacing.S),
 					}),
-					Retry = e(Button, {
+					Waiting = not leading and e(Label, {
+						Text = t("coop.result.waiting"),
+						Font = Theme.Fonts.BodyBold,
+						TextSize = Theme.TextSize.Tiny,
+						TextColor3 = Theme.Colors.CreamMuted,
+						Wrapped = true,
+						Size = UDim2.fromOffset(210, 58),
+						LayoutOrder = 1,
+					}),
+					Retry = leading and e(Button, {
 						Text = t("result.retry"),
 						Icon = "Restart",
 						Variant = "Secondary",
@@ -302,7 +322,9 @@ local function ResultScreen()
 					}),
 					-- Zurück zur Weltkarte: dort öffnet sich der Weg zum nächsten Level
 					Map = e(Button, {
-						Text = t("result.lobby"),
+						Text = if coop and not leading
+							then t("coop.result.leaveAlone")
+							else t("result.lobby"),
 						Icon = "Map",
 						Variant = "Primary",
 						Size = UDim2.fromOffset(200, 58),
@@ -313,6 +335,21 @@ local function ResultScreen()
 					}),
 				}),
 			}),
+		}),
+		Team = showPanel and coop and e("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(teamWidth, height),
+			Position = progress:map(function(v: number)
+				return UDim2.new(0.5, (width + gap) / 2 * fit, 0.5, (1 - v) * 90)
+			end),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+		}, {
+			Scale = e("UIScale", {
+				Scale = progress:map(function(v: number)
+					return (0.9 + v * 0.1) * fit
+				end),
+			}),
+			Panel = e(TeamResults, { Result = state, Width = teamWidth, Height = height }),
 		}),
 	})
 end

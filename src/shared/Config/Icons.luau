@@ -43,4 +43,10 @@ return table.freeze({
 	Sprint = icon("icon_sprint", "»"),
 	Lock = icon("icon_lock", "🔒"),
 	Constellation = icon("icon_constellation", "✧"),
+	FriendStar = icon("icon_friendstar", "✦"),
+	Crown = icon("icon_crown", "★"),
+	Link = icon("icon_link", "∞"),
+	Fire = icon("icon_fire", "✹"),
+	Shield = icon("icon_shield", "◈"),
+	Dragon = icon("icon_dragon", "✦"),
 }) :: { [string]: IconDef }

@@ -175,5 +175,22 @@
   "SupportColumn": "World1/Shared/Supports",
   "SeaCloudA": "World1/Shared/Clouds",
   "SeaCloudB": "World1/Shared/Clouds",
-  "SeaCloudC": "World1/Shared/Clouds"
+  "SeaCloudC": "World1/Shared/Clouds",
+  "FriendStar": "World1/Friends",
+  "FriendGate": "World1/Friends",
+  "FriendJetty": "World1/Friends",
+  "TwinBloomIsle": "World1/Friends",
+  "MoonArchIsle": "World1/Friends",
+  "LanternStumpIsle": "World1/Friends",
+  "SeedBasketIsle": "World1/Friends",
+  "HangingNestIsle": "World1/Friends",
+  "ShadowShrineIsle": "World1/Friends",
+  "KiteDeckIsle": "World1/Friends",
+  "StarWellIsle": "World1/Friends",
+  "DragonRoostIsle": "World1/Friends",
+  "BannerLedgeIsle": "World1/Friends",
+  "DragonGate": "World1/Dragon",
+  "StarRing": "World1/Dragon",
+  "SkyGate": "World1/Dragon",
+  "DragonPad": "World1/Dragon"
 }

@@ -21,16 +21,18 @@ local HEIGHT = 64
 local function ToastLayer()
 	local t = useApp.useLocale()
 	local key, setKey = React.useState(nil :: string?)
+	local name, setName = React.useState(nil :: string?)
 	local visible, setVisible = React.useState(false)
 	local progress = useMotion.useAnimatedValue(if visible then 1 else 0, Theme.Motion.Slide)
 
 	React.useEffect(function()
 		local thread: thread? = nil
-		local connection = ToastController.Shown:Connect(function(newKey: string)
+		local connection = ToastController.Shown:Connect(function(newKey: string, newName: string?)
 			if thread then
 				task.cancel(thread)
 			end
 			setKey(newKey)
+			setName(newName)
 			setVisible(true)
 			thread = task.delay(SHOW_TIME, function()
 				setVisible(false)
@@ -63,7 +65,7 @@ local function ToastLayer()
 	}, {
 		Plaque = e(Plaque, { Radius = 32 }),
 		Text = e(Label, {
-			Text = t(key),
+			Text = if name then (string.gsub(t(key), "{name}", name)) else t(key),
 			Font = Theme.Fonts.BodyBold,
 			TextSize = Theme.TextSize.Small,
 			Wrapped = true,

@@ -456,6 +456,22 @@ function MovementController.launch(height: number, glide: boolean?)
 	kickSquash(-Movement.JumpStretch * 1.5)
 end
 
+-- Schwung von außen übernehmen (z. B. nach dem Loslassen des Leuchtseils): die Figur
+-- fliegt mit dieser Geschwindigkeit weiter und darf danach noch einmal springen.
+function MovementController.adopt(velocity: Vector3)
+	planar = Vector3.new(velocity.X, 0, velocity.Z)
+	airSpeedCap = math.max(airSpeedCap, planar.Magnitude)
+	mode = "Normal"
+	jumpedSinceGround = true
+	doubleJumpUsed = false
+	playerJump = false
+	gliding = false
+	longJumping = false
+	jumpBufferedAt = -math.huge
+	previousVy = velocity.Y
+	setVerticalVelocity(velocity.Y)
+end
+
 -- Figur versetzen (Levelstart, Respawn): Position und Blickrichtung setzen,
 -- allen Schwung und alle Sprung-Zustände löschen. Der Client besitzt die Physik
 -- seiner Figur, darum muss das hier passieren und nicht nur auf dem Server.

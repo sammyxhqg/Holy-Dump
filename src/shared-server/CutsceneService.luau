@@ -20,7 +20,7 @@ function CutsceneService.hasSeen(player: Player, id: string): boolean
 end
 
 function CutsceneService.start()
-	Net.event(Net.Events.CutsceneSeen).OnServerEvent:Connect(function(player, id)
+	Net.on(Net.Events.CutsceneSeen, function(player, id)
 		if type(id) ~= "string" then
 			return
 		end

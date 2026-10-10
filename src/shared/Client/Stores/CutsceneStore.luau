@@ -27,6 +27,7 @@ export type CutsceneState = {
 	banner: Banner?, -- Namensbanner (Boss-Auftritt)
 	skip: number, -- 0..1 Fortschritt beim Gedrückthalten
 	outro: boolean, -- Kamera fährt gerade zurück ins Spiel (nichts mehr zu überspringen)
+	vote: string?, -- Koop: Stand der Abstimmung übers Überspringen (fertiger Text)
 }
 
 local CutsceneStore = Store.new({
@@ -38,6 +39,7 @@ local CutsceneStore = Store.new({
 	banner = nil,
 	skip = 0,
 	outro = false,
+	vote = nil,
 } :: CutsceneState)
 
 return CutsceneStore

@@ -54,6 +54,36 @@
     "hash": "",
     "type": "Mesh"
   },
+  "BannerLedgeIsle_FrBanner": {
+    "assetId": "135331149146340",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BannerLedgeIsle_FrGold": {
+    "assetId": "85748796134139",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BannerLedgeIsle_FrLantern": {
+    "assetId": "94355017360137",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BannerLedgeIsle_FrStone": {
+    "assetId": "131237599747718",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BannerLedgeIsle_FrTower": {
+    "assetId": "120179726527813",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BannerLedgeIsle_FrWood": {
+    "assetId": "124245781709305",
+    "hash": "",
+    "type": "Mesh"
+  },
   "BarrelStack_GearBrass": {
     "assetId": "100458339663034",
     "hash": "",
@@ -504,6 +534,66 @@
     "hash": "",
     "type": "Mesh"
   },
+  "DragonGate_DrCrystal": {
+    "assetId": "131267819409274",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DragonGate_DrGold": {
+    "assetId": "129541646103248",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DragonGate_DrPortal": {
+    "assetId": "110189232447646",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DragonGate_DrStar": {
+    "assetId": "75450589021949",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DragonGate_DrStone": {
+    "assetId": "117360504797293",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DragonPad_DrCrystal": {
+    "assetId": "115076342862011",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DragonPad_DrGold": {
+    "assetId": "114898204454460",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DragonPad_DrStar": {
+    "assetId": "138953190369971",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DragonPad_DrStone": {
+    "assetId": "101199731086754",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DragonRoostIsle_FrCloud": {
+    "assetId": "99622893993121",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DragonRoostIsle_FrCrystal": {
+    "assetId": "111982164061526",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DragonRoostIsle_FrGold": {
+    "assetId": "80140202326796",
+    "hash": "",
+    "type": "Mesh"
+  },
   "DryBush_DryLeaf": {
     "assetId": "99186765609502",
     "hash": "",
@@ -551,6 +641,61 @@
   },
   "FluffCloud_PuffFluff": {
     "assetId": "105528033176813",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FriendGate_FrGold": {
+    "assetId": "109364588666141",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FriendGate_FrPink": {
+    "assetId": "91731527083778",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FriendGate_FrStone": {
+    "assetId": "85678536232473",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FriendGate_FrTeal": {
+    "assetId": "124746251360197",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FriendJetty_FrGold": {
+    "assetId": "101980529346987",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FriendJetty_FrPink": {
+    "assetId": "140197445802758",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FriendJetty_FrRope": {
+    "assetId": "113312313325598",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FriendJetty_FrWood": {
+    "assetId": "70458255532916",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FriendStar_FrGold": {
+    "assetId": "77190289027195",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FriendStar_FrPink": {
+    "assetId": "78415675801233",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FriendStar_FrTeal": {
+    "assetId": "123982262669739",
     "hash": "",
     "type": "Mesh"
   },
@@ -779,6 +924,26 @@
     "hash": "",
     "type": "Mesh"
   },
+  "HangingNestIsle_FrCanyon": {
+    "assetId": "125215627192890",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HangingNestIsle_FrEgg": {
+    "assetId": "96057665490860",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HangingNestIsle_FrStraw": {
+    "assetId": "75198598178202",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HangingNestIsle_FrWood": {
+    "assetId": "96399555874895",
+    "hash": "",
+    "type": "Mesh"
+  },
   "HangingPlank_Plank": {
     "assetId": "81011973719175",
     "hash": "",
@@ -889,6 +1054,36 @@
     "hash": "",
     "type": "Mesh"
   },
+  "KiteDeckIsle_FrCanyon": {
+    "assetId": "107575488150754",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "KiteDeckIsle_FrGold": {
+    "assetId": "84688652420363",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "KiteDeckIsle_FrRope": {
+    "assetId": "112660429281296",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "KiteDeckIsle_FrSail": {
+    "assetId": "94390074420951",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "KiteDeckIsle_FrSailRed": {
+    "assetId": "125107731014094",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "KiteDeckIsle_FrWood": {
+    "assetId": "101690302507195",
+    "hash": "",
+    "type": "Mesh"
+  },
   "LadybugRock_BugBlack": {
     "assetId": "116913141020939",
     "hash": "",
@@ -906,6 +1101,31 @@
   },
   "LanternFlower_LanternBud": {
     "assetId": "122430802554303",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "LanternStumpIsle_FrBark": {
+    "assetId": "126117885840632",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "LanternStumpIsle_FrFluff": {
+    "assetId": "133779738404657",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "LanternStumpIsle_FrLantern": {
+    "assetId": "76262181029655",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "LanternStumpIsle_FrRings": {
+    "assetId": "80685103740026",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "LanternStumpIsle_FrShroom": {
+    "assetId": "89822321929409",
     "hash": "",
     "type": "Mesh"
   },
@@ -1031,6 +1251,21 @@
   },
   "MeadowIsletS_RockDark": {
     "assetId": "98538790451951",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "MoonArchIsle_FrMoon": {
+    "assetId": "106109644609859",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "MoonArchIsle_FrNight": {
+    "assetId": "79309110163759",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "MoonArchIsle_FrRock": {
+    "assetId": "119925097800137",
     "hash": "",
     "type": "Mesh"
   },
@@ -1534,6 +1769,31 @@
     "hash": "",
     "type": "Mesh"
   },
+  "SeedBasketIsle_FrFluff": {
+    "assetId": "118436412899008",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SeedBasketIsle_FrRope": {
+    "assetId": "82423053585465",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SeedBasketIsle_FrSeed": {
+    "assetId": "108116023767481",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SeedBasketIsle_FrStem": {
+    "assetId": "79242124742916",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SeedBasketIsle_FrWeave": {
+    "assetId": "126460167199691",
+    "hash": "",
+    "type": "Mesh"
+  },
   "SeedFloat_PuffCream": {
     "assetId": "124647697208980",
     "hash": "",
@@ -1624,6 +1884,26 @@
     "hash": "",
     "type": "Mesh"
   },
+  "ShadowShrineIsle_FrAsh": {
+    "assetId": "108746941917977",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ShadowShrineIsle_FrGold": {
+    "assetId": "98059599599333",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ShadowShrineIsle_FrShadowGlow": {
+    "assetId": "102888931499103",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ShadowShrineIsle_FrStone": {
+    "assetId": "125710774222059",
+    "hash": "",
+    "type": "Mesh"
+  },
   "ShadowSpitter_Shadow": {
     "assetId": "82102443646189",
     "hash": "",
@@ -1646,6 +1926,31 @@
   },
   "ShadowVineArch_VineBlack": {
     "assetId": "122913083300873",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SkyGate_DrCrystal": {
+    "assetId": "72037533291072",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SkyGate_DrGold": {
+    "assetId": "70619937660432",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SkyGate_DrStar": {
+    "assetId": "100136267096324",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SkyGate_DrStone": {
+    "assetId": "95264863942336",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SkyGate_GateGlow": {
+    "assetId": "108011522211644",
     "hash": "",
     "type": "Mesh"
   },
@@ -1804,6 +2109,16 @@
     "hash": "",
     "type": "Mesh"
   },
+  "StarRing_DrRing": {
+    "assetId": "125038720113397",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarRing_DrRingPale": {
+    "assetId": "134163374515367",
+    "hash": "",
+    "type": "Mesh"
+  },
   "StarShardPile_PaleGold": {
     "assetId": "78423992239246",
     "hash": "",
@@ -1821,6 +2136,36 @@
   },
   "StarSignpost_MornWood": {
     "assetId": "80528440189788",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarWellIsle_FrMoon": {
+    "assetId": "76261511253907",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarWellIsle_FrNight": {
+    "assetId": "116921014465470",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarWellIsle_FrRock": {
+    "assetId": "107584941504087",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarWellIsle_FrRope": {
+    "assetId": "135864065275104",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarWellIsle_FrWell": {
+    "assetId": "70645716570517",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarWellIsle_FrWood": {
+    "assetId": "109694584383264",
     "hash": "",
     "type": "Mesh"
   },
@@ -2201,6 +2546,36 @@
   },
   "TreeStar_Trunk": {
     "assetId": "92594749147702",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TwinBloomIsle_FrGold": {
+    "assetId": "93498971046711",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TwinBloomIsle_FrGrass": {
+    "assetId": "101594434666663",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TwinBloomIsle_FrPetal": {
+    "assetId": "137669680966285",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TwinBloomIsle_FrPetalBlue": {
+    "assetId": "94882286863678",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TwinBloomIsle_FrRock": {
+    "assetId": "74865954637658",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TwinBloomIsle_FrStem": {
+    "assetId": "128569190197357",
     "hash": "",
     "type": "Mesh"
   },
@@ -2614,9 +2989,29 @@
     "hash": "7bf96fe9bca0d22ef83d6253592cc7a3412ddf885bd7f9d8c0ecc69780f00db6",
     "type": "Image"
   },
+  "icon_crown": {
+    "assetId": "88355502298028",
+    "hash": "b7893da95b90a4249dc202edd75a7e88e460c726c60825d6296849bee2b06652",
+    "type": "Image"
+  },
   "icon_down": {
     "assetId": "86012580054785",
     "hash": "62766fcc7145f4ffbfdb81c97947c002203adc9bd76888be5cd5da857d83a243",
+    "type": "Image"
+  },
+  "icon_dragon": {
+    "assetId": "86967864898802",
+    "hash": "2dd447b10c29fef498fb6015044c5cafce7ff24c1314cedb0f881616a9b60cdc",
+    "type": "Image"
+  },
+  "icon_fire": {
+    "assetId": "94560044935711",
+    "hash": "f028c556fcbcfabeb8317e9587c39d1cdd95e084bff4a98c38e335163d2411e7",
+    "type": "Image"
+  },
+  "icon_friendstar": {
+    "assetId": "72339085486682",
+    "hash": "f532ef5f5afb095c20be2c97d7620aa45c0d5a03703af3fcd173a77a0831357e",
     "type": "Image"
   },
   "icon_gear": {
@@ -2627,6 +3022,11 @@
   "icon_home": {
     "assetId": "138830897740511",
     "hash": "c18aed86fa38ef45cd22807b5d53682a815de864e329a43dfff1a3b1b91b190e",
+    "type": "Image"
+  },
+  "icon_link": {
+    "assetId": "132293214743143",
+    "hash": "ee6a8c401bee3d9ec664a4aacdcfef61c575b7adb28060476795554eeeb1b546",
     "type": "Image"
   },
   "icon_lock": {
@@ -2662,6 +3062,11 @@
   "icon_shard": {
     "assetId": "128582053516324",
     "hash": "9193a5e47149e09b28f231d517b63deee754848e343d5bc559a4b297f731d51f",
+    "type": "Image"
+  },
+  "icon_shield": {
+    "assetId": "79118274587900",
+    "hash": "47c737a3b5d4771352b3844eda9832823a21aa212fb3d627094f2e63aebbc8a7",
     "type": "Image"
   },
   "icon_shop": {
@@ -2738,6 +3143,36 @@
     "assetId": "74567653129604",
     "hash": "90963fc40a22a23c0d5c37b3159432f2d1938b4c2ec87a9656aa32eedad059f3",
     "type": "Audio"
+  },
+  "sky_aurora_SkyboxBk": {
+    "assetId": "119738702200570",
+    "hash": "cfcfc854471567e8a37bf597332de4ad0c9bc4d50bc8829d06f9aa2dd7f61b63",
+    "type": "Image"
+  },
+  "sky_aurora_SkyboxDn": {
+    "assetId": "78629504590781",
+    "hash": "0258950508a0086f6254b4e02f9271fdfa21ac19bfb0c1054febfbec385babf7",
+    "type": "Image"
+  },
+  "sky_aurora_SkyboxFt": {
+    "assetId": "125164117046254",
+    "hash": "ac1bf3c282998a21a59fe2e49dfb12d4e2adf710d79414c6798fb250214077f2",
+    "type": "Image"
+  },
+  "sky_aurora_SkyboxLf": {
+    "assetId": "79747664130062",
+    "hash": "98995d4dbd70928a152ed3d295b3ac6c98592859904ac4371f809c20d6d5f138",
+    "type": "Image"
+  },
+  "sky_aurora_SkyboxRt": {
+    "assetId": "96826875671098",
+    "hash": "7e1f8867c8519ebf90cffae9120d34915cf1dff6800d7ca93210a0366c740fca",
+    "type": "Image"
+  },
+  "sky_aurora_SkyboxUp": {
+    "assetId": "88101439552490",
+    "hash": "455730f3ca1338f7e72e362ec7b39c516efbd6e5101ad46054d3ccf4aa7bb04b",
+    "type": "Image"
   },
   "sky_dawn_SkyboxBk": {
     "assetId": "123011563197243",

@@ -95,6 +95,8 @@ return function(Kit, Track)
 	t:ground("L")
 	t:rope(50, "M")
 	t:checkpoint("L")
+	-- Freunde-Weg (Koop): nur gemeinsam erreichbar, dort liegen die Freundessterne
+	t:friends("Tether", "HangingNestIsle", -1)
 
 	-- 6: bröckelnde Nadeln -------------------------------------------------------------------------
 	t:fallers(5, { Rise = 1 })

@@ -8,6 +8,17 @@ export type LevelProgress = {
 	Shards: { [string]: boolean }, -- Scherben-Id -> eingesammelt
 	Message: boolean,
 	BestTime: number?, -- Sekunden
+	FriendStars: { [string]: boolean }, -- Freundesstern-Id -> eingesammelt (nur im Koop erreichbar)
+	-- Level wurde schon einmal gespielt (z. B. mit Freunden, deren Leiter es frei hatte):
+	-- es bleibt frei, auch wenn die Level davor noch nicht geschafft sind
+	Unlocked: boolean?,
+}
+
+-- Koop-Statistiken (für spätere Erfolge und Titel)
+export type CoopStats = {
+	Levels: number, -- gemeinsam abgeschlossene Level
+	Rescues: number, -- Mitspieler aus der Sternblase befreit
+	Dragons: number, -- Verwandlungen in den Sternbild-Drachen
 }
 
 export type PlayerData = {
@@ -24,9 +35,10 @@ export type PlayerData = {
 		Jumps: number,
 		Deaths: number,
 	},
+	Coop: CoopStats,
 }
 
-local VERSION = 3
+local VERSION = 4
 
 local Template: PlayerData = {
 	Version = VERSION,
@@ -41,6 +53,11 @@ local Template: PlayerData = {
 	Stats = {
 		Jumps = 0,
 		Deaths = 0,
+	},
+	Coop = {
+		Levels = 0,
+		Rescues = 0,
+		Dragons = 0,
 	},
 }
 
@@ -71,6 +88,25 @@ local Migrations: { [number]: (data: any) -> () } = {
 			data.LastLevel = ""
 		end
 	end,
+	-- 3 -> 4 (Phase 4): Freundessterne pro Level und Koop-Statistiken. Level-Einträge
+	-- sind frei benannt (Reconcile kennt sie nicht), darum hier jedes Level ergänzen.
+	[3] = function(data)
+		if type(data.Levels) == "table" then
+			for _, progress in data.Levels do
+				if type(progress) == "table" and type(progress.FriendStars) ~= "table" then
+					progress.FriendStars = {}
+				end
+			end
+		end
+		if type(data.Coop) ~= "table" then
+			data.Coop = { Levels = 0, Rescues = 0, Dragons = 0 }
+		end
+		for _, key in { "Levels", "Rescues", "Dragons" } do
+			if type(data.Coop[key]) ~= "number" then
+				data.Coop[key] = 0
+			end
+		end
+	end,
 }
 
 local Schema = {}
@@ -95,7 +131,7 @@ function Schema.fresh(): PlayerData
 end
 
 function Schema.newLevelProgress(): LevelProgress
-	return { Completed = false, Shards = {}, Message = false, BestTime = nil }
+	return { Completed = false, Shards = {}, Message = false, BestTime = nil, FriendStars = {} }
 end
 
 -- Bringt alte Daten schrittweise auf die aktuelle Version.

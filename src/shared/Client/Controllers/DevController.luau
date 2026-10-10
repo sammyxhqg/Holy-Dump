@@ -27,9 +27,18 @@ function DevController.resetData()
 	end
 end
 
+-- Alle Lobby-Server sofort neu starten (nach dem Veröffentlichen eines Updates)
+function DevController.restartLobbies()
+	if DevController.isDeveloper() then
+		Net.event(Net.Events.DevAction):FireServer("RestartLobbies")
+	end
+end
+
 function DevController.start()
 	Net.event(Net.Events.DevResult).OnClientEvent:Connect(function(action, ok)
-		if action == "ResetData" then
+		if action == "RestartLobbies" then
+			ToastController.show(if ok then "dev.restart.done" else "dev.restart.failed")
+		elseif action == "ResetData" then
 			ToastController.show(if ok then "dev.reset.done" else "dev.reset.failed")
 			if ok then
 				DevController.DataReset:Fire()

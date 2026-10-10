@@ -67,6 +67,13 @@ PRESETS = {
         STAR_GAIN=0.3, NEBULA_GAIN=0.7, BAND_GAIN=0.25, CLOUD_GAIN=0.8, CLOUD_COLOR=[0.16, 0.07, 0.22],
         BODY="moon", BODY_COLOR=[0.92, 0.80, 0.98], BODY_HALO=[0.44, 0.20, 0.52], GAMMA=1.15,
     ),
+    # Polarlicht-Nacht (Drachenflug): sternklar, türkisgrüne Lichtschleier über dem Horizont
+    "aurora": dict(
+        ZENITH=[0.02, 0.05, 0.16], MIDSKY=[0.05, 0.16, 0.32], HORIZON=[0.20, 0.62, 0.62],
+        HORIZON_GLOW=[0.45, 0.95, 0.75], BELOW=[0.10, 0.22, 0.36],
+        STAR_GAIN=1.3, NEBULA_GAIN=1.2, BAND_GAIN=1.2, CLOUD_GAIN=0.55, CLOUD_COLOR=[0.45, 1.0, 0.78],
+        BODY="moon", BODY_COLOR=[0.92, 1.0, 0.96], BODY_HALO=[0.30, 0.70, 0.62], GAMMA=1.1,
+    ),
 }
 
 

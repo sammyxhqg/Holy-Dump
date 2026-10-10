@@ -23,6 +23,8 @@ Bootstrap.start({
 		require(Controllers.GameFlowController),
 		require(Controllers.TitleCameraController),
 		require(Controllers.AreaController),
+		require(Controllers.PartyTagController),
+		require(Controllers.UpdateController),
 	},
 	App = require(script.UI.App),
 })
@@ -44,3 +46,12 @@ local TravelController = require(Shared.Client.Controllers.TravelController)
 Net.event(Net.Events.TravelFailed).OnClientEvent:Connect(function(reason)
 	TravelController.fail(if type(reason) == "string" then reason else "travel.error.failed")
 end)
+
+-- Party: alle sind bereit, der Server schickt die Gruppe gemeinsam ins Level
+local PartyController = require(Shared.Client.Controllers.PartyController)
+PartyController.onMessage = function(payload)
+	if type(payload) == "table" and payload.Type == "Travel" and type(payload.LevelId) == "string" then
+		AppStore:set({ modal = Store.None })
+		TravelController.begin({ Destination = "Level", LevelId = payload.LevelId }, function() end)
+	end
+end

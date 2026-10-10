@@ -112,6 +112,8 @@ return function(Kit, Track)
 	t:barrier()
 	t:fallers(3)
 	t:checkpoint()
+	-- Freunde-Weg (Koop): nur gemeinsam erreichbar, dort liegen die Freundessterne
+	t:friends("Tether", "MoonArchIsle", -1)
 
 	-- 7: bewachte Brücken ------------------------------------------------------------------------
 	t:bridge(34, "M")

@@ -242,6 +242,13 @@ local function SettingsMenu(props: { Visible: boolean, OnClose: () -> () })
 			LayoutOrder = order + 2,
 			OnConfirmed = DevController.resetData,
 		})
+		children.Row_DevRestart = e(ConfirmRow, {
+			Label = t("settings.dev.restart"),
+			ButtonText = t("settings.dev.restart.button"),
+			ConfirmText = t("settings.dev.reset.confirm"),
+			LayoutOrder = order + 3,
+			OnConfirmed = DevController.restartLobbies,
+		})
 	end
 
 	return e(Modal, {

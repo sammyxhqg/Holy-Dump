@@ -8,7 +8,10 @@
 --   RequiresShards  so viele Kometenscherben der Welt müssen gefunden sein
 --   RequiresSecret  in diesem Level muss der geheime Ausgang gefunden sein
 
-export type LevelKind = "Level" | "Boss" | "Secret"
+local Coop = require(script.Parent.Coop)
+
+-- "Special": eigenes Spielprinzip abseits der Reihe (z. B. der Flug als Sternbild-Drache)
+export type LevelKind = "Level" | "Boss" | "Secret" | "Special"
 
 export type LevelDef = {
 	Id: string,
@@ -20,6 +23,7 @@ export type LevelDef = {
 	RequiresShards: number?,
 	RequiresSecret: string?,
 	Shards: number, -- Anzahl Kometenscherben
+	FriendStars: number, -- Freundessterne auf den Freunde-Wegen (nur im Koop erreichbar)
 	HasMessage: boolean, -- versteckte Lumi-Botschaft
 	MessageKey: string, -- Text von Lumis Botschaft
 	TipKeys: { string }, -- Tipps für den Ladebildschirm
@@ -38,6 +42,7 @@ local function level(def: {
 	RequiresShards: number?,
 	RequiresSecret: string?,
 	Shards: number?,
+	FriendStars: number?,
 	HasMessage: boolean?,
 	TipKeys: { string },
 	Music: string?,
@@ -55,6 +60,7 @@ local function level(def: {
 		RequiresShards = def.RequiresShards,
 		RequiresSecret = def.RequiresSecret,
 		Shards = def.Shards or 3,
+		FriendStars = if Coop.Link.Enabled then def.FriendStars or 2 else 0,
 		HasMessage = def.HasMessage ~= false,
 		MessageKey = "level." .. def.Id .. ".message",
 		TipKeys = def.TipKeys,
@@ -153,6 +159,18 @@ local Levels: { LevelDef } = {
 		Kind = "Secret",
 		RequiresSecret = "1-7",
 		TipKeys = { "tip.secretlevel" },
+		Built = true,
+	}),
+	-- Speziallevel: Flug als Sternbild-Drache (Config.DragonFlight). Allein spielbar;
+	-- gemeinsam fliegt jeder seinen eigenen Drachen.
+	level({
+		Id = "1-D",
+		Music = "MusicDragon",
+		Order = 11,
+		Kind = "Special",
+		UnlockedBy = "1-4",
+		HasMessage = false,
+		TipKeys = { "tip.dragon.fly", "tip.dragon.fire", "tip.dragon.shield" },
 		Built = true,
 	}),
 }

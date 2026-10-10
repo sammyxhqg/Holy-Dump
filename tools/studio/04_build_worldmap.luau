@@ -146,6 +146,12 @@ return function(): string
 			{ "ShadowSpitter", V(-5.5, 2.4, -1), 180, 0.5 },
 			{ "ShadowSpitter", V(5.5, 2.4, -1), 180, 0.5 },
 		},
+		-- Speziallevel Drachenflug: kleines Drachentor zwischen Kristallen
+		Dragon = {
+			{ "DragonGate", V(0, 0, -4.6), 0, 0.4 },
+			{ "CrystalCluster", V(-5.6, 0, 1.5), 40, 0.7 },
+			{ "CrystalCluster", V(5.6, 0, 0.5), 200, 0.55 },
+		},
 		Secret = {
 			{ "CrystalCluster", V(-4, 0, -4), 0, 0.9 },
 			{ "CrystalCluster", V(4.5, 0, -3), 120, 0.7 },
@@ -375,7 +381,7 @@ return function(): string
 		asset("GiantBloom", CFrame.new(WorldMap.Origin + spot[1]) * rot(spot[2]), backdrop, spot[3])
 		local _ = i
 	end
-	for _, spot in { V(-110, -20, -30), V(110, -10, -40), V(-120, 10, -180), V(130, 20, -230) } do
+	for _, spot in { V(-110, -20, -30), V(110, -10, -40), V(-156, -4, -146), V(130, 20, -230) } do
 		asset("MeadowIsletL", CFrame.new(WorldMap.Origin + spot), backdrop, 1.3)
 	end
 	local flies = part({

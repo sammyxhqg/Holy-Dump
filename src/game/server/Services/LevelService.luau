@@ -3,6 +3,17 @@
 --   Laden (Model aus ServerStorage.Levels), Spawn, Checkpoints, Sammeln,
 --   Tod/Respawn, Zeitmessung, Ziel, Ergebnis speichern, Neustart/Lobby.
 -- Clients melden Berührungen, der Server prüft Abstand und Zustand.
+--
+-- Alle Spieler eines Servers spielen einen gemeinsamen Lauf (Run) – allein ist das
+-- eine Gruppe aus einem Spieler, im Koop bis zu vier:
+--   * Checkpoints gelten für alle
+--   * Kometenscherben, Lumis Botschaft und Freundessterne zählen für alle, egal wer
+--     sie einsammelt; Sternenstaub sammelt jeder für sich
+--   * wer scheitert, schwebt in einer Sternblase zum nächsten Mitspieler und wird durch
+--     Berührung befreit; sind alle in Blasen, geht es gemeinsam zurück zum Checkpoint
+--   * erreicht einer das Ziel, ist das Level für alle geschafft; das Ergebnis zeigt
+--     die Beiträge aller
+-- Pro Spieler gibt es daneben eine Session (eigener Sternenstaub, Tode, Rettungen).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -12,6 +23,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Coop = require(Shared.Config.Coop)
+local DragonFlight = require(Shared.Config.DragonFlight)
 local LevelTags = require(Shared.Config.LevelTags)
 local Levels = require(Shared.Config.Levels)
 local Net = require(Shared.Net)
@@ -22,21 +35,41 @@ local Signal = require(Shared.Util.Signal)
 
 local SharedServer = ServerScriptService:WaitForChild("Shared")
 local DataService = require(SharedServer.Data.DataService)
+local PartyService = require(SharedServer.Party.PartyService)
 local Travel = require(SharedServer.Travel)
 
+local SceneService = require(script.Parent.SceneService)
+
+-- Was ein einzelner Spieler in diesem Lauf beigetragen hat
 type Session = {
+	collected: { [string]: boolean }, -- eigener Sternenstaub (Pickup-Ids)
+	stardust: number,
+	deaths: number,
+	rescues: number, -- Mitspieler aus der Blase befreit
+	shardsFound: number,
+	friendStarsFound: number,
+	messageFound: boolean,
+	finished: boolean, -- Lauf ist beendet (gespiegelt, für andere Services)
+	pausedAt: number?, -- Zeitpunkt der aktuellen Pause (nur allein)
+	dying: boolean?, -- Sturz-Animation läuft
+	bubble: boolean?, -- schwebt in der Sternblase
+	bubbleSince: number?,
+	shieldUntil: number?, -- Schonfrist nach der Befreiung
+	immune: boolean?, -- kann gerade nicht scheitern (Teil des Sternbild-Drachen)
+}
+
+-- Der gemeinsame Lauf aller Spieler dieses Servers
+type Run = {
 	checkpoint: CFrame,
 	checkpointOrder: number,
-	collected: { [string]: boolean },
-	stardust: number,
+	shared: { [string]: boolean }, -- gemeinsam gesammelte Pickups (Ids)
 	shards: { [string]: boolean },
+	friendStars: { [string]: boolean },
 	message: boolean,
 	startTime: number,
-	begun: boolean, -- Client hat das Level vollständig geladen, Zeit läuft
+	begun: boolean, -- ein Client hat das Level vollständig geladen, Zeit läuft
 	finished: boolean,
-	deaths: number,
-	pausedAt: number?, -- Zeitpunkt der aktuellen Pause
-	dying: boolean?, -- Sturz-Animation läuft, Wiedereinstieg steht bevor
+	coop: boolean, -- irgendwann waren mindestens zwei gleichzeitig dabei
 }
 
 -- Dauer der Sturz-Inszenierung bis zum Wiedereinstieg (Sekunden)
@@ -51,11 +84,14 @@ LevelService.PlayerRespawned = Signal.new() :: Signal.Signal<Player>
 LevelService.RunStarted = Signal.new() :: Signal.Signal<Player>
 -- Ein Spieler ist gestorben (Abgrund, Gegner, Hindernis ...), vor dem Wiedereinstieg
 LevelService.Died = Signal.new() :: Signal.Signal<Player, string>
+-- Der Lauf ist geschafft (Level-Id, Koop)
+LevelService.Finished = Signal.new() :: Signal.Signal<string, boolean>
 
 local levelId: string? = nil
 local level: Model? = nil
 local startCFrame = CFrame.new(0, 10, 0)
 local sessions: { [Player]: Session } = {}
+local run: Run? = nil
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -65,9 +101,27 @@ local function send(player: Player, payload: { [string]: any })
 	Net.event(Net.Events.LevelState):FireClient(player, payload)
 end
 
-local function nearCharacter(player: Player, part: BasePart): boolean
+local function sendAll(payload: { [string]: any })
+	for player in sessions do
+		send(player, payload)
+	end
+end
+
+local function rootOf(player: Player): BasePart?
 	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+local function count(): number
+	local n = 0
+	for _ in sessions do
+		n += 1
+	end
+	return n
+end
+
+local function nearCharacter(player: Player, part: BasePart): boolean
+	local root = rootOf(player)
 	if not root then
 		return false
 	end
@@ -79,11 +133,13 @@ local function inLevel(instance: Instance): boolean
 	return level ~= nil and instance:IsDescendantOf(level)
 end
 
+local PICKUP_TAGS = { LevelTags.Stardust, LevelTags.Shard, LevelTags.Message, LevelTags.FriendStar }
+
 local function findPickup(id: string): BasePart?
 	if not level then
 		return nil
 	end
-	for _, tag in { LevelTags.Stardust, LevelTags.Shard, LevelTags.Message } do
+	for _, tag in PICKUP_TAGS do
 		for _, part in CollectionService:GetTagged(tag) do
 			if
 				part:IsA("BasePart")
@@ -111,6 +167,16 @@ local function standCFrame(marker: CFrame): CFrame
 	return CFrame.new(position) * marker.Rotation
 end
 
+-- Mehrere Spieler am selben Punkt: nebeneinander statt ineinander
+local function spread(cframe: CFrame, player: Player): CFrame
+	if count() <= 1 then
+		return cframe
+	end
+	local slot = PartyService.slotOf(player)
+	local side = (slot - 2.5) * 3.4
+	return cframe * CFrame.new(side, 0, 0)
+end
+
 local function loadLevel(id: string): boolean
 	local folder = ServerStorage:FindFirstChild("Levels")
 	local template = folder and folder:FindFirstChild(id)
@@ -125,13 +191,12 @@ local function loadLevel(id: string): boolean
 	-- Eindeutige Ids für Sammelobjekte vergeben
 	local counter = 0
 	for _, part in clone:GetDescendants() do
-		if
-			CollectionService:HasTag(part, LevelTags.Stardust)
-			or CollectionService:HasTag(part, LevelTags.Shard)
-			or CollectionService:HasTag(part, LevelTags.Message)
-		then
-			counter += 1
-			part:SetAttribute(LevelTags.PickupIdAttribute, tostring(counter))
+		for _, tag in PICKUP_TAGS do
+			if CollectionService:HasTag(part, tag) then
+				counter += 1
+				part:SetAttribute(LevelTags.PickupIdAttribute, tostring(counter))
+				break
+			end
 		end
 		if CollectionService:HasTag(part, LevelTags.Start) and part:IsA("BasePart") then
 			startCFrame = part.CFrame
@@ -148,34 +213,71 @@ local function loadLevel(id: string): boolean
 	return true
 end
 
-local function newSession(): Session
+local function newRun(): Run
 	return {
 		checkpoint = startCFrame,
 		checkpointOrder = 0,
-		collected = {},
-		stardust = 0,
+		shared = {},
 		shards = {},
+		friendStars = {},
 		message = false,
 		startTime = now(),
 		begun = false,
 		finished = false,
-		deaths = 0,
+		coop = count() >= 2,
 	}
 end
 
-local function sendStart(player: Player, session: Session)
+local function newSession(): Session
+	return {
+		collected = {},
+		stardust = 0,
+		deaths = 0,
+		rescues = 0,
+		shardsFound = 0,
+		friendStarsFound = 0,
+		messageFound = false,
+		finished = false,
+	}
+end
+
+local function sendStart(player: Player, current: Run, playBefore: boolean?)
 	local data = DataService.get(player)
 	local progress = data and data.Levels[levelId :: string]
 	send(player, {
 		Type = "Start",
 		LevelId = levelId,
-		StartTime = session.startTime,
-		Spawn = session.checkpoint,
+		StartTime = current.startTime,
+		Spawn = spread(current.checkpoint, player),
 		-- schon früher gefundene Scherben/Botschaft (werden als "Geist" angezeigt)
 		KnownShards = progress and progress.Shards or {},
 		KnownMessage = progress and progress.Message or false,
+		KnownFriendStars = progress and progress.FriendStars or {},
 		BestTime = progress and progress.BestTime,
+		-- Stand des laufenden Laufs (wer später dazukommt, sieht ihn sofort)
+		Coop = count() >= 2,
+		Checkpoint = current.checkpointOrder,
+		Shards = current.shards,
+		FriendStars = current.friendStars,
+		Message = current.message,
+		Shared = current.shared,
+		-- Cutscene vor dem Level: spielt für alle, sobald einer sie noch nicht kennt
+		PlayBefore = playBefore == true,
 	})
+end
+
+local function setBubble(player: Player, value: boolean)
+	local character = player.Character
+	if character then
+		character:SetAttribute(Coop.Attributes.Bubble, if value then true else nil)
+	end
+	local root = rootOf(player)
+	if root then
+		root.Anchored = value
+		if not value then
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
+	end
 end
 
 local function placeCharacter(player: Player, cframe: CFrame)
@@ -189,7 +291,7 @@ local function placeCharacter(player: Player, cframe: CFrame)
 	end
 end
 
-local function spawnPlayer(player: Player, cframe: CFrame)
+local function spawnPlayer(player: Player, cframe: CFrame, extra: { [string]: any }?)
 	if not player.Character or not player.Character:FindFirstChildOfClass("Humanoid") then
 		player:LoadCharacter()
 	end
@@ -206,32 +308,135 @@ local function spawnPlayer(player: Player, cframe: CFrame)
 	if current and Ragdoll.isLimp(current) then
 		Ragdoll.set(current, false)
 	end
+	local session = sessions[player]
+	if session then
+		session.bubble = nil
+		session.bubbleSince = nil
+		session.dying = nil
+	end
+	setBubble(player, false)
 	placeCharacter(player, cframe)
 	-- Der Client besitzt die Physik seiner Figur: er setzt Position, Blickrichtung
 	-- und Geschwindigkeit selbst (sonst fällt er mit altem Schwung weiter)
-	send(player, { Type = "Respawn", Spawn = cframe })
+	local payload: { [string]: any } = { Type = "Respawn", Spawn = cframe }
+	if extra then
+		for key, value in extra do
+			payload[key] = value
+		end
+	end
+	send(player, payload)
 	LevelService.PlayerRespawned:Fire(player)
 end
 
-local function startRun(player: Player)
-	local session = newSession()
-	sessions[player] = session
-	-- Merken, wo der Spieler auf der Weltkarte wieder auftaucht (auch bei Abbruch)
-	if levelId and Levels.ById[levelId] then
-		local id = levelId
-		DataService.update(player, function(data)
-			data.LastLevel = id
-		end)
+-- Spieler, die gerade wirklich spielen (nicht in der Blase, nicht im Sturz)
+function LevelService.alivePlayers(): { Player }
+	local list = {}
+	for player, session in sessions do
+		if not session.finished and not session.bubble and not session.dying and rootOf(player) then
+			table.insert(list, player)
+		end
 	end
-	LevelService.RunStarted:Fire(player)
-	spawnPlayer(player, session.checkpoint)
-	sendStart(player, session)
+	return list
 end
 
--- Tod: zurück zum letzten Checkpoint (Client blendet kurz ab)
+-- Der Spieler spielt dieses Level: merken, wo er auf der Weltkarte wieder auftaucht
+-- (auch bei Abbruch), und dass es für ihn frei ist. Wer mit Freunden in ein Level
+-- kommt, das nur der Leiter frei hatte, kann es danach auch allein spielen.
+local function remember(player: Player)
+	local id = levelId
+	if not id or not Levels.ById[id] then
+		return
+	end
+	-- im Studio-Test (echter Spielstand) nichts freischalten: dort darf man alles laden
+	local unlock = not RunService:IsStudio() or Places.StudioMockData
+	DataService.update(player, function(data)
+		data.LastLevel = id
+		if unlock then
+			DataService.levelProgress(data, id).Unlocked = true
+		end
+	end)
+end
+
+-- Neuer Lauf für alle (Level-Start, Neustart, nächstes Level)
+local function startRun()
+	local current = newRun()
+	run = current
+	for player in sessions do
+		sessions[player] = newSession()
+	end
+	local def = levelId and Levels.ById[levelId]
+	local playBefore = SceneService.open(def and def.CutsceneBefore)
+	for player in sessions do
+		remember(player)
+		LevelService.RunStarted:Fire(player)
+		spawnPlayer(player, spread(current.checkpoint, player))
+		sendStart(player, current, playBefore)
+	end
+end
+
+-- Spieler kommt zu einem laufenden Lauf dazu (später angekommen, Wiederbeitritt)
+local function joinRun(player: Player, current: Run)
+	sessions[player] = newSession()
+	if count() >= 2 then
+		current.coop = true
+	end
+	remember(player)
+	spawnPlayer(player, spread(current.checkpoint, player))
+	sendStart(player, current)
+	-- die anderen erfahren, dass jetzt gemeinsam gespielt wird
+	for other in sessions do
+		if other ~= player then
+			send(other, { Type = "Coop", Coop = count() >= 2 })
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Scheitern: allein zurück zum Checkpoint, im Koop in die Sternblase
+---------------------------------------------------------------------------
+
+-- Alle sind gescheitert: gemeinsam zurück zum Checkpoint
+local function wipe()
+	local current = run
+	if not current or current.finished then
+		return
+	end
+	for player, session in sessions do
+		if session.bubble or session.dying then
+			spawnPlayer(player, spread(current.checkpoint, player), { Wipe = true })
+		end
+	end
+end
+
+local function enterBubble(player: Player, session: Session)
+	local character = player.Character
+	local root = rootOf(player)
+	if not character or not root then
+		return
+	end
+	if Ragdoll.isLimp(character) then
+		Ragdoll.set(character, false)
+	end
+	session.bubble = true
+	session.bubbleSince = os.clock()
+	-- nie unter dem Level erscheinen: mindestens auf Höhe des Checkpoints schweben
+	local current = run
+	local floorY = if current then current.checkpoint.Position.Y else root.Position.Y
+	local position = Vector3.new(root.Position.X, math.max(root.Position.Y, floorY), root.Position.Z)
+	character:PivotTo(CFrame.new(position))
+	setBubble(player, true)
+	send(player, { Type = "Bubble" })
+end
+
+-- Tod: allein zurück zum letzten Checkpoint (Client blendet kurz ab); im Koop in
+-- die Sternblase, solange noch jemand spielt
 function LevelService.kill(player: Player, reason: string)
 	local session = sessions[player]
-	if not session or session.finished or session.dying then
+	local current = run
+	if not session or not current or current.finished or session.dying or session.bubble then
+		return
+	end
+	if session.immune or (session.shieldUntil and os.clock() < session.shieldUntil) then
 		return
 	end
 	session.dying = true
@@ -243,54 +448,187 @@ function LevelService.kill(player: Player, reason: string)
 	if character then
 		Ragdoll.set(character, true)
 	end
-	send(player, { Type = "Died", Reason = reason, Delay = delay })
+	local others = #LevelService.alivePlayers() > 0
+	send(player, { Type = "Died", Reason = reason, Delay = delay, Bubble = others })
 	LevelService.Died:Fire(player, reason)
 	task.delay(delay, function()
-		if sessions[player] == session then
-			session.dying = false
-			spawnPlayer(player, session.checkpoint)
+		if sessions[player] ~= session or run ~= current or not session.dying then
+			return
+		end
+		-- (der Stürzende selbst zählt hier noch nicht als spielend)
+		if #LevelService.alivePlayers() > 0 then
+			session.dying = nil
+			enterBubble(player, session)
+		else
+			-- niemand spielt mehr: diesen und alle in Blasen zurück zum Checkpoint
+			wipe()
 		end
 	end)
 end
 
+local function revive(player: Player, session: Session, rescuer: Player)
+	local rescuerRoot = rootOf(rescuer)
+	if not rescuerRoot then
+		return
+	end
+	session.shieldUntil = os.clock() + Coop.Bubble.Shield
+	local helper = sessions[rescuer]
+	if helper then
+		helper.rescues += 1
+	end
+	DataService.update(rescuer, function(data)
+		data.Coop.Rescues += 1
+	end)
+	local cframe = CFrame.new(rescuerRoot.Position + Vector3.new(0, 1.5, 0)) * rescuerRoot.CFrame.Rotation
+	spawnPlayer(player, cframe, { Revived = true, By = rescuer.UserId })
+	send(rescuer, { Type = "Rescued", UserId = player.UserId })
+end
+
+-- Blasen schweben zum nächsten Mitspieler; berührt er sie, ist der Freund befreit
+local function updateBubbles(dt: number)
+	local current = run
+	if not current or current.finished then
+		return
+	end
+	local alive = LevelService.alivePlayers()
+	local bubbles = 0
+	for player, session in sessions do
+		if not session.bubble then
+			continue
+		end
+		bubbles += 1
+		local root = rootOf(player)
+		local character = player.Character
+		if not root or not character then
+			continue
+		end
+		local nearest: Player? = nil
+		local nearestDistance = math.huge
+		for _, other in alive do
+			local otherRoot = rootOf(other)
+			if otherRoot then
+				local distance = (otherRoot.Position - root.Position).Magnitude
+				if distance < nearestDistance then
+					nearest, nearestDistance = other, distance
+				end
+			end
+		end
+		if not nearest then
+			continue
+		end
+		local targetRoot = rootOf(nearest) :: BasePart
+		local armed = os.clock() - (session.bubbleSince or 0) > Coop.Bubble.Arm
+		if armed and nearestDistance < Coop.Bubble.Touch then
+			revive(player, session, nearest)
+			continue
+		end
+		-- Heranschweben, bis sie nah beim Mitspieler ist – dann bleibt sie stehen. Sie weicht
+		-- nie zurück: wer auf sie zuläuft oder hineinspringt, berührt sie auch.
+		local flat =
+			Vector3.new(targetRoot.Position.X - root.Position.X, 0, targetRoot.Position.Z - root.Position.Z)
+		-- Fliegt der Mitspieler als Sternbild-Drache, holt die Blase ihn ein und berührt ihn
+		-- von selbst (er kann im Flug nicht stehen bleiben, um sie abzuholen)
+		local targetCharacter = nearest.Character
+		local flying = targetCharacter ~= nil
+			and targetCharacter:GetAttribute(DragonFlight.Attributes.Flying) ~= nil
+		local follow = if flying then 0 else Coop.Bubble.Follow
+		local speed = if flying
+			then math.max(Coop.Bubble.Speed, targetRoot.AssemblyLinearVelocity.Magnitude * 1.3 + 12)
+			else Coop.Bubble.Speed
+		local goalY = targetRoot.Position.Y + (if flying then 0 else Coop.Bubble.Height)
+		local move = Vector3.new(0, goalY - root.Position.Y, 0)
+		if flat.Magnitude > follow then
+			move += flat.Unit * (flat.Magnitude - follow)
+		end
+		if move.Magnitude > 0.05 then
+			local step = math.min(move.Magnitude, speed * dt)
+			character:PivotTo(CFrame.new(root.Position + move.Unit * step))
+		end
+	end
+	-- alle in Blasen (z. B. der letzte Spielende ist gegangen): gemeinsam neu beginnen
+	if bubbles > 0 and #alive == 0 then
+		local anyDying = false
+		for _, session in sessions do
+			if session.dying then
+				anyDying = true
+			end
+		end
+		if not anyDying then
+			wipe()
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Sammeln, Checkpoints, Ziel
+---------------------------------------------------------------------------
+
 local function onCollect(player: Player, id: unknown)
 	local session = sessions[player]
-	if not session or session.finished or type(id) ~= "string" or session.collected[id] then
+	local current = run
+	if not session or not current or current.finished or type(id) ~= "string" or session.bubble then
+		return
+	end
+	if session.collected[id] or current.shared[id] then
 		return
 	end
 	local part = findPickup(id)
 	if not part or not nearCharacter(player, part) then
 		return
 	end
-	session.collected[id] = true
 
+	local collected = Net.event(Net.Events.Collected)
+	if CollectionService:HasTag(part, LevelTags.Stardust) then
+		-- Sternenstaub sammelt jeder für sich
+		session.collected[id] = true
+		local value = part:GetAttribute("Value")
+		session.stardust += if type(value) == "number" then value else 1
+		collected:FireClient(player, id, "Stardust", session.stardust, player.UserId)
+		return
+	end
+
+	-- alles andere zählt für die ganze Gruppe
 	local kind: string
 	if CollectionService:HasTag(part, LevelTags.Shard) then
 		kind = "Shard"
 		local shardId = part:GetAttribute("ShardId")
-		session.shards[if type(shardId) == "string" then shardId else id] = true
-	elseif CollectionService:HasTag(part, LevelTags.Message) then
-		kind = "Message"
-		session.message = true
+		current.shards[if type(shardId) == "string" then shardId else id] = true
+		session.shardsFound += 1
+	elseif CollectionService:HasTag(part, LevelTags.FriendStar) then
+		-- Freundessterne gibt es nur gemeinsam
+		if count() < 2 then
+			return
+		end
+		kind = "FriendStar"
+		local starId = part:GetAttribute("StarId")
+		current.friendStars[if type(starId) == "string" then starId else id] = true
+		session.friendStarsFound += 1
 	else
-		kind = "Stardust"
-		local value = part:GetAttribute("Value")
-		session.stardust += if type(value) == "number" then value else 1
+		kind = "Message"
+		current.message = true
+		session.messageFound = true
 	end
-	Net.event(Net.Events.Collected):FireClient(player, id, kind, session.stardust)
+	current.shared[id] = true
+	for other, otherSession in sessions do
+		collected:FireClient(other, id, kind, otherSession.stardust, player.UserId)
+	end
 end
 
 local function onCheckpoint(player: Player, order: unknown)
 	local session = sessions[player]
-	if not session or session.finished or type(order) ~= "number" or order <= session.checkpointOrder then
+	local current = run
+	if not session or not current or current.finished or session.bubble then
+		return
+	end
+	if type(order) ~= "number" or order <= current.checkpointOrder then
 		return
 	end
 	for _, part in CollectionService:GetTagged(LevelTags.Checkpoint) do
 		if part:IsA("BasePart") and inLevel(part) and part:GetAttribute("Order") == order then
 			if nearCharacter(player, part) then
-				session.checkpointOrder = order
-				session.checkpoint = standCFrame(part.CFrame)
-				send(player, { Type = "Checkpoint", Order = order })
+				current.checkpointOrder = order
+				current.checkpoint = standCFrame(part.CFrame)
+				sendAll({ Type = "Checkpoint", Order = order, By = player.UserId })
 			end
 			return
 		end
@@ -299,22 +637,174 @@ end
 
 local function nextLevelId(id: string): string?
 	local current = Levels.ById[id]
-	if not current then
+	-- Geheim- und Speziallevel stehen außerhalb der Reihe: von dort geht es zur Karte
+	if not current or current.Kind == "Secret" or current.Kind == "Special" then
 		return nil
 	end
 	for _, def in Levels.List do
-		if def.World == current.World and def.Order == current.Order + 1 then
+		if
+			def.World == current.World
+			and def.Order == current.Order + 1
+			and (def.Kind == "Level" or def.Kind == "Boss")
+		then
 			return def.Id
 		end
 	end
 	return nil
 end
 
-local finish: (player: Player, session: Session, secretExit: boolean) -> ()
+-- Auszeichnungen für das gemeinsame Ergebnis: wer hat was am meisten gemacht?
+local function awards(): { [Player]: { string } }
+	local result: { [Player]: { string } } = {}
+	for player in sessions do
+		result[player] = {}
+	end
+	local function best(id: string, value: (session: Session) -> number, least: boolean?)
+		local winner: Player? = nil
+		local top = if least then math.huge else 0
+		local tie = false
+		for player, session in sessions do
+			local amount = value(session)
+			if (least and amount < top) or (not least and amount > top) then
+				winner, top, tie = player, amount, false
+			elseif amount == top then
+				tie = true
+			end
+		end
+		if winner and not tie then
+			table.insert(result[winner], id)
+		end
+	end
+	best("Stardust", function(session)
+		return session.stardust
+	end)
+	best("Rescuer", function(session)
+		return session.rescues
+	end)
+	best("Shards", function(session)
+		return session.shardsFound
+	end)
+	best("FriendStars", function(session)
+		return session.friendStarsFound
+	end)
+	best("Bubbles", function(session)
+		return session.deaths
+	end)
+	for player, session in sessions do
+		if session.deaths == 0 then
+			table.insert(result[player], "Flawless")
+		end
+	end
+	return result
+end
+
+local function finish(secretExit: boolean)
+	local current = run
+	if not current or current.finished or not levelId then
+		return
+	end
+	current.finished = true
+	local time = now() - current.startTime
+	local id = levelId
+	local def = Levels.ById[id]
+	local coop = count() >= 2
+	local earned = if coop then awards() else {}
+	-- Cutscene nach dem Ziel: für alle, sobald einer sie noch nicht kennt
+	local playAfter = SceneService.open(def and def.CutsceneAfter)
+
+	-- Beiträge aller für den gemeinsamen Ergebnis-Screen
+	local members = {}
+	for player, session in sessions do
+		session.finished = true
+		local bonus = if coop then math.floor(session.stardust * Coop.StardustBonus + 0.5) else 0
+		table.insert(members, {
+			UserId = player.UserId,
+			Name = player.DisplayName,
+			Slot = PartyService.slotOf(player),
+			Stardust = session.stardust,
+			Bonus = bonus,
+			Deaths = session.deaths,
+			Rescues = session.rescues,
+			Shards = session.shardsFound,
+			FriendStars = session.friendStarsFound,
+			Message = session.messageFound,
+			Awards = earned[player] or {},
+		})
+	end
+	table.sort(members, function(a, b)
+		return a.Slot < b.Slot
+	end)
+
+	for player, session in sessions do
+		-- wer noch in der Blase hängt, steht fürs Ergebnis wieder auf den Beinen
+		if session.bubble or session.dying then
+			spawnPlayer(player, spread(current.checkpoint, player))
+		end
+		local bonus = if coop then math.floor(session.stardust * Coop.StardustBonus + 0.5) else 0
+		local result = {
+			Type = "Result",
+			LevelId = id,
+			Time = time,
+			BestTime = time,
+			NewBest = true,
+			Stardust = session.stardust,
+			Bonus = bonus,
+			Shards = current.shards,
+			ShardsTotal = def and def.Shards or 3,
+			FriendStars = current.friendStars,
+			FriendStarsTotal = def and def.FriendStars or 0,
+			Message = current.message,
+			MessageKey = def and def.MessageKey,
+			Deaths = session.deaths,
+			NextLevel = nextLevelId(id),
+			SecretExit = secretExit,
+			Unlocked = {} :: { string }, -- durch diesen Abschluss neu freigeschaltete Level
+			Coop = coop,
+			Players = members,
+			Leader = PartyService.isLeader(player),
+			PlayAfter = playAfter,
+		}
+
+		DataService.update(player, function(data)
+			local before = Progress.unlockedSet(DataService.snapshot(data))
+			local progress = DataService.levelProgress(data, id)
+			if secretExit then
+				data.Secrets[id] = true
+			end
+			progress.Completed = true
+			for shardId in current.shards do
+				progress.Shards[shardId] = true
+			end
+			for starId in current.friendStars do
+				progress.FriendStars[starId] = true
+			end
+			progress.Message = progress.Message or current.message
+			if progress.BestTime == nil or time < progress.BestTime then
+				progress.BestTime = time
+			else
+				result.NewBest = false
+			end
+			result.BestTime = progress.BestTime
+			data.Stardust += session.stardust + bonus
+			data.Stats.Deaths += session.deaths
+			if coop then
+				data.Coop.Levels += 1
+			end
+			for unlockedId in Progress.unlockedSet(DataService.snapshot(data)) do
+				if not before[unlockedId] then
+					table.insert(result.Unlocked, unlockedId)
+				end
+			end
+		end)
+		send(player, result)
+	end
+	LevelService.Finished:Fire(id, coop)
+end
 
 local function onGoal(player: Player)
 	local session = sessions[player]
-	if not session or session.finished or not levelId then
+	local current = run
+	if not session or not current or current.finished or session.bubble or not levelId then
 		return
 	end
 	-- Ein Level kann mehrere Ziele haben (normales Tor + geheimer Ausgang):
@@ -329,58 +819,7 @@ local function onGoal(player: Player)
 	if not goalPart then
 		return
 	end
-	finish(player, session, goalPart:GetAttribute("Secret") == true)
-end
-
-function finish(player: Player, session: Session, secretExit: boolean)
-	session.finished = true
-	local time = now() - session.startTime
-	local id = levelId :: string
-	local def = Levels.ById[id]
-
-	local result = {
-		Type = "Result",
-		LevelId = id,
-		Time = time,
-		BestTime = time,
-		NewBest = true,
-		Stardust = session.stardust,
-		Shards = session.shards,
-		ShardsTotal = def and def.Shards or 3,
-		Message = session.message,
-		MessageKey = def and def.MessageKey,
-		Deaths = session.deaths,
-		NextLevel = nextLevelId(id),
-		SecretExit = secretExit,
-		Unlocked = {} :: { string }, -- durch diesen Abschluss neu freigeschaltete Level
-	}
-
-	DataService.update(player, function(data)
-		local before = Progress.unlockedSet(DataService.snapshot(data))
-		local progress = DataService.levelProgress(data, id)
-		if secretExit then
-			data.Secrets[id] = true
-		end
-		progress.Completed = true
-		for shardId in session.shards do
-			progress.Shards[shardId] = true
-		end
-		progress.Message = progress.Message or session.message
-		if progress.BestTime == nil or time < progress.BestTime then
-			progress.BestTime = time
-		else
-			result.NewBest = false
-		end
-		result.BestTime = progress.BestTime
-		data.Stardust += session.stardust
-		data.Stats.Deaths += session.deaths
-		for unlockedId in Progress.unlockedSet(DataService.snapshot(data)) do
-			if not before[unlockedId] then
-				table.insert(result.Unlocked, unlockedId)
-			end
-		end
-	end)
-	send(player, result)
+	finish(goalPart:GetAttribute("Secret") == true)
 end
 
 local function unloadLevel()
@@ -390,48 +829,122 @@ local function unloadLevel()
 	end
 end
 
+---------------------------------------------------------------------------
+-- Pause-Menü und Ergebnis-Screen
+---------------------------------------------------------------------------
+
+local function travelFailed(player: Player)
+	send(player, {
+		Type = "TravelFailed",
+		Reason = if RunService:IsStudio() then "travel.studio" else "travel.error.failed",
+	})
+end
+
+-- Die ganze Gruppe gemeinsam zurück auf die Weltkarte
+local function groupToLobby(leader: Player)
+	local party = PartyService.partyOf(leader)
+	local current = run
+	local players = if party then PartyService.playersOf(party) else { leader }
+	for _, player in players do
+		if player ~= leader then
+			send(player, { Type = "GroupTravel", Destination = "Lobby" })
+		end
+	end
+	if #players > 1 then
+		-- Frist: die Mitspieler melden erst ihren Ladebildschirm als Teleport-Bild an
+		-- (der Leiter hat das schon getan, bevor er die Rückreise angefragt hat)
+		task.wait(Travel.PrepareTime)
+		players = if party then PartyService.playersOf(party) else { leader }
+	end
+	local completed = current ~= nil and current.finished
+	local ok, err
+	if party and PartyService.isStored(party) then
+		PartyService.beginTransit(party, "Lobby", nil, levelId)
+		ok, err = Travel.partyToLobby(players, levelId, completed, party.Id, PartyService.lobbyOf(party))
+		if not ok then
+			PartyService.cancelTransit(party)
+		end
+	else
+		ok, err = Travel.toLobby(leader, levelId, completed)
+	end
+	if not ok then
+		warn(`[LevelService] Zurück zur Lobby nicht möglich: {err}`)
+		for _, player in players do
+			travelFailed(player)
+		end
+	end
+end
+
 local function onAction(player: Player, action: unknown)
 	local session = sessions[player]
+	local current = run
+	local alone = count() <= 1
+	local leader = PartyService.isLeader(player)
 	if action == "Restart" then
-		startRun(player)
-	elseif action == "Begin" and session and not session.begun then
+		-- im Koop entscheidet der Leiter über den Neustart für alle
+		if session and (alone or leader) then
+			startRun()
+		end
+	elseif action == "Begin" and session and current then
 		-- Level ist beim Client vollständig geladen: erst jetzt läuft die Zeit
-		session.begun = true
-		session.startTime = now()
-		send(player, { Type = "Resumed", StartTime = session.startTime })
-	elseif action == "Pause" and session and not session.finished then
-		session.pausedAt = session.pausedAt or now()
-	elseif action == "Resume" and session and session.pausedAt then
+		if not current.begun then
+			current.begun = true
+			current.startTime = now()
+			sendAll({ Type = "Resumed", StartTime = current.startTime })
+		else
+			send(player, { Type = "Resumed", StartTime = current.startTime })
+		end
+	elseif action == "Pause" and session and current and not current.finished then
+		-- nur allein hält die Pause die Zeit an
+		if alone then
+			session.pausedAt = session.pausedAt or now()
+		end
+	elseif action == "Resume" and session and current and session.pausedAt then
 		-- Pausenzeit zählt nicht zur Levelzeit
-		session.startTime += now() - session.pausedAt
+		current.startTime += now() - session.pausedAt
 		session.pausedAt = nil
-		send(player, { Type = "Resumed", StartTime = session.startTime })
+		send(player, { Type = "Resumed", StartTime = current.startTime })
 	elseif action == "Next" and levelId then
 		local nextId = nextLevelId(levelId)
 		local data = DataService.get(player)
 		if not nextId or not data or not DataService.isUnlocked(data, nextId) then
 			return
 		end
-		if RunService:IsStudio() then
-			-- Studio: kein Teleport möglich, nächstes Level direkt hier laden
+		if not alone and not leader then
+			return
+		end
+		if RunService:IsStudio() or not alone then
+			-- Studio: kein Teleport möglich. Koop: die Gruppe bleibt auf ihrem Server
+			-- zusammen. In beiden Fällen das nächste Level direkt hier laden.
+			for other in sessions do
+				if other ~= player then
+					send(other, { Type = "GroupTravel", Destination = "Level", LevelId = nextId })
+				end
+			end
 			unloadLevel()
 			if loadLevel(nextId) then
-				startRun(player)
+				startRun()
 			end
 		else
 			Travel.toLevel(player, nextId)
 		end
 	elseif action == "Lobby" then
-		local ok, err = Travel.toLobby(player, levelId, session ~= nil and session.finished)
-		if not ok then
-			warn(`[LevelService] Zurück zur Lobby nicht möglich: {err}`)
-			send(player, {
-				Type = "TravelFailed",
-				Reason = if RunService:IsStudio() then "travel.studio" else "travel.error.failed",
-			})
+		if alone or leader then
+			groupToLobby(player)
+		else
+			-- Mitglied geht allein: es bleibt in der Party und kann zurückkehren
+			local ok, err = Travel.toLobby(player, levelId, current ~= nil and current.finished)
+			if not ok then
+				warn(`[LevelService] Zurück zur Lobby nicht möglich: {err}`)
+				travelFailed(player)
+			end
 		end
 	end
 end
+
+---------------------------------------------------------------------------
+-- Kommen und Gehen
+---------------------------------------------------------------------------
 
 local function resolveLevelFor(player: Player): string?
 	if RunService:IsStudio() then
@@ -453,8 +966,16 @@ local function onPlayerAdded(player: Player)
 	if not data then
 		return
 	end
-	-- Freischaltung prüfen (im Studio-Testmodus dürfen alle Level getestet werden)
-	if not RunService:IsStudio() and not DataService.isUnlocked(data, id) then
+	-- Gruppe des Spielers steht fest, bevor er spawnt (Platz bestimmt Farbe und Spawn)
+	local party = PartyService.waitFor(player, 8)
+	if not player.Parent then
+		return
+	end
+	-- Freischaltung prüfen (im Studio-Testmodus dürfen alle Level getestet werden).
+	-- In einer Party zählt, was der Leiter freigeschaltet hat: die Lobby hat das vor
+	-- dem Start geprüft und das Level in der Party vermerkt.
+	local withParty = party ~= nil and PartyService.isStored(party) and party.LevelId == id
+	if not RunService:IsStudio() and not withParty and not DataService.isUnlocked(data, id) then
 		Travel.toLobby(player)
 		return
 	end
@@ -464,67 +985,128 @@ local function onPlayerAdded(player: Player)
 			return
 		end
 	end
-	startRun(player)
+	local current = run
+	if current and not current.finished then
+		joinRun(player, current)
+	else
+		sessions[player] = newSession()
+		startRun()
+	end
+end
+
+local function onPlayerRemoving(player: Player)
+	sessions[player] = nil
+	local remaining = count()
+	if remaining == 0 then
+		return
+	end
+	sendAll({ Type = "Coop", Coop = remaining >= 2 })
 end
 
 -- Fall ins Leere
 local function watchVoid()
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt)
+		updateBubbles(dt)
 		elapsed += dt
 		if elapsed < 0.25 or not level then
 			return
 		end
 		elapsed = 0
+		local current = run
+		if not current or current.finished then
+			return
+		end
 		local void = level:GetAttribute("VoidHeight")
 		local height = if type(void) == "number" then void else LevelTags.DefaultVoidHeight
 		for player, session in sessions do
-			local character = player.Character
-			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if root and root.Position.Y < height and not session.finished then
+			local root = rootOf(player)
+			if
+				root
+				and root.Position.Y < height
+				and not session.bubble
+				and not session.dying
+				and not session.immune
+			then
 				LevelService.kill(player, "Void")
 			end
 		end
 	end)
 end
 
--- Wiedereinstiegspunkt setzen (z. B. zwischen den Phasen eines Bosskampfs)
-function LevelService.setCheckpoint(player: Player, cframe: CFrame)
-	local session = sessions[player]
-	if session then
-		session.checkpoint = cframe
+---------------------------------------------------------------------------
+-- Schnittstelle für andere Services (Boss, Gegner, Sternbilder)
+---------------------------------------------------------------------------
+
+-- Wiedereinstiegspunkt der Gruppe setzen (z. B. zwischen den Phasen eines Bosskampfs)
+function LevelService.setCheckpoint(_player: Player?, cframe: CFrame)
+	local current = run
+	if current then
+		current.checkpoint = cframe
 	end
 end
 
--- Belohnung außerhalb von Sammelobjekten (z. B. Sternenregen nach dem Boss)
+-- Belohnung außerhalb von Sammelobjekten (z. B. Sternenregen nach dem Boss).
+-- Sternenstaub für diesen Spieler, die Scherbe für alle.
 function LevelService.award(player: Player, stardust: number, shardId: string?)
 	local session = sessions[player]
-	if not session or session.finished then
+	local current = run
+	if not session or not current or current.finished then
 		return
 	end
 	session.stardust += stardust
 	if shardId then
-		session.shards[shardId] = true
+		current.shards[shardId] = true
 	end
 	send(player, { Type = "Award", Stardust = session.stardust, Shard = shardId })
 end
 
 -- Level ohne Sternentor abschließen (Bosskampf gewonnen)
-function LevelService.complete(player: Player)
-	local session = sessions[player]
-	if session and not session.finished and levelId then
-		finish(player, session, false)
-	end
+function LevelService.complete(_player: Player?)
+	finish(false)
 end
 
+-- Alle, die im laufenden Lauf dabei sind (auch wer gerade in der Blase schwebt)
 function LevelService.players(): { Player }
 	local list = {}
-	for player, session in sessions do
-		if not session.finished then
+	local current = run
+	if current and not current.finished then
+		for player in sessions do
 			table.insert(list, player)
 		end
 	end
 	return list
+end
+
+-- Spieler kann vorübergehend nicht scheitern (Sternbild-Drache)
+function LevelService.setImmune(player: Player, value: boolean)
+	local session = sessions[player]
+	if session then
+		session.immune = if value then true else nil
+	end
+end
+
+-- Schonfrist: so lange kann der Spieler nicht scheitern
+function LevelService.protect(player: Player, seconds: number)
+	local session = sessions[player]
+	if session then
+		session.shieldUntil = os.clock() + seconds
+	end
+end
+
+-- Nummer des Checkpoints, an dem die Gruppe wieder einsteigt (0 = Start)
+function LevelService.getCheckpointOrder(): number
+	local current = run
+	return if current then current.checkpointOrder else 0
+end
+
+function LevelService.isCoop(): boolean
+	return count() >= 2
+end
+
+function LevelService.isBubbled(player: Player): boolean
+	local session = sessions[player]
+	return session ~= nil and (session.bubble == true or session.dying == true)
 end
 
 function LevelService.getLevel(): Model?
@@ -536,11 +1118,11 @@ function LevelService.getSession(player: Player): Session?
 end
 
 function LevelService.start()
-	Net.event(Net.Events.Collect).OnServerEvent:Connect(onCollect)
-	Net.event(Net.Events.Checkpoint).OnServerEvent:Connect(onCheckpoint)
-	Net.event(Net.Events.ReachGoal).OnServerEvent:Connect(onGoal)
-	Net.event(Net.Events.LevelAction).OnServerEvent:Connect(onAction)
-	Net.event(Net.Events.Died).OnServerEvent:Connect(function(player, reason)
+	Net.on(Net.Events.Collect, onCollect)
+	Net.on(Net.Events.Checkpoint, onCheckpoint)
+	Net.on(Net.Events.ReachGoal, onGoal)
+	Net.on(Net.Events.LevelAction, onAction)
+	Net.on(Net.Events.Died, function(player, reason)
 		LevelService.kill(player, if type(reason) == "string" then reason else "Hazard")
 	end)
 
@@ -548,9 +1130,7 @@ function LevelService.start()
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
 	end
-	Players.PlayerRemoving:Connect(function(player)
-		sessions[player] = nil
-	end)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	watchVoid()
 end
 

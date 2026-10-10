@@ -1,6 +1,7 @@
 --!strict
 -- Vereinheitlichte Eingaben für Tastatur, Controller und Touch.
--- Aktionen: "Jump", "Sprint" (halten) und "Action" (Stampfen/Weitsprung).
+-- Aktionen: "Jump", "Sprint" (halten), "Action" (Stampfen/Weitsprung) und
+-- "Link" (halten: mit Freunden zu einem Sternbild verbinden, nur im Koop).
 -- Touch-Buttons der UI rufen InputController.set(...) auf, der Touch-Stick
 -- InputController.setTouchMove(...). Bewegung: WASD/Pfeile, linker Stick, Touch-Stick.
 -- Die Roblox-Standardsteuerung ist im Gameplay-Place abgeschaltet (Scriptable).
@@ -11,7 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Signal = require(ReplicatedStorage:WaitForChild("Shared").Util.Signal)
 
-export type ActionName = "Jump" | "Sprint" | "Action"
+export type ActionName = "Jump" | "Sprint" | "Action" | "Link"
 
 local BINDINGS: { [ActionName]: { Enum.KeyCode } } = {
 	Jump = { Enum.KeyCode.Space, Enum.KeyCode.ButtonA },
@@ -23,6 +24,7 @@ local BINDINGS: { [ActionName]: { Enum.KeyCode } } = {
 		Enum.KeyCode.ButtonX,
 		Enum.KeyCode.ButtonL2,
 	},
+	Link = { Enum.KeyCode.F, Enum.KeyCode.ButtonL1 },
 }
 
 local InputController = {}
@@ -122,6 +124,11 @@ local function rawMove(): Vector2
 	end
 	move += touchMove
 	return if move.Magnitude > 1 then move.Unit else move
+end
+
+-- Rohe Stick-/Tasten-Eingabe (x = rechts, y = vorwärts), z. B. zum Lenken des Drachen
+function InputController.getRawMove(): Vector2
+	return if enabled then rawMove() else Vector2.zero
 end
 
 -- Bewegungsrichtung relativ zur Kamera als flacher Weltvektor (Länge 0..1)

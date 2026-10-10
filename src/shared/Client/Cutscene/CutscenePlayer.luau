@@ -124,6 +124,29 @@ function CutscenePlayer.isPlaying(): boolean
 	return current ~= nil
 end
 
+-- Koop: darf diese Szene gerade übersprungen werden? Liefert die Funktion false,
+-- läuft die Szene weiter (z. B. weil erst alle zustimmen müssen).
+local skipGate: ((id: string) -> boolean)? = nil
+
+function CutscenePlayer.setSkipGate(gate: ((id: string) -> boolean)?)
+	skipGate = gate
+end
+
+-- Laufende Szene sofort überspringen (Abstimmung der Gruppe ist durch)
+function CutscenePlayer.forceSkip(id: string?)
+	local ctx = current
+	if ctx and (id == nil or ctx.def.Id == id) then
+		ctx.skipped = true
+	end
+end
+
+-- Koop: Figuren der Mitspieler, die in Szenen mit der Spielfigur neben ihr stehen
+local companions: (() -> { Model })? = nil
+
+function CutscenePlayer.setCompanions(provider: (() -> { Model })?)
+	companions = provider
+end
+
 -- UI-Knopf "Überspringen" gedrückt/losgelassen
 function CutscenePlayer.setSkipHeld(held: boolean)
 	uiHold = held
@@ -449,10 +472,65 @@ end
 -- Die Spielfigur gehört an diese Stelle. Steht sie schon dort (erstes
 -- Abspielen), passiert nichts; sonst (Erinnerungen-Menü) vertritt sie eine
 -- eingefrorene Kopie.
+-- Eingefrorene Kopie einer Figur für die Bühne (atmet, kollidiert mit nichts)
+local function freezeCopy(character: Model): Model?
+	local archivable = character.Archivable
+	character.Archivable = true
+	local copy = character:Clone()
+	character.Archivable = archivable
+	if not copy then
+		return nil
+	end
+	for _, descendant in copy:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.Anchored = descendant.Name == "HumanoidRootPart"
+			descendant.CanCollide = false
+			descendant.CanQuery = false
+			descendant.CanTouch = false
+			descendant.LocalTransparencyModifier = 0
+		elseif descendant:IsA("LuaSourceContainer") or descendant:IsA("Sound") then
+			descendant:Destroy()
+		elseif descendant:IsA("Humanoid") then
+			descendant.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			descendant.EvaluateStateMachine = false
+		end
+	end
+	return copy
+end
+
+-- Koop: die Mitspieler stehen als Kopien links und rechts neben der Spielfigur
+local function placeCompanions(ctx, at: Vector3, yaw: number)
+	local old = ctx.folder:FindFirstChild("Companions")
+	if old then
+		old:Destroy()
+	end
+	local provider = companions
+	if not provider then
+		return
+	end
+	local holder = Instance.new("Folder")
+	holder.Name = "Companions"
+	holder.Parent = ctx.folder
+	local frame = CFrame.new(at) * CFrame.Angles(0, yaw, 0)
+	local offsets = { Vector3.new(-3.6, 0, 1.6), Vector3.new(3.6, 0, 1.6), Vector3.new(0, 0, 3.8) }
+	for index, character in provider() do
+		local offset = offsets[index]
+		local copy = if offset then freezeCopy(character) else nil
+		if copy and offset then
+			copy.Name = "Companion" .. index
+			copy:PivotTo(frame * CFrame.new(offset))
+			copy.Parent = holder
+			AnimationController.attach(copy, AnimationController.idleState)
+		end
+	end
+end
+
 function Handlers.Player(ctx, step)
 	local at = world(ctx, step.At or Vector3.zero)
 	local position = playerPosition()
 	local character = player.Character
+	local _, stageYaw = ctx.space:ToOrientation()
+	placeCompanions(ctx, at, stageYaw + math.rad(step.Face or 0))
 	if not character or not position or (position - at).Magnitude <= (step.Radius or 30) then
 		return
 	end
@@ -1038,7 +1116,14 @@ local function updateSkip(ctx: Context)
 		local progress = math.clamp((os.clock() - (holdStart :: number)) / SKIP_HOLD, 0, 1)
 		CutsceneStore:set({ skip = progress })
 		if progress >= 1 then
-			ctx.skipped = true
+			if skipGate and not skipGate(ctx.def.Id) then
+				-- noch nicht: Stimme ist abgegeben, der Balken beginnt von vorn
+				holdStart = nil
+				uiHold = false
+				CutsceneStore:set({ skip = 0 })
+			else
+				ctx.skipped = true
+			end
 		end
 	elseif holdStart then
 		holdStart = nil

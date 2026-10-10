@@ -60,6 +60,7 @@ local Sounds: { [string]: SoundDef } = {
 	--   "Circadian (b 60)"       Staunen, warme Streicher         -> 1-8 Die lange Nacht
 	--   "Levitate (a 60)"        gefühlvolle Geige und Harfe      -> 1-S Geheimlevel
 	--   "Stalking the Prey 60"   tiefe Trommeln, drohende Bläser  -> 1-B Aufstieg zum Turm
+	--   "Into the Blue Sky (b 60)"  weit, aufsteigend             -> 1-D Drachenflug
 	MusicDawn = { Id = rbx(9042589035), Group = "Music", Volume = 0.4, Looped = true },
 	MusicForest = { Id = rbx(9043585893), Group = "Music", Volume = 0.45, Looped = true },
 	MusicDandelion = { Id = rbx(9043170690), Group = "Music", Volume = 0.38, Looped = true },
@@ -68,6 +69,7 @@ local Sounds: { [string]: SoundDef } = {
 	MusicWindmill = { Id = rbx(9044408038), Group = "Music", Volume = 0.42, Looped = true },
 	MusicNight = { Id = rbx(9043416517), Group = "Music", Volume = 0.45, Looped = true },
 	MusicSecret = { Id = rbx(9043494906), Group = "Music", Volume = 0.45, Looped = true },
+	MusicDragon = { Id = rbx(1842008726), Group = "Music", Volume = 0.45, Looped = true },
 	MusicTower = { Id = rbx(1835248722), Group = "Music", Volume = 0.5, Looped = true },
 	-- Cutscenes: Nox-Thema (APM Music) und Effekte (Pro Sound Effects).
 	-- cs_* sind eigene Sounds (tools/gen_cutscene_sounds.py).
@@ -108,6 +110,38 @@ local Sounds: { [string]: SoundDef } = {
 	-- kurzes Motiv beim Scheitern (bis zum Upload: tiefer Hinweiston)
 	Death = { Id = ownOr("gs_death", own("ui_notice")), Group = "Sfx", Volume = 0.7 },
 	Blink = { Id = ownOr("gs_blink", own("sparkle")), Group = "Sfx", Volume = 0.35 },
+	-- Koop (Phase 4): eigene Sounds, bis zum Upload mit Ersatzklängen
+	LinkStart = { Id = ownOr("gs_link", own("sparkle")), Group = "Sfx", Volume = 0.4 },
+	TetherForm = { Id = ownOr("gs_tether", ownOr("gs_rope", own("sf_snap"))), Group = "Sfx", Volume = 0.7 },
+	GuardForm = { Id = ownOr("gs_guard", ownOr("gs_reflect", own("sf_snap"))), Group = "Sfx", Volume = 0.75 },
+	DragonForm = {
+		Id = ownOr("gs_dragon_form", ownOr("gs_roar", own("sf_fanfare"))),
+		Group = "Sfx",
+		Volume = 0.95,
+	},
+	DragonFire = {
+		Id = ownOr("gs_dragon_fire", ownOr("gs_wave", own("transition_whoosh"))),
+		Group = "Sfx",
+		Volume = 0.85,
+	},
+	DragonShield = {
+		Id = ownOr("gs_dragon_shield", ownOr("gs_reflect", own("sf_snap"))),
+		Group = "Sfx",
+		Volume = 0.7,
+	},
+	DragonEnd = { Id = ownOr("gs_dragon_end", ownOr("gs_poof", own("sparkle"))), Group = "Sfx", Volume = 0.8 },
+	FormBreak = {
+		Id = ownOr("gs_form_break", ownOr("gs_blink", own("sparkle"))),
+		Group = "Sfx",
+		Volume = 0.5,
+	},
+	FriendStar = { Id = ownOr("gs_friend_star", own("sparkle")), Group = "Sfx", Volume = 0.8 },
+	BubbleIn = { Id = ownOr("gs_bubble_in", ownOr("gs_blink", own("sparkle"))), Group = "Sfx", Volume = 0.6 },
+	BubblePop = {
+		Id = ownOr("gs_bubble_pop", ownOr("gs_poof", own("sf_bounce"))),
+		Group = "Sfx",
+		Volume = 0.7,
+	},
 	-- Ambiente (Pro Sound Effects)
 	NightAmbience = { Id = rbx(9112764573), Group = "Sfx", Volume = 0.12, Looped = true },
 

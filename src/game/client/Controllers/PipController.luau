@@ -21,6 +21,8 @@ local Progress = require(Shared.Gameplay.Progress)
 local ProgressStore = require(Shared.Client.Stores.ProgressStore)
 
 local ConstellationController = require(script.Parent.ConstellationController)
+local CoopController = require(script.Parent.CoopController)
+local FriendController = require(script.Parent.FriendController)
 local LevelController = require(script.Parent.LevelController)
 
 local ENEMY_RANGE = 24 -- Studs: so nah muss ein Schattenwesen sein
@@ -42,6 +44,11 @@ local function hasText(key: string): boolean
 end
 
 local function onEvent(kind: string, payload: { [string]: any })
+	if kind == "Rescued" then
+		CompanionController.react("Happy", 1.6)
+		CompanionController.say("pip.friends.rescued", 3.5)
+		return
+	end
 	if kind == "Start" then
 		runSerial += 1
 		deaths, retryShown = 0, false
@@ -114,6 +121,29 @@ end
 
 function PipController.start()
 	LevelController.Event:Connect(onEvent)
+	-- Sternbilder mit Freunden: Pip feiert mit
+	FriendController.Formed:Connect(function(shape, own)
+		CompanionController.react("Happy", if shape == "Dragon" then 3 else 1.8)
+		if own then
+			CompanionController.say("pip.friends." .. shape, 4)
+		end
+	end)
+	FriendController.Ended:Connect(function(shape, own)
+		if own and shape == "Dragon" then
+			CompanionController.say("pip.friends.dragonEnd", 4)
+		end
+	end)
+	-- ein Freund schwebt in der Sternblase: Pip erinnert ans Befreien
+	local bubbled: { [number]: boolean } = {}
+	CoopController.Store.Changed:Connect(function(state: CoopController.CoopState)
+		for _, mate in state.mates do
+			if not mate.Self and mate.Bubbled and not bubbled[mate.UserId] then
+				CompanionController.react("Scared", 1.5)
+				CompanionController.say("pip.friends.bubble", 4)
+			end
+			bubbled[mate.UserId] = mate.Bubbled
+		end
+	end)
 	LevelController.PickedUp:Connect(onPickedUp)
 	ConstellationController.Cast:Connect(function()
 		CompanionController.react("Happy", 1.6)

@@ -48,6 +48,7 @@ function Bootstrap.start(options: Options)
 	require(Controllers.WorldAnimationController).start()
 	require(Controllers.ShootingStarController).start()
 	require(Controllers.DevController).start()
+	require(Controllers.PartyController).start()
 
 	for _, controller in options.Controllers do
 		controller.start()

@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioController = require(Shared.Client.Controllers.AudioController)
+local DragonFlight = require(Shared.Config.DragonFlight)
 local LevelTags = require(Shared.Config.LevelTags)
 local Ragdoll = require(Shared.Gameplay.Ragdoll)
 local MovementController = require(Shared.Client.Controllers.MovementController)
@@ -41,6 +42,7 @@ local limp: Model? = nil -- Figur, die gerade Ragdoll ist
 local collisions: { [BasePart]: boolean } = {} -- CanCollide vor dem Ragdoll
 local steppedConnection: RBXScriptConnection? = nil
 local falling = false -- Kamera steht schon, der Tod ist noch nicht gemeldet
+local bubbled = false -- Koop: die Figur schwebt in der Sternblase (Server bewegt sie)
 local lastGroundY = math.huge
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -60,6 +62,11 @@ end
 -- Ist der Sturz nicht mehr zu retten? (tief unter dem letzten Boden, schnell abwärts,
 -- und bis zum Abgrund kommt nichts mehr, worauf man landen könnte)
 local function doomed(root: BasePart): boolean
+	-- als Sternbild-Drache sinkt man absichtlich tief über die Wolken
+	local character = player.Character
+	if character and character:GetAttribute(DragonFlight.Attributes.Flying) ~= nil then
+		return false
+	end
 	local position = root.Position
 	if root.AssemblyLinearVelocity.Y > DOOM_SPEED or position.Y > lastGroundY - DOOM_DROP then
 		return false
@@ -121,6 +128,11 @@ end
 
 local function finish()
 	lastGroundY = math.huge
+	if bubbled then
+		-- aus der Blase befreit (oder Neustart): wieder selbst steuern
+		bubbled = false
+		MovementController.setEnabled(true)
+	end
 	if falling and not dying then
 		falling = false
 		CameraController.setEnabled(true)
@@ -194,10 +206,25 @@ local function update(dt: number)
 	camera.CFrame = camera.CFrame:Lerp(wanted, 1 - math.exp(-LOOK_SHARPNESS * dt))
 end
 
+-- Koop: nach dem Sturz geht es in die Sternblase. Die Figur steht wieder gerade,
+-- die Kamera folgt ihr, steuern kann man erst nach der Befreiung.
+local function enterBubble()
+	dying = false
+	falling = false
+	standUp()
+	bubbled = true
+	MovementController.setEnabled(false)
+	CameraController.setEnabled(true)
+	CameraController.snap()
+	AudioController.duckMusic(1, 0.6)
+end
+
 function DeathController.start()
 	LevelController.Event:Connect(function(kind, payload)
 		if kind == "Died" then
 			begin(payload.Reason)
+		elseif kind == "Bubble" then
+			enterBubble()
 		elseif kind == "Respawn" or kind == "Start" or kind == "Result" then
 			finish()
 		end

@@ -8,6 +8,9 @@
 --   Stardust       Part     Attribut Value (Standard 1)
 --   Shard          Part     Attribut ShardId ("A" | "B" | "C")
 --   Message        Part     Lumis Botschaft (Ende der Lichtspur)
+--   FriendStar     Part     Attribut StarId ("A", "B" ...) – Freundesstern, zählt nur im Koop
+--   FriendGate     Part/Model  Attribut Players (2..4) – Hinweis am Eingang eines Freunde-Wegs
+--   ShadowStorm    Part     Zone: wer darin steht, scheitert – außer im Schild / Schutzdreieck
 --   KillZone       Part     Berührung = Tod (z. B. Dornen, Abgrund-Fläche)
 --   MovingPlatform Part/Model  Offset (Vector3), Period (s), Phase (0..1)
 --   FallingPlatform Part    Delay (s), Respawn (s)
@@ -28,6 +31,12 @@
 --   Swing          Model    Pivot (Vector3), Amplitude (Grad), Period, Phase – Pendel
 --   Wind           Part     Speed (Studs/s) – Windzone, schiebt entlang der LookVector;
 --                           optional Period, OnTime (0..1), Phase für Böen
+--   DragonGate     Part     Zone im Drachentor: wer hineingeht, wird zum Sternbild-Drachen
+--                           (Config.DragonFlight). GateId, To (Vector3: Landeplatz der
+--                           Strecke), optional Radius (seitliche Grenze) und Ceiling
+--   DragonLanding  Part     Zone über einem Landeplatz: beendet den Flug der Strecke
+--                           GateId. Spot (Vector3) = Landepunkt
+-- Checkpoint:     Flight = GateId macht daraus ein Himmelstor – Wiedereinstieg im Flug.
 -- Rotator/Sweeper: optional Axis (Vector3, Standard Y) – z. B. Windmühlenflügel.
 -- ShadowSpitter:  Aimed = true macht daraus einen Schattenschützen (zielt, kündigt an).
 -- StarPoint:      Rope = true -> zwei solche Punkte ergeben ein Sternenseil statt einer Brücke.
@@ -41,6 +50,9 @@ return table.freeze({
 	Stardust = "SF_Stardust",
 	Shard = "SF_Shard",
 	Message = "SF_Message",
+	FriendStar = "SF_FriendStar",
+	FriendGate = "SF_FriendGate",
+	ShadowStorm = "SF_ShadowStorm",
 	KillZone = "SF_KillZone",
 	MovingPlatform = "SF_MovingPlatform",
 	FallingPlatform = "SF_FallingPlatform",
@@ -59,6 +71,8 @@ return table.freeze({
 	Conveyor = "SF_Conveyor",
 	Swing = "SF_Swing",
 	Wind = "SF_Wind",
+	DragonGate = "SF_DragonGate",
+	DragonLanding = "SF_DragonLanding",
 
 	-- Server vergibt beim Laden eindeutige Ids an Sammelobjekte
 	PickupIdAttribute = "PickupId",

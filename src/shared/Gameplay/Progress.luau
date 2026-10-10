@@ -5,12 +5,15 @@
 -- Server als JSON-Attribut "Progress" an den Client spiegelt.
 
 local Levels = require(script.Parent.Parent.Config.Levels)
+local WorldMap = require(script.Parent.Parent.Config.WorldMap)
 
 export type LevelProgress = {
 	Completed: boolean?,
 	Shards: { [string]: boolean }?,
 	Message: boolean?,
 	BestTime: number?,
+	FriendStars: { [string]: boolean }?, -- nur im Koop erreichbar, zählt nicht zum Weltfortschritt
+	Unlocked: boolean?, -- schon einmal gespielt (z. B. mit Freunden): bleibt frei
 }
 
 export type Snapshot = {
@@ -60,11 +63,40 @@ function Progress.shardTotal(world: number): number
 	return total
 end
 
+-- Gefundene Freundessterne eines Levels / einer Welt (Koop-Sammelobjekt)
+function Progress.friendStarCount(snapshot: Snapshot, levelId: string): number
+	local def = Levels.ById[levelId]
+	local progress = snapshot.Levels[levelId]
+	return math.min(def and def.FriendStars or 0, count(progress and progress.FriendStars))
+end
+
+function Progress.friendStarsOfWorld(snapshot: Snapshot, world: number): (number, number)
+	local have, total = 0, 0
+	for _, def in Levels.List do
+		if def.World == world then
+			total += def.FriendStars or 0
+			have += Progress.friendStarCount(snapshot, def.Id)
+		end
+	end
+	return have, total
+end
+
+-- Hat der Spieler dieses Level schon selbst gespielt oder geschafft? Dann bleibt es
+-- frei – auch wenn er es nur mit Freunden erreicht hat und die Level davor fehlen.
+-- Alles, was man einmal spielen konnte, kann man danach auch allein spielen.
+local function played(snapshot: Snapshot, levelId: string): boolean
+	local own = snapshot.Levels[levelId]
+	return own ~= nil and (own.Unlocked == true or own.Completed == true)
+end
+
 -- Warum ein Level gesperrt ist (nil = frei)
 function Progress.lockReason(snapshot: Snapshot, levelId: string): LockReason?
 	local def = Levels.ById[levelId]
 	if not def then
 		return "Previous"
+	end
+	if played(snapshot, levelId) then
+		return nil
 	end
 	if def.RequiresSecret and not snapshot.Secrets[def.RequiresSecret] then
 		return "Secret"
@@ -90,7 +122,25 @@ end
 -- der Geheimweg erst mit dem geheimen Ausgang.
 function Progress.isPathOpen(snapshot: Snapshot, levelId: string): boolean
 	local reason = Progress.lockReason(snapshot, levelId)
-	return reason == nil or reason == "Shards"
+	if reason == nil or reason == "Shards" then
+		return true
+	end
+	-- Liegt dieses Level auf dem Weg zu einem, das der Spieler schon gespielt hat
+	-- (mit Freunden weiter vorn eingestiegen)? Dann bleibt der Weg begehbar, damit er
+	-- allein wieder dorthin laufen kann – das Level selbst bleibt gesperrt.
+	for _, node in WorldMap.Nodes do
+		if node.Id ~= levelId and played(snapshot, node.Id) then
+			local from = node.From
+			while from do
+				if from == levelId then
+					return true
+				end
+				local previous = WorldMap.ById[from]
+				from = previous and previous.From
+			end
+		end
+	end
+	return false
 end
 
 function Progress.isCompleted(snapshot: Snapshot, levelId: string): boolean

@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioController = require(Shared.Client.Controllers.AudioController)
+local DragonFlight = require(Shared.Config.DragonFlight)
 local Enemies = require(Shared.Config.Enemies)
 local LevelTags = require(Shared.Config.LevelTags)
 local Net = require(Shared.Net)
@@ -89,7 +90,17 @@ local function update()
 			if touching then
 				local id = model:GetAttribute("EnemyId")
 				local fromAbove = feet > bottom + Enemies.Creature.StompMargin
-				if (falling and fromAbove) or MovementController.isPounding() then
+				local dragon = (character :: Model):GetAttribute(DragonFlight.Attributes.Flying) ~= nil
+				if dragon then
+					-- als Sternbild-Drache: kein Stampfen – der Schild schützt, sonst ist es ein Treffer
+					if
+						now - lastHurt > 1.5
+						and (character :: Model):GetAttribute(DragonFlight.Attributes.Shield) ~= true
+					then
+						lastHurt = now
+						Net.event(Net.Events.Died):FireServer("Enemy")
+					end
+				elseif (falling and fromAbove) or MovementController.isPounding() then
 					stomped[model] = now
 					if type(id) == "string" then
 						Net.event(Net.Events.Stomp):FireServer(id)

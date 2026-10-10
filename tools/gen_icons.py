@@ -285,6 +285,62 @@ def icon_constellation():
     return paint(union(lines, stars))
 
 
+def icon_friendstar():
+    # Freundesstern: zwei Sterne, die ineinandergreifen
+    left = poly(star_points(100, 142, 88, 42), 8)
+    right = poly(star_points(170, 116, 70, 33, rot=-70), 6)
+    gap = poly(star_points(170, 116, 82, 40, rot=-70), 6)
+    return paint(union(cut(left, gap), right))
+
+
+def icon_crown():
+    # Krone des Party-Leiters
+    body = poly([(42, 168), (58, 84), (98, 130), (128, 62), (158, 130), (198, 84), (214, 168)], 6)
+    band = rrect((46, 178, 210, 210), 10)
+    jewels = union(ellipse((114, 36, 142, 64)), ellipse((44, 62, 70, 88)), ellipse((186, 62, 212, 88)))
+    return paint(union(body, band, jewels))
+
+
+def icon_link():
+    # Verbinden: zwei Ringe, die ineinandergreifen
+    def ring(box, inset):
+        x0, y0, x1, y1 = box
+        return cut(ellipse(box), ellipse((x0 + inset, y0 + inset, x1 - inset, y1 - inset)))
+
+    left = ring((30, 74, 150, 182), 22)
+    right = ring((106, 74, 226, 182), 22)
+    return paint(union(left, right))
+
+
+def icon_fire():
+    # Feuerstoß des Drachen: Flamme mit ausgespartem Kern
+    flame = poly([(128, 26), (160, 70), (190, 112), (202, 156), (186, 200), (150, 226), (106, 226), (70, 200),
+                  (54, 156), (64, 118), (88, 96), (96, 126), (112, 84)], 12)
+    core = poly([(128, 128), (150, 160), (154, 186), (140, 206), (116, 206), (102, 186), (106, 160)], 9)
+    return paint(cut(flame, core))
+
+
+def icon_shield():
+    # Schild des Drachen: Wappenschild mit Stern
+    body = poly([(128, 28), (206, 56), (206, 128), (184, 184), (128, 228), (72, 184), (50, 128), (50, 56)], 12)
+    return paint(cut(body, poly(star_points(128, 122, 46, 21), 3)))
+
+
+def icon_dragon():
+    # Sternbild-Drache von vorn: gehörnter Kopf, Leib mit Schwanzspitze, zwei Zackenflügel,
+    # auf der Brust ein Stern
+    def wing(sign):
+        pts = [(118, 112), (84, 62), (26, 44), (50, 86), (22, 112), (58, 124), (40, 158), (82, 152), (76, 184),
+               (118, 156)]
+        return poly([(128 + sign * (x - 128), y) for x, y in pts], 5)
+
+    head = poly([(128, 50), (154, 76), (146, 108), (110, 108), (102, 76)], 7)
+    horns = union(poly([(108, 78), (92, 30), (120, 60)], 3), poly([(148, 78), (164, 30), (136, 60)], 3))
+    body = poly([(108, 100), (148, 100), (156, 160), (128, 232), (100, 160)], 8)
+    chest = poly(star_points(128, 142, 17, 8), 1)
+    return paint(cut(union(wing(-1), wing(1), head, horns, body), chest))
+
+
 # ---------------------------------------------------------------- FX
 
 
@@ -376,6 +432,12 @@ def main():
         "icon_sprint": icon_sprint,
         "icon_lock": icon_lock,
         "icon_constellation": icon_constellation,
+        "icon_friendstar": icon_friendstar,
+        "icon_crown": icon_crown,
+        "icon_link": icon_link,
+        "icon_fire": icon_fire,
+        "icon_shield": icon_shield,
+        "icon_dragon": icon_dragon,
     }
     for name, builder in icons.items():
         save(name, builder())

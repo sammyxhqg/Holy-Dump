@@ -23,6 +23,17 @@ local Umbra = {
 	IntroTimeout = 70, -- spätestens dann beginnt der Kampf (falls ein Client nie meldet)
 	HealOnDeath = 1, -- stirbt ein Spieler, erholt sich Umbra um so viele Treffer
 	CoopExtraHits = 1, -- zusätzliche Treffer pro Phase je weiterem Spieler
+	-- Koop: zusätzliche Angriffsmuster, je mehr Spieler gemeinsam kämpfen
+	Coop = {
+		ExtraThrows = 1, -- Phase 1: so viele Kugeln mehr pro Wurf je weiterem Spieler (auf verschiedene Ziele)
+		MaxThrows = 4, -- höchstens so viele Kugeln gleichzeitig
+		CrossWave = true, -- Phase 2: zusätzlich eine zweite Welle quer zur ersten
+		CrossWaveDelay = 0.8, -- Sekunden nach der ersten
+		ChaseOpen = true, -- Phase 2: während Umbra jagt, ist die Laterne offen (die anderen schießen)
+		ChaseWeakRadius = 6.5,
+		ExtraVolleyOrbs = 2, -- Phase 3: so viele Kugeln mehr pro Salve je weiterem Spieler
+		HealOnWipe = 2, -- im Koop erholt sich Umbra nur, wenn alle gleichzeitig gescheitert sind
+	},
 	DefeatDelay = 4.5, -- nach dem letzten Treffer bis zum Ergebnis
 	VoidDrop = 26, -- im Kampf stirbt man so weit unter dem Arenaboden
 

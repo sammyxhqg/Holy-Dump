@@ -49,6 +49,7 @@ local function MapHUD()
 	local percent = Progress.worldPercent(state.snapshot, world)
 	local shards = Progress.shardCount(state.snapshot, world)
 	local shardTotal = Progress.shardTotal(world)
+	local friendStars, friendTotal = Progress.friendStarsOfWorld(state.snapshot, world)
 
 	return e("Frame", {
 		BackgroundTransparency = 1,
@@ -123,11 +124,30 @@ local function MapHUD()
 					Position = UDim2.fromOffset(50, 0),
 				}),
 			}),
+			-- Freundessterne (Koop): erst zeigen, wenn der erste gefunden ist
+			Friends = friendStars > 0 and e(Pill, { Width = 150, LayoutOrder = 3 }, {
+				Icon = e(Icon, {
+					Name = "FriendStar",
+					Color = Theme.Colors.Pink,
+					Tint = true,
+					Size = UDim2.fromOffset(28, 28),
+					Position = UDim2.new(0, 14, 0.5, 0),
+					AnchorPoint = Vector2.new(0, 0.5),
+				}),
+				Text = e(Label, {
+					Text = string.format("%d / %d", friendStars, friendTotal),
+					Font = Theme.Fonts.Display,
+					TextSize = Theme.TextSize.Body,
+					XAlignment = Enum.TextXAlignment.Left,
+					Size = UDim2.new(1, -56, 1, 0),
+					Position = UDim2.fromOffset(50, 0),
+				}),
+			}),
 			Menus = e("Frame", {
 				BackgroundTransparency = 1,
 				AutomaticSize = Enum.AutomaticSize.X,
 				Size = UDim2.fromOffset(0, 96),
-				LayoutOrder = 3,
+				LayoutOrder = 4,
 			}, {
 				Layout = e("UIListLayout", {
 					FillDirection = Enum.FillDirection.Horizontal,

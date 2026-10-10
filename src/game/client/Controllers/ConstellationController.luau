@@ -18,6 +18,7 @@ local AssetIds = require(Shared.Config.AssetIds)
 local AudioController = require(Shared.Client.Controllers.AudioController)
 local ConstellationShapes = require(Shared.Gameplay.ConstellationShapes)
 local Constellations = require(Shared.Config.Constellations)
+local Party = require(Shared.Config.Party)
 local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
 local SettingsStore = require(Shared.Client.Stores.SettingsStore)
@@ -49,6 +50,15 @@ local ConstellationController = {}
 ConstellationController.Cast = Signal.new() :: Signal.Signal<string>
 
 local player = Players.LocalPlayer
+
+-- Farbe der gezeichneten Linien: allein das gewohnte Sternenlicht, gemeinsam die
+-- eigene Sternfarbe (so sieht jeder, wer gerade zeichnet)
+local function lineColor(): Color3
+	if #Players:GetPlayers() > 1 then
+		return Party.colorOfPlayer(player).Pale
+	end
+	return Constellations.Colors.Line
+end
 local camera = workspace.CurrentCamera
 
 local visuals: { [BasePart]: Visual } = {}
@@ -393,10 +403,7 @@ local function addPoint(point: StarPoints.Point)
 		end
 		local previousAttachment = attachmentFor(previousId)
 		if previousAttachment then
-			table.insert(
-				lines,
-				makeLine(previousAttachment, attachment, Constellations.Colors.Line, effectsParent())
-			)
+			table.insert(lines, makeLine(previousAttachment, attachment, lineColor(), effectsParent()))
 		end
 	end
 	table.insert(ids, point.Id)
@@ -410,7 +417,7 @@ local function addPoint(point: StarPoints.Point)
 	if rubber then
 		destroyLine(rubber)
 	end
-	rubber = makeLine(attachment, ensureCursor(), Constellations.Colors.Line, effectsParent())
+	rubber = makeLine(attachment, ensureCursor(), lineColor(), effectsParent())
 	rubber.core.Transparency = NumberSequence.new(0.3)
 	rubber.glow.Transparency = NumberSequence.new(0.8)
 end
@@ -499,10 +506,7 @@ local function updateDrawing(dt: number, points: { StarPoints.Point })
 		local attachment = attachmentFor(candidate.Id)
 		local lastAttachment = attachmentFor(lastId)
 		if attachment and lastAttachment then
-			table.insert(
-				lines,
-				makeLine(lastAttachment, attachment, Constellations.Colors.Line, effectsParent())
-			)
+			table.insert(lines, makeLine(lastAttachment, attachment, lineColor(), effectsParent()))
 		end
 		table.insert(ids, candidate.Id)
 		AudioController.play("Snap", 1 + #ids * 0.12)

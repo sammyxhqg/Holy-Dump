@@ -174,7 +174,7 @@ function MapService.start()
 		return nil
 	end)
 
-	Net.event(Net.Events.MapAction).OnServerEvent:Connect(onAction)
+	Net.on(Net.Events.MapAction, onAction)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)

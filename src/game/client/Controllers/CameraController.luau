@@ -25,6 +25,8 @@ local camera = workspace.CurrentCamera
 local yaw = 0
 local pitch = CameraConfig.Pitch
 local distance = CameraConfig.Distance
+local distanceScale = 1
+local distanceScaleGoal = 1
 local focus: Vector3? = nil
 local lastCFrame: CFrame? = nil -- zuletzt berechnete Kamera
 local anchorY = 0
@@ -32,6 +34,10 @@ local lookAhead = Vector3.zero
 local lastManual = 0
 local enabled = true
 local stickLocked = false -- rechter Stick gehört gerade dem Sternbild-Cursor
+-- Verfolger-Modus (Flug als Sternbild-Drache): die Kamera dreht sich von selbst hinter
+-- die Flugrichtung und folgt auch in der Höhe ohne Totzone
+local chase: { yaw: number, pitch: number, sharpness: number, velocity: Vector3 }? = nil
+local pitchBeforeChase = CameraConfig.Pitch
 
 -- aktive Zonen-Werte (weich überblendet)
 local zoneBlend = 0
@@ -64,6 +70,37 @@ end
 
 function CameraController.setEnabled(value: boolean)
 	enabled = value
+end
+
+-- Abstand zeitweise vergrößern (z. B. Sternbild-Drache: mehr Überblick). 1 = normal.
+function CameraController.setDistanceScale(value: number)
+	distanceScaleGoal = value
+end
+
+-- Verfolger-Modus an (jeden Frame mit der aktuellen Flugrichtung aufrufen) oder mit nil
+-- wieder aus. yawDegrees: Blickrichtung des Drachen, velocity: seine Geschwindigkeit.
+function CameraController.setChase(
+	yawDegrees: number?,
+	pitchDegrees: number?,
+	sharpness: number?,
+	velocity: Vector3?
+)
+	if not yawDegrees then
+		if chase then
+			pitch = pitchBeforeChase
+		end
+		chase = nil
+		return
+	end
+	if not chase then
+		pitchBeforeChase = pitch
+	end
+	chase = {
+		yaw = yawDegrees,
+		pitch = pitchDegrees or CameraConfig.Pitch,
+		sharpness = sharpness or 4,
+		velocity = velocity or Vector3.zero,
+	}
 end
 
 -- Sofort hinter den Spieler setzen (z. B. nach Respawn)
@@ -146,7 +183,10 @@ local function update(dt: number)
 
 	local target = root.Position + Vector3.new(0, CameraConfig.FocusHeight, 0)
 	local grounded = MovementController.isGrounded()
-	local velocity = MovementController.getPlanarVelocity()
+	local following = chase
+	local velocity = if following
+		then Vector3.new(following.velocity.X, 0, following.velocity.Z)
+		else MovementController.getPlanarVelocity()
 
 	if not focus then
 		focus = target
@@ -156,7 +196,9 @@ local function update(dt: number)
 	end
 
 	-- Höhe: am Boden folgen, in der Luft nur außerhalb der Totzone (ruhige Sprünge)
-	if grounded or target.Y < anchorY - 1 or target.Y > anchorY + CameraConfig.VerticalDeadZone then
+	if following then
+		anchorY = damp(anchorY, target.Y, 9, dt)
+	elseif grounded or target.Y < anchorY - 1 or target.Y > anchorY + CameraConfig.VerticalDeadZone then
 		anchorY = damp(anchorY, target.Y, CameraConfig.VerticalSharpness * (if grounded then 1.5 else 1), dt)
 	end
 
@@ -174,7 +216,13 @@ local function update(dt: number)
 	focus = Vector3.new(flat.X, anchorY, flat.Z)
 
 	-- Sanftes Nachdrehen hinter den Spieler beim Laufen
-	if
+	if following then
+		-- kurz umsehen geht, dann dreht sie wieder hinter den Drachen
+		if os.clock() - lastManual > 0.8 then
+			yaw += shortestAngle(yaw, following.yaw) * (1 - math.exp(-following.sharpness * dt))
+			pitch = damp(pitch, following.pitch, 3, dt)
+		end
+	elseif
 		CameraConfig.AutoAlignSpeed > 0
 		and os.clock() - lastManual > CameraConfig.AutoAlignDelay
 		and velocity.Magnitude > 8
@@ -202,7 +250,8 @@ local function update(dt: number)
 	end
 	local finalYaw = yaw + shortestAngle(yaw, zoneYaw) * zoneBlend
 	local finalPitch = pitch + (zonePitch - pitch) * zoneBlend
-	local finalDistance = distance + (zoneDistance - distance) * zoneBlend
+	distanceScale = damp(distanceScale, distanceScaleGoal, 3, dt)
+	local finalDistance = (distance + (zoneDistance - distance) * zoneBlend) * distanceScale
 
 	local rotation = CFrame.Angles(0, math.rad(finalYaw), 0) * CFrame.Angles(-math.rad(finalPitch), 0, 0)
 	local backward = rotation.LookVector * -1

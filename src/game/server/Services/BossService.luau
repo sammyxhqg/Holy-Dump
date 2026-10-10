@@ -23,6 +23,7 @@ local Net = require(Shared.Net)
 
 local ConstellationService = require(script.Parent.ConstellationService)
 local LevelService = require(script.Parent.LevelService)
+local SceneService = require(script.Parent.SceneService)
 
 local Config = Boss.Umbra
 local Tags = Config.Tags
@@ -53,6 +54,9 @@ type Orb = {
 }
 
 local BossService = {}
+
+-- wird beim Start gesetzt; der FriendService meldet hierüber das Drachenfeuer
+BossService.onDragonFire = nil :: ((from: Vector3, to: Vector3, radius: number) -> ())?
 
 local arena: Arena? = nil
 local state = "Idle" -- Idle | Intro | Fight | Done
@@ -108,7 +112,10 @@ end
 
 -- Ziel reihum unter allen, die gerade kämpfen (im Koop bekommt jeder Angriffe ab)
 local function pickTarget(): BasePart?
-	local list = LevelService.players()
+	local list = LevelService.alivePlayers()
+	if #list == 0 then
+		list = LevelService.players()
+	end
 	if #list == 0 then
 		return nil
 	end
@@ -353,6 +360,17 @@ local function setHits(value: number)
 	set("MaxHits", maxHits)
 end
 
+-- 1 allein; im Koop je weiterem Spieler um extra mehr (höchstens limit)
+local function coopCount(extra: number, limit: number?): number
+	local others = math.max(0, #LevelService.players() - 1)
+	local total = 1 + others * extra
+	return if limit then math.min(limit, total) else total
+end
+
+local function isCoop(): boolean
+	return #LevelService.players() >= 2
+end
+
 -- Phase 1: Schwerthiebe, dann Schattenkugeln. Eine zurückgeworfene Kugel lässt ihn taumeln.
 local function guardLoop(mine: number)
 	local guard = Config.Guard
@@ -388,11 +406,14 @@ local function guardLoop(mine: number)
 				return
 			end
 			set("Pose", "Throw")
-			local aim = pickTarget() or target
-			if aim then
-				local from = bossPosition + Vector3.new(0, 9, 0) + (aim.Position - bossPosition).Unit * 3
-				throwOrb(from, aim.Position, guard.OrbSpeed, guard.OrbRange)
-				broadcast({ Type = "Throw", Position = from })
+			-- im Koop fliegen mehrere Kugeln zugleich, jede auf einen anderen Spieler
+			for _ = 1, coopCount(Config.Coop.ExtraThrows, Config.Coop.MaxThrows) do
+				local aim = pickTarget() or target
+				if aim then
+					local from = bossPosition + Vector3.new(0, 9, 0) + (aim.Position - bossPosition).Unit * 3
+					throwOrb(from, aim.Position, guard.OrbSpeed, guard.OrbRange)
+					broadcast({ Type = "Throw", Position = from })
+				end
 			end
 			if not sleep(mine, guard.ThrowGap) then
 				return
@@ -443,6 +464,10 @@ local function darkLoop(mine: number)
 				from, to = Vector3.new(-half, 0, 0), Vector3.new(half, 0, 0)
 			end
 			moveBoss(from + Vector3.new(0, dark.FlyHeight, 0), world(to), "Sweep")
+			if isCoop() and Config.Coop.ChaseOpen then
+				-- Koop: während er einen jagt, steht die Laterne offen – die anderen schießen
+				setVulnerable(true, weakCenter(), Config.Coop.ChaseWeakRadius)
+			end
 			broadcast({
 				Type = "Telegraph",
 				Kind = "Wave",
@@ -455,6 +480,21 @@ local function darkLoop(mine: number)
 			end
 			set("Pose", "Slam")
 			broadcast({ Type = "Wave", At = now(), From = world(from), To = world(to) })
+			if isCoop() and Config.Coop.CrossWave then
+				-- Koop: eine zweite Welle quer dazu, kurz danach (auseinander bleiben!)
+				local crossFrom, crossTo = Vector3.new(from.Z, 0, from.X), Vector3.new(to.Z, 0, to.X)
+				broadcast({
+					Type = "Telegraph",
+					Kind = "Wave",
+					Time = Config.Coop.CrossWaveDelay,
+					From = world(crossFrom),
+					To = world(crossTo),
+				})
+				if not sleep(mine, Config.Coop.CrossWaveDelay) then
+					return
+				end
+				broadcast({ Type = "Wave", At = now(), From = world(crossFrom), To = world(crossTo) })
+			end
 			if not sleep(mine, dark.WaveGap) then
 				return
 			end
@@ -539,7 +579,7 @@ local function eaterLoop(mine: number)
 					return
 				end
 				set("Pose", "Throw")
-				for _ = 1, eater.VolleyOrbs do
+				for _ = 1, eater.VolleyOrbs + (coopCount(Config.Coop.ExtraVolleyOrbs) - 1) do
 					local aim = target.Parent and target or pickTarget()
 					if aim then
 						local from = world(eater.WeakOffset) + Vector3.new(0, 4, 12)
@@ -644,6 +684,17 @@ local function onArrowHit(instance: Instance, player: Player)
 	staggered = false -- beendet das Trefferfenster der laufenden Folge
 	setHits(hits - 1)
 	broadcast({ Type = "Hit", Hits = hits, By = player.UserId })
+	if hits <= 0 and phase >= #Config.Phases and isCoop() then
+		-- der letzte Schuss gehört allen: Sternenlicht von jedem Spieler trifft Umbras Inneres
+		local from = {}
+		for _, other in LevelService.players() do
+			local root = rootOf(other)
+			if root then
+				table.insert(from, { UserId = other.UserId, Position = root.Position })
+			end
+		end
+		broadcast({ Type = "FinalShot", From = from, Target = a.weak.Position })
+	end
 	if hits > 0 then
 		return
 	end
@@ -732,12 +783,16 @@ local function beginFight()
 	startPhase(1)
 end
 
+local introDone: { [Player]: boolean } = {}
+
 local function beginIntro()
 	state = "Intro"
 	set("State", state)
 	introDeadline = os.clock() + Config.IntroTimeout
 	setCheckpoints(1)
-	broadcast({ Type = "Intro" })
+	table.clear(introDone)
+	-- die Intro-Cutscene spielt für alle, sobald einer sie noch nicht kennt
+	broadcast({ Type = "Intro", Play = SceneService.open(Config.IntroCutscene) })
 end
 
 local function onLevelLoaded(level: Model)
@@ -839,9 +894,28 @@ local function step(dt: number)
 	end
 end
 
+-- Feuerstoß des Sternbild-Drachen: trifft er die offene Schwachstelle, zählt das wie ein Pfeil
+local function onDragonFire(from: Vector3, to: Vector3, radius: number)
+	local a = arena
+	if not a or state ~= "Fight" or not vulnerable then
+		return
+	end
+	local point = a.weak.Position
+	local along = to - from
+	local t = math.clamp((point - from):Dot(along) / math.max(along:Dot(along), 1e-3), 0, 1)
+	if (point - (from + along * t)).Magnitude > radius + a.weak.Size.X / 2 then
+		return
+	end
+	local shooter = LevelService.players()[1]
+	if shooter then
+		onArrowHit(a.weak, shooter)
+	end
+end
+
 function BossService.start()
 	ConstellationService.addArrowTarget(Tags.Weak)
 	ConstellationService.Hit:Connect(onArrowHit)
+	BossService.onDragonFire = onDragonFire
 	LevelService.LevelLoaded:Connect(onLevelLoaded)
 	-- Neustart des Levels: der Kampf beginnt von vorn (solange niemand sonst kämpft)
 	LevelService.RunStarted:Connect(function()
@@ -854,8 +928,13 @@ function BossService.start()
 		if state ~= "Fight" then
 			return
 		end
-		if hits < maxHits then
-			setHits(math.min(maxHits, hits + Config.HealOnDeath))
+		local heal = Config.HealOnDeath
+		if isCoop() then
+			-- gemeinsam: nur wenn gerade niemand mehr spielt
+			heal = if #LevelService.alivePlayers() == 0 then Config.Coop.HealOnWipe else 0
+		end
+		if heal > 0 and hits < maxHits then
+			setHits(math.min(maxHits, hits + heal))
 			broadcast({ Type = "Heal", Hits = hits })
 		end
 		if phase == 3 then
@@ -877,8 +956,15 @@ function BossService.start()
 			end
 		end
 	end)
-	Net.event(Net.Events.BossAction).OnServerEvent:Connect(function(_player, action)
-		if action == "IntroDone" then
+	Net.on(Net.Events.BossAction, function(player, action)
+		if action == "IntroDone" and state == "Intro" then
+			-- es geht erst los, wenn alle ihr Intro gesehen (oder übersprungen) haben
+			introDone[player] = true
+			for _, other in LevelService.players() do
+				if not introDone[other] then
+					return
+				end
+			end
 			beginFight()
 		end
 	end)

@@ -26,6 +26,7 @@ local CompanionController = require(Shared.Client.Controllers.CompanionControlle
 local CutscenePlayer = require(Shared.Client.Cutscene.CutscenePlayer)
 local Cutscenes = require(Shared.Config.Cutscenes)
 local Net = require(Shared.Net)
+local Party = require(Shared.Config.Party)
 local ProgressStore = require(Shared.Client.Stores.ProgressStore)
 local Store = require(Shared.Util.Store)
 
@@ -1107,10 +1108,11 @@ local function syncStore()
 	})
 end
 
-local function playIntro()
+local function playIntro(force: boolean?)
 	local id = Config.IntroCutscene
 	local seen = ProgressStore:get().snapshot.Cutscenes[id]
-	if Cutscenes.ById[id] and not seen then
+	-- force: die Gruppe sieht sie gemeinsam, weil ein Mitspieler sie noch nicht kennt
+	if Cutscenes.ById[id] and (force or not seen) then
 		CutscenePlayer.play(id)
 	else
 		-- schon gesehen: Umbra brüllt, der Name erscheint, dann geht es los
@@ -1128,6 +1130,72 @@ local function chest(figure: Actor.Actor): Vector3
 	return figure.position + Vector3.new(0, 10.5 * figure.scale, 0)
 end
 
+-- Koop: der letzte Schuss gehört allen. Von jedem Spieler schießt ein Lichtstrahl in
+-- seiner Sternfarbe in Umbras Inneres, dort bricht alles in einem großen Stern auf.
+-- (Eigene Teile außerhalb des Effekt-Ordners: der wird beim Sieg sofort geleert.)
+local function finalShot(payload: { [string]: any })
+	local target = payload.Target
+	if typeof(target) ~= "Vector3" or type(payload.From) ~= "table" then
+		return
+	end
+	local holder = Instance.new("Folder")
+	holder.Name = "SF_FinalShot"
+	holder.Parent = workspace
+	Debris:AddItem(holder, 3)
+	AudioController.play("Fanfare", 1.15)
+	for index, entry in payload.From do
+		local from = entry.Position
+		if typeof(from) ~= "Vector3" then
+			continue
+		end
+		local other = Players:GetPlayerByUserId(tonumber(entry.UserId) or 0)
+		local color = if other then Party.colorOfPlayer(other) else Party.colorOf(index)
+		local beam = Instance.new("Part")
+		beam.Anchored = true
+		beam.CanCollide = false
+		beam.CanQuery = false
+		beam.CanTouch = false
+		beam.CastShadow = false
+		beam.Material = Enum.Material.Neon
+		beam.Color = color.Pale
+		local length = (target - from).Magnitude
+		beam.Size = Vector3.new(1.6, 1.6, length)
+		beam.CFrame = CFrame.lookAt((from + target) / 2, target)
+		beam.Parent = holder
+		local light = Instance.new("PointLight")
+		light.Color = color.Color
+		light.Brightness = 3
+		light.Range = 30
+		light.Parent = beam
+		-- kurz aufblitzen, dann dünn werden und verglühen
+		TweenService:Create(
+			beam,
+			TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ Size = Vector3.new(0.1, 0.1, length), Transparency = 1 }
+		):Play()
+	end
+	-- großer Stern im Ziel
+	local star = Instance.new("Part")
+	star.Shape = Enum.PartType.Ball
+	star.Anchored = true
+	star.CanCollide = false
+	star.CanQuery = false
+	star.CanTouch = false
+	star.CastShadow = false
+	star.Material = Enum.Material.Neon
+	star.Color = Color3.new(1, 1, 1)
+	star.Size = Vector3.one * 4
+	star.Position = target
+	star.Parent = holder
+	TweenService:Create(
+		star,
+		TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Size = Vector3.one * 70, Transparency = 1 }
+	):Play()
+	shake(1.5, 1.0)
+	hitStop(0.2)
+end
+
 local function onEvent(payload: { [string]: any })
 	local kind = payload.Type
 	local a = anchor
@@ -1136,7 +1204,7 @@ local function onEvent(payload: { [string]: any })
 	end
 	local figure = actor
 	if kind == "Intro" then
-		task.spawn(playIntro)
+		task.spawn(playIntro, payload.Play == true)
 	elseif kind == "Phase" then
 		local index = payload.Phase :: number
 		local def = Config.Phases[index]
@@ -1237,6 +1305,8 @@ local function onEvent(payload: { [string]: any })
 				end)
 			end
 		end
+	elseif kind == "FinalShot" then
+		finalShot(payload)
 	elseif kind == "Recover" then
 		TutorialController.setHint(nil)
 		AudioController.play("Roar", 1.15)

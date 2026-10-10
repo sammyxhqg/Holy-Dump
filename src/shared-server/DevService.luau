@@ -2,8 +2,11 @@
 -- Entwickler-Werkzeuge (Config.Developers). Läuft in beiden Places.
 --   * markiert Entwickler mit dem Spieler-Attribut "SF_Dev" (für die UI)
 --   * DevAction "ResetData": setzt den EIGENEN Spielstand auf den Anfang zurück
+--   * DevAction "RestartLobbies": startet sofort alle Lobby-Server neu (nach einem
+--     Update; die Spieler werden weitergeleitet, siehe lobby UpdateService)
 -- Jede Aktion wird hier geprüft – der Client darf nichts davon allein.
 
+local MessagingService = game:GetService("MessagingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -11,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Developers = require(Shared.Config.Developers)
 local Net = require(Shared.Net)
+local Updates = require(Shared.Config.Updates)
 
 local DataService = require(script.Parent.Data.DataService)
 
@@ -40,7 +44,7 @@ function DevService.start()
 		lastAction[player] = nil
 	end)
 
-	Net.event(Net.Events.DevAction).OnServerEvent:Connect(function(player, action)
+	Net.on(Net.Events.DevAction, function(player, action)
 		if not DevService.isDeveloper(player) then
 			return
 		end
@@ -56,6 +60,14 @@ function DevService.start()
 				print(`[Dev] {player.Name} hat den eigenen Spielstand zurückgesetzt`)
 			end
 			Net.event(Net.Events.DevResult):FireClient(player, "ResetData", ok)
+		elseif action == "RestartLobbies" then
+			-- erreicht jeden laufenden Lobby-Server (auch diesen, wenn es einer ist)
+			local ok = pcall(function()
+				MessagingService:PublishAsync(Updates.RestartTopic, player.Name)
+			end)
+			print(`[Dev] {player.Name} startet alle Lobby-Server neu: {ok}`)
+			Net.event(Net.Events.DevResult)
+				:FireClient(player, "RestartLobbies", ok and not RunService:IsStudio())
 		end
 	end)
 end

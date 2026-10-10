@@ -57,7 +57,11 @@ local function NodeLabel(props: { Pad: Instance, Snapshot: Progress.Snapshot })
 		})
 	end
 
-	local glyph = if def.Kind == "Boss" then "Arena" elseif def.Kind == "Secret" then "Rift" else nil
+	local glyph = if def.Kind == "Boss"
+		then "Arena"
+		elseif def.Kind == "Secret" then "Rift"
+		elseif def.Kind == "Special" then "Dragon"
+		else nil
 
 	return e("BillboardGui", {
 		Adornee = props.Pad,

@@ -77,6 +77,8 @@ return function(Kit, Track)
 	t:ground("M")
 	t:steps(4, { Rise = 2.5, Zig = 4 })
 	t:checkpoint()
+	-- Freunde-Weg (Koop): nur gemeinsam erreichbar, dort liegen die Freundessterne
+	t:friends("Tether", "BannerLedgeIsle", 1)
 
 	-- 3: der Wächter am Übergang ------------------------------------------------------------
 	t:ground("L")

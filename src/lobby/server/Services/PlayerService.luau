@@ -137,7 +137,7 @@ function PlayerService.start()
 		lastSpawnRequest[player] = nil
 	end)
 
-	Net.event(Net.Events.RequestSpawn).OnServerEvent:Connect(onSpawnRequested)
+	Net.on(Net.Events.RequestSpawn, onSpawnRequested)
 	startVoidWatch()
 end
 

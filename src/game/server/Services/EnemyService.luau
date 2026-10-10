@@ -597,6 +597,44 @@ local function onArrowHit(instance: Instance, _player: Player)
 	end
 end
 
+-- Abstand eines Punkts zur Strecke a-b
+local function distanceToSegment(point: Vector3, a: Vector3, b: Vector3): number
+	local ab = b - a
+	local lengthSquared = ab:Dot(ab)
+	local t = if lengthSquared > 0 then math.clamp((point - a):Dot(ab) / lengthSquared, 0, 1) else 0
+	return (point - (a + ab * t)).Magnitude
+end
+
+-- Alles Schattenhafte nahe einer Strecke besiegen (Feuerstoß des Sternbild-Drachen).
+-- Liefert, wie viel getroffen wurde.
+function EnemyService.blast(from: Vector3, to: Vector3, radius: number): number
+	local hits = 0
+	for _, creature in creatures do
+		if creature.alive and distanceToSegment(creature.model:GetPivot().Position, from, to) <= radius then
+			defeatCreature(creature)
+			hits += 1
+		end
+	end
+	for _, spitter in spitters do
+		if spitter.alive and distanceToSegment(spitter.instance:GetPivot().Position, from, to) <= radius then
+			disableSpitter(spitter)
+			hits += 1
+		end
+	end
+	for _, barrier in barriers do
+		local instance = barrier.instance
+		if
+			barrier.alive
+			and instance:IsA("PVInstance")
+			and distanceToSegment(instance:GetPivot().Position, from, to) <= radius + 4
+		then
+			shatterBarrier(barrier)
+			hits += 1
+		end
+	end
+	return hits
+end
+
 function EnemyService.start()
 	ConstellationService.addArrowTarget(LevelTags.Enemy)
 	ConstellationService.addArrowTarget(LevelTags.ShadowSpitter)
@@ -605,7 +643,7 @@ function EnemyService.start()
 
 	LevelService.LevelLoaded:Connect(onLevelLoaded)
 	LevelService.RunStarted:Connect(resetAll)
-	Net.event(Net.Events.Stomp).OnServerEvent:Connect(onStomp)
+	Net.on(Net.Events.Stomp, onStomp)
 	RunService.Heartbeat:Connect(step)
 end
 

@@ -26,6 +26,7 @@ local Nodes: { Node } = {
 	{ Id = "1-8", Position = Vector3.new(60, 34, -208), From = "1-7", Theme = "Night" },
 	{ Id = "1-B", Position = Vector3.new(16, 42, -240), From = "1-8", Theme = "Tower" },
 	{ Id = "1-S", Position = Vector3.new(124, 32, -150), From = "1-7", Theme = "Secret" },
+	{ Id = "1-D", Position = Vector3.new(-80, 22, -186), From = "1-4", Theme = "Dragon" },
 }
 
 local byId: { [string]: Node } = {}
