@@ -1,0 +1,117 @@
+--!strict
+-- Berührung mit Schattenwesen, lokal jeden Frame geprüft (zuverlässiger als
+-- Touched bei bewegten, verankerten Gegnern):
+--   von oben (fallend oder stampfend) -> Gegner besiegt, Spieler federt ab
+--   sonst                             -> Tod (außer im Sternbild-Schild)
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AudioController = require(Shared.Client.Controllers.AudioController)
+local Enemies = require(Shared.Config.Enemies)
+local LevelTags = require(Shared.Config.LevelTags)
+local Net = require(Shared.Net)
+
+local LevelController = require(script.Parent.LevelController)
+local MovementController = require(Shared.Client.Controllers.MovementController)
+
+local EnemyController = {}
+
+local player = Players.LocalPlayer
+local sizes: { [Model]: Vector3 } = {}
+local stomped: { [Model]: number } = {}
+local lastHurt = 0
+
+local function extents(model: Model): Vector3
+	local size = sizes[model]
+	if not size then
+		size = model:GetExtentsSize()
+		sizes[model] = size
+	end
+	return size
+end
+
+-- Steht der Spieler in einem Schild?
+local function shielded(position: Vector3): boolean
+	local folder = workspace:FindFirstChild("Constellations")
+	if not folder then
+		return false
+	end
+	for _, child in folder:GetChildren() do
+		if child.Name == "StarShield" and child:IsA("BasePart") then
+			if (position - child.Position).Magnitude <= child.Size.X / 2 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function update()
+	local state = LevelController.Store:get()
+	if state.result or state.fading then
+		return
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local level = workspace:FindFirstChild("Level")
+	if not root or not humanoid or not level then
+		return
+	end
+
+	local feet = root.Position.Y - humanoid.HipHeight - root.Size.Y / 2
+	local falling = root.AssemblyLinearVelocity.Y < 2
+	local now = os.clock()
+
+	for _, model in CollectionService:GetTagged(LevelTags.Enemy) do
+		if
+			model:IsA("Model")
+			and model:IsDescendantOf(level)
+			and not model:GetAttribute("Defeated")
+			and now - (stomped[model] or 0) > 0.5
+		then
+			local center = model:GetPivot().Position
+			local size = extents(model)
+			local radius = math.max(size.X, size.Z) / 2
+			local flat = Vector3.new(root.Position.X - center.X, 0, root.Position.Z - center.Z).Magnitude
+			local top = center.Y + size.Y / 2
+			local bottom = center.Y - size.Y / 2
+			local touching = flat < radius + Enemies.Creature.HitRadius * 0.5
+				and feet < top + 0.6
+				and root.Position.Y + 2 > bottom
+
+			if touching then
+				local id = model:GetAttribute("EnemyId")
+				local fromAbove = feet > bottom + Enemies.Creature.StompMargin
+				if (falling and fromAbove) or MovementController.isPounding() then
+					stomped[model] = now
+					if type(id) == "string" then
+						Net.event(Net.Events.Stomp):FireServer(id)
+					end
+					AudioController.play("Stomp")
+					MovementController.launch(Enemies.Creature.StompBounce)
+				elseif now - lastHurt > 1.5 and not shielded(root.Position) then
+					lastHurt = now
+					Net.event(Net.Events.Died):FireServer("Enemy")
+				end
+			end
+		end
+	end
+end
+
+function EnemyController.start()
+	RunService.Heartbeat:Connect(update)
+	LevelController.Store.Changed:Connect(function(state, previous)
+		-- neuer Lauf: Größen neu messen (Level kann gewechselt haben)
+		if state.levelId ~= previous.levelId then
+			table.clear(sizes)
+			table.clear(stomped)
+		end
+	end)
+end
+
+return EnemyController

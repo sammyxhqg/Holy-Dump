@@ -1,0 +1,253 @@
+--!strict
+-- Hindernisse der Glühwiesen. Alles läuft auf dem Client, synchron über die
+-- Server-Zeit (im Koop sehen alle dasselbe):
+--
+--   Rotator   drehende Blütenplattform; Drehgeschwindigkeit wird gesetzt, damit
+--             der Humanoid mitgetragen wird
+--   Sweeper   rotierender Dornenarm; seine Teile mit Tag Hazard sind tödlich
+--   Hazard    tödliche Teile, pro Frame gegen den Spieler geprüft (auch bewegt)
+--   Blinker   Kristallblatt, das im Takt erscheint und verschwindet (flackert vorher)
+--   Updraft   Pollenstrom: hebt den Spieler an, danach gleitet er
+--   Conveyor  Lichtstrom: trägt den Spieler in Laufrichtung des Teils
+--   Swing     Pendel-Plattform an einer Ranke
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LevelTags = require(Shared.Config.LevelTags)
+local Net = require(Shared.Net)
+
+local LevelController = require(script.Parent.LevelController)
+local LevelReady = require(script.Parent.Parent.LevelReady)
+local MovementController = require(Shared.Client.Controllers.MovementController)
+
+type Spinner = { instance: PVInstance, base: CFrame, speed: number, parts: { BasePart } }
+type Blinker = {
+	parts: { BasePart },
+	period: number,
+	phase: number,
+	onTime: number,
+	collide: { [BasePart]: boolean },
+}
+type Swing = {
+	instance: PVInstance,
+	base: CFrame,
+	pivot: Vector3,
+	length: number,
+	amplitude: number,
+	period: number,
+	phase: number,
+	parts: { BasePart },
+}
+type Conveyor = { part: BasePart, speed: number, texture: Texture? }
+
+local ObstacleController = {}
+
+local player = Players.LocalPlayer
+
+local spinners: { Spinner } = {}
+local hazards: { BasePart } = {}
+local blinkers: { Blinker } = {}
+local updrafts: { BasePart } = {}
+local conveyors: { Conveyor } = {}
+local swings: { Swing } = {}
+local lastHurt = 0
+
+-- Abstand des Spielerkörpers zu einer Teil-Kante, der noch als Treffer zählt
+local HAZARD_PADDING = Vector3.new(1.1, 2.4, 1.1)
+
+local function attr(instance: Instance, name: string, default: any): any
+	local value = instance:GetAttribute(name)
+	return if value == nil then default else value
+end
+
+local function partsOf(instance: Instance): { BasePart }
+	local list = {}
+	if instance:IsA("BasePart") then
+		table.insert(list, instance)
+	end
+	for _, d in instance:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(list, d)
+		end
+	end
+	return list
+end
+
+local function inLevel(instance: Instance): boolean
+	local level = workspace:FindFirstChild("Level")
+	return level ~= nil and instance:IsDescendantOf(level)
+end
+
+local function register()
+	table.clear(spinners)
+	table.clear(hazards)
+	table.clear(blinkers)
+	table.clear(updrafts)
+	table.clear(conveyors)
+	table.clear(swings)
+
+	for _, tag in { LevelTags.Rotator, LevelTags.Sweeper } do
+		for _, instance in CollectionService:GetTagged(tag) do
+			if instance:IsA("PVInstance") and inLevel(instance) then
+				table.insert(spinners, {
+					instance = instance,
+					base = instance:GetPivot(),
+					speed = attr(instance, "Speed", if tag == LevelTags.Sweeper then 70 else 30),
+					parts = partsOf(instance),
+				})
+			end
+		end
+	end
+	for _, part in CollectionService:GetTagged(LevelTags.Hazard) do
+		if part:IsA("BasePart") and inLevel(part) then
+			table.insert(hazards, part)
+		end
+	end
+	for _, instance in CollectionService:GetTagged(LevelTags.Blinker) do
+		if inLevel(instance) then
+			local parts = partsOf(instance)
+			local collide = {}
+			for _, part in parts do
+				collide[part] = part.CanCollide
+				if part:GetAttribute("BaseTransparency") == nil then
+					part:SetAttribute("BaseTransparency", part.Transparency)
+				end
+			end
+			table.insert(blinkers, {
+				parts = parts,
+				period = attr(instance, "Period", 4),
+				phase = attr(instance, "Phase", 0),
+				onTime = attr(instance, "OnTime", 0.6),
+				collide = collide,
+			})
+		end
+	end
+	for _, part in CollectionService:GetTagged(LevelTags.Updraft) do
+		if part:IsA("BasePart") and inLevel(part) then
+			table.insert(updrafts, part)
+		end
+	end
+	for _, part in CollectionService:GetTagged(LevelTags.Conveyor) do
+		if part:IsA("BasePart") and inLevel(part) then
+			table.insert(conveyors, {
+				part = part,
+				speed = attr(part, "Speed", 18),
+				texture = part:FindFirstChildOfClass("Texture"),
+			})
+		end
+	end
+	for _, instance in CollectionService:GetTagged(LevelTags.Swing) do
+		if instance:IsA("PVInstance") and inLevel(instance) then
+			local base = instance:GetPivot()
+			local pivot = attr(instance, "Pivot", base.Position + Vector3.new(0, 14, 0))
+			table.insert(swings, {
+				instance = instance,
+				base = base,
+				pivot = pivot,
+				length = (base.Position - pivot).Magnitude,
+				amplitude = math.rad(attr(instance, "Amplitude", 35)),
+				period = attr(instance, "Period", 4),
+				phase = attr(instance, "Phase", 0),
+				parts = partsOf(instance),
+			})
+		end
+	end
+end
+
+local function inside(part: BasePart, point: Vector3, padding: Vector3): boolean
+	local localPoint = part.CFrame:PointToObjectSpace(point)
+	local half = part.Size / 2 + padding
+	return math.abs(localPoint.X) <= half.X
+		and math.abs(localPoint.Y) <= half.Y
+		and math.abs(localPoint.Z) <= half.Z
+end
+
+local function update(dt: number)
+	local t = workspace:GetServerTimeNow()
+
+	for _, spinner in spinners do
+		local angle = math.rad(spinner.speed * t) % (2 * math.pi)
+		spinner.instance:PivotTo(spinner.base * CFrame.Angles(0, angle, 0))
+		local omega = Vector3.new(0, math.rad(spinner.speed), 0)
+		for _, part in spinner.parts do
+			part.AssemblyAngularVelocity = omega
+		end
+	end
+
+	for _, swing in swings do
+		local w = 2 * math.pi / swing.period
+		local theta = swing.amplitude * math.sin(t * w + swing.phase * 2 * math.pi)
+		local dTheta = swing.amplitude * w * math.cos(t * w + swing.phase * 2 * math.pi)
+		local rotation = swing.base.Rotation
+		local offset = rotation
+			* Vector3.new(math.sin(theta) * swing.length, -math.cos(theta) * swing.length, 0)
+		local velocity = rotation
+			* Vector3.new(math.cos(theta) * swing.length, math.sin(theta) * swing.length, 0)
+			* dTheta
+		swing.instance:PivotTo(CFrame.new(swing.pivot + offset) * rotation)
+		for _, part in swing.parts do
+			part.AssemblyLinearVelocity = velocity
+		end
+	end
+
+	for _, blinker in blinkers do
+		local local01 = (t / blinker.period + blinker.phase) % 1
+		local visible = local01 < blinker.onTime
+		-- kurz vor dem Verschwinden flackern
+		local warning = visible and local01 > blinker.onTime - 0.12
+		local flicker = warning and (math.floor(t * 14) % 2 == 0)
+		for _, part in blinker.parts do
+			local base = part:GetAttribute("BaseTransparency") or 0
+			part.Transparency = if not visible then 0.88 elseif flicker then math.min(1, base + 0.5) else base
+			part.CanCollide = visible and blinker.collide[part] == true
+		end
+	end
+
+	for _, conveyor in conveyors do
+		conveyor.part.AssemblyLinearVelocity = conveyor.part.CFrame.LookVector * conveyor.speed
+		if conveyor.texture then
+			conveyor.texture.OffsetStudsV -= conveyor.speed * dt
+		end
+	end
+
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+
+	for _, zone in updrafts do
+		if inside(zone, root.Position, Vector3.zero) then
+			MovementController.setUpdraft(attr(zone, "Speed", 30))
+			break
+		end
+	end
+
+	local state = LevelController.Store:get()
+	if state.result or state.fading then
+		return
+	end
+	local now = os.clock()
+	if now - lastHurt < 1.5 then
+		return
+	end
+	for _, part in hazards do
+		if part.Parent and inside(part, root.Position, HAZARD_PADDING) then
+			lastHurt = now
+			Net.event(Net.Events.Died):FireServer("Hazard")
+			break
+		end
+	end
+end
+
+function ObstacleController.start()
+	-- erst registrieren, wenn das Level vollständig angekommen ist
+	LevelReady.onReady(register)
+	RunService.PreSimulation:Connect(update)
+end
+
+return ObstacleController

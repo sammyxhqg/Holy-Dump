@@ -1,6 +1,8 @@
 --!strict
 -- Bereiche der Sternwarte. In der Welt ist jeder Bereich ein Model mit dem Tag
--- "SF_Area" und dem Attribut AreaId. Phase 2 ergänzt hier nur Status/Ziel.
+-- "SF_Area" und dem Attribut AreaId. Offene Bereiche öffnen beim Betreten
+-- (E / Controller X / Button auf der Karte) das Menü aus "Opens";
+-- "WorldMap" führt stattdessen mit einem Übergang auf die Weltkarte.
 
 export type AreaStatus = "ComingSoon" | "Open"
 
@@ -12,6 +14,7 @@ export type AreaDef = {
 	Accent: string, -- Schlüssel in Theme.Colors
 	Icon: string, -- Schlüssel in Config.Icons
 	PromptRadius: number, -- Studs, ab wann der Hinweis erscheint
+	Opens: string?, -- Modal-Id, die beim Betreten aufgeht
 }
 
 local Areas: { AreaDef } = {
@@ -19,7 +22,8 @@ local Areas: { AreaDef } = {
 		Id = "Story",
 		NameKey = "area.story.name",
 		HintKey = "area.story.hint",
-		Status = "ComingSoon",
+		Status = "Open",
+		Opens = "WorldMap", -- Sonderfall: führt auf die begehbare Weltkarte
 		Accent = "Star",
 		Icon = "Map",
 		PromptRadius = 18,

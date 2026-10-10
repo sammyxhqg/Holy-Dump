@@ -1,0 +1,173 @@
+--!strict
+-- Level-HUD: Zeit oben links, Sternenstaub + Kometenscherben + Pause oben rechts.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local React = require(ReplicatedStorage.Packages.React)
+local Shared = ReplicatedStorage.Shared
+local Format = require(Shared.Util.Format)
+local Theme = require(Shared.Theme)
+
+local Icon = require(Shared.UI.Components.Icon)
+local IconButton = require(Shared.UI.Components.IconButton)
+local Label = require(Shared.UI.Components.Label)
+local StardustCounter = require(Shared.UI.Components.StardustCounter)
+local useApp = require(Shared.UI.Hooks.useApp)
+local useStore = require(Shared.UI.Hooks.useStore)
+
+local LevelController = require(script.Parent.Parent.Parent.Controllers.LevelController)
+
+local e = React.createElement
+
+local SHARD_IDS = { "A", "B", "C" }
+
+local function Timer()
+	local text, setText = React.useBinding("0:00.00")
+	local startTime = useStore(LevelController.Store, function(state)
+		return state.startTime
+	end)
+	local endTime = useStore(LevelController.Store, function(state)
+		return state.endTime
+	end)
+	local paused = useApp.useAppState(function(state)
+		return state.modal ~= nil
+	end)
+
+	React.useEffect(function()
+		if paused then
+			return
+		end
+		local connection = RunService.RenderStepped:Connect(function()
+			local now = endTime or workspace:GetServerTimeNow()
+			setText(Format.time(now - startTime))
+		end)
+		return function()
+			connection:Disconnect()
+		end
+	end, { startTime, endTime, paused } :: { any })
+
+	return e("Frame", {
+		BackgroundColor3 = Theme.Colors.Panel,
+		BackgroundTransparency = 0.15,
+		Size = UDim2.fromOffset(170, 52),
+		Position = UDim2.fromOffset(Theme.Spacing.M, Theme.Spacing.M),
+	}, {
+		Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		Rim = e("UIStroke", { Color = Theme.Colors.Brass, Thickness = 1.5, Transparency = 0.4 }),
+		Icon = e(Icon, {
+			Name = "Timer",
+			Color = Theme.Colors.Brass,
+			Tint = true,
+			Size = UDim2.fromOffset(30, 30),
+			Position = UDim2.new(0, 14, 0.5, 0),
+			AnchorPoint = Vector2.new(0, 0.5),
+		}),
+		Text = e(Label, {
+			Text = text,
+			Font = Theme.Fonts.Display,
+			TextSize = Theme.TextSize.H3,
+			XAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, -56, 1, 0),
+			Position = UDim2.fromOffset(52, 0),
+		}),
+	})
+end
+
+local function Shards()
+	local shards = useStore(LevelController.Store, function(state)
+		return state.shards
+	end)
+	local known = useStore(LevelController.Store, function(state)
+		return state.knownShards
+	end)
+
+	local items = {}
+	for index, id in SHARD_IDS do
+		local found = shards[id] == true
+		local before = known[id] == true
+		items[id] = e("Frame", {
+			BackgroundColor3 = Theme.Colors.Panel,
+			BackgroundTransparency = 0.15,
+			Size = UDim2.fromOffset(40, 40),
+			LayoutOrder = index,
+		}, {
+			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+			Rim = e("UIStroke", {
+				Color = if found then Theme.Colors.Cyan else Theme.Colors.Brass,
+				Thickness = 1.5,
+				Transparency = if found then 0 else 0.5,
+			}),
+			Icon = e(Icon, {
+				Name = "Shard",
+				Color = if found
+					then Theme.Colors.Cyan
+					elseif before then Theme.Colors.CreamMuted
+					else Theme.Colors.EnamelLight,
+				Tint = true,
+				Transparency = if found or before then 0 else 0.2,
+				Size = UDim2.fromOffset(26, 26),
+				Position = UDim2.fromScale(0.5, 0.5),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+			}),
+		})
+	end
+
+	return e("Frame", {
+		BackgroundTransparency = 1,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 40),
+		LayoutOrder = 2,
+	}, {
+		Layout = e("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 6),
+		}),
+		Items = e(React.Fragment, nil, items),
+	})
+end
+
+local function LevelHUD()
+	local stardust = useStore(LevelController.Store, function(state)
+		return state.stardust
+	end)
+
+	return e("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+	}, {
+		Timer = e(Timer),
+		TopRight = e("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(360, 140),
+			Position = UDim2.new(1, -Theme.Spacing.M, 0, Theme.Spacing.M),
+			AnchorPoint = Vector2.new(1, 0),
+		}, {
+			Pause = e(IconButton, {
+				Icon = "Pause",
+				Accent = Theme.Colors.Cream,
+				Size = 56,
+				Position = UDim2.fromScale(1, 0),
+				AnchorPoint = Vector2.new(1, 0),
+				Sound = "Open",
+				OnActivated = LevelController.pause,
+			}),
+			Column = e("Frame", {
+				BackgroundTransparency = 1,
+				Size = UDim2.new(1, -70, 1, 0),
+			}, {
+				Layout = e("UIListLayout", {
+					SortOrder = Enum.SortOrder.LayoutOrder,
+					HorizontalAlignment = Enum.HorizontalAlignment.Right,
+					Padding = UDim.new(0, Theme.Spacing.S),
+				}),
+				Stardust = e(StardustCounter, { Value = stardust, LayoutOrder = 1 }),
+				Shards = e(Shards),
+			}),
+		}),
+	})
+end
+
+return LevelHUD

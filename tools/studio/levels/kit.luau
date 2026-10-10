@@ -1,0 +1,752 @@
+-- Starfall – Level-Baukasten (Studio, Edit-Mode, Gameplay-Place).
+-- Setzt Assets aus ServerStorage.StarfallAssets und legt dazu exakte,
+-- unsichtbare Kollisionsteile sowie alle Gameplay-Tags (Config.LevelTags) an.
+--
+-- Nutzung (über den Rojo-Transferordner, siehe tools/studio/levels/README):
+--   local Kit = require(<Kit>)
+--   local b = Kit.new("1-1", { VoidHeight = -40 })
+--   b:start(Vector3.new(0, 0, 12), 180)
+--   b:islet("L", Vector3.new(0, 0, 0))
+--   ...
+--   return b:finish()
+--
+-- Konventionen: Positionen sind Laufflächen-Höhen (Oberkante), rotY in Grad,
+-- 0 = Blick nach -Z (Roblox-Vorwärts).
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local AssetIds = require(ReplicatedStorage.Shared.Config.AssetIds:Clone())
+
+local Kit = {}
+Kit.__index = Kit
+
+local ISLET_RADIUS = { S = 8, M = 13, L = 20 }
+local ISLET_ASSET = { S = "MeadowIsletS", M = "MeadowIsletM", L = "MeadowIsletL" }
+
+local LANTERN_OFF = Color3.fromRGB(92, 70, 40)
+-- Tönung für bemalte Meshes (multipliziert die Vertex-Farben): das Wiesengras
+-- wirkt unter dem blauen Dämmerlicht sonst türkis
+local TINT = {
+	MeadowGrass = Color3.fromRGB(255, 255, 190),
+}
+local MOTE_COLOR = Color3.fromRGB(150, 128, 78)
+
+local function rot(deg: number?): CFrame
+	return CFrame.Angles(0, math.rad(deg or 0), 0)
+end
+
+local function tag(instance: Instance, name: string, attributes: { [string]: any }?)
+	CollectionService:AddTag(instance, name)
+	for key, value in attributes or {} do
+		instance:SetAttribute(key, value)
+	end
+end
+
+function Kit.new(levelId: string, options: { [string]: any }?)
+	local self = setmetatable({}, Kit)
+	self.levelId = levelId
+	self.library = ServerStorage:WaitForChild("StarfallAssets")
+	self.model = Instance.new("Model")
+	self.model.Name = levelId
+	self.model:SetAttribute("VoidHeight", (options and options.VoidHeight) or -60)
+	self.folders = {}
+	for _, name in { "Ground", "Gameplay", "Pickups", "Shadows", "Deco" } do
+		local folder = Instance.new("Folder")
+		folder.Name = name
+		folder.Parent = self.model
+		self.folders[name] = folder
+	end
+	self.counts = {}
+	return self
+end
+
+function Kit:count(kind: string)
+	self.counts[kind] = (self.counts[kind] or 0) + 1
+end
+
+-- Asset klonen und an cframe setzen (Pivot = Blender-Ursprung)
+function Kit:asset(name: string, cframe: CFrame, parent: Instance?, scale: number?): Model
+	local template = self.library:FindFirstChild(name)
+	assert(template, `Asset fehlt in ServerStorage.StarfallAssets: {name}`)
+	local model = template:Clone()
+	if scale and scale ~= 1 then
+		model:ScaleTo(scale)
+	end
+	model:PivotTo(cframe)
+	for _, part in model:GetDescendants() do
+		if part:IsA("MeshPart") and TINT[part.Name] then
+			part.Color = TINT[part.Name]
+		end
+	end
+	model.Parent = parent or self.folders.Deco
+	return model
+end
+
+-- Unsichtbares Kollisionsteil
+function Kit:collider(shape: Enum.PartType, size: Vector3, cframe: CFrame, parent: Instance?): Part
+	local part = Instance.new("Part")
+	part.Name = "Collider"
+	part.Shape = shape
+	part.Size = size
+	part.CFrame = cframe
+	part.Anchored = true
+	part.CanCollide = true
+	part.CanQuery = true
+	part.CanTouch = true
+	part.Transparency = 1
+	part.CastShadow = false
+	part.Material = Enum.Material.SmoothPlastic
+	part.Parent = parent or self.folders.Ground
+	return part
+end
+
+-- Liegender Zylinder (Roblox-Zylinder liegen entlang X)
+local function flatCylinder(top: Vector3, radius: number, height: number): (Vector3, CFrame)
+	return Vector3.new(height, radius * 2, radius * 2), CFrame.new(top - Vector3.new(0, height / 2, 0))
+		* CFrame.Angles(0, 0, math.rad(90))
+end
+
+-- Mesh-Teile eines Modells an einen (verankerten) Teil hängen
+local function attachVisual(model: Model, holder: BasePart, weld: boolean)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			if weld then
+				part.Anchored = false
+				part.Massless = true
+				local w = Instance.new("WeldConstraint")
+				w.Part0 = holder
+				w.Part1 = part
+				w.Parent = part
+			end
+			part.Parent = holder
+		end
+	end
+	model:Destroy()
+end
+
+---------------------------------------------------------------------------
+-- Gelände
+---------------------------------------------------------------------------
+
+function Kit:start(position: Vector3, rotY: number?)
+	local part = Instance.new("Part")
+	part.Name = "Start"
+	part.Size = Vector3.new(4, 1, 4)
+	part.CFrame = CFrame.new(position + Vector3.new(0, 0.5, 0)) * rot(rotY)
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Transparency = 1
+	part.Parent = self.folders.Gameplay
+	tag(part, "SF_LevelStart")
+end
+
+-- Wiesen-Insel; position = Mitte der Lauffläche
+function Kit:islet(size: "S" | "M" | "L", position: Vector3, rotY: number?): Vector3
+	local radius = ISLET_RADIUS[size]
+	self:asset(ISLET_ASSET[size], CFrame.new(position) * rot(rotY), self.folders.Ground)
+	local s, cf = flatCylinder(position + Vector3.new(0, 0.2, 0), radius * 0.94, 3)
+	self:collider(Enum.PartType.Cylinder, s, cf)
+	self:count("Islet")
+	return position
+end
+
+-- Riesenblüte; base = Fußpunkt, Lauffläche 10.25 darüber
+function Kit:bloom(base: Vector3, rotY: number?): Vector3
+	self:asset("BloomPlatform", CFrame.new(base) * rot(rotY), self.folders.Ground)
+	local top = base + Vector3.new(0, 10.25, 0)
+	local s, cf = flatCylinder(top, 5.3, 1.2)
+	self:collider(Enum.PartType.Cylinder, s, cf)
+	local ss, scf = flatCylinder(base + Vector3.new(0, 9.2, 0), 0.9, 9.2)
+	self:collider(Enum.PartType.Cylinder, ss, scf)
+	self:count("Bloom")
+	return top
+end
+
+-- Seerosenblatt, pendelt zwischen position und position + offset
+function Kit:lilyPad(position: Vector3, offset: Vector3, period: number?, phase: number?)
+	local holder = Instance.new("Model")
+	holder.Name = "LilyPad"
+	local s, cf = flatCylinder(position + Vector3.new(0, 0.2, 0), 4.8, 1.2)
+	local collider = self:collider(Enum.PartType.Cylinder, s, cf, holder)
+	holder.PrimaryPart = collider
+	local visual = self:asset("LilyPad", CFrame.new(position) * rot(math.random(0, 359)), holder)
+	for _, part in visual:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Parent = holder
+		end
+	end
+	visual:Destroy()
+	tag(holder, "SF_MovingPlatform", { Offset = offset, Period = period or 4, Phase = phase or 0 })
+	holder.Parent = self.folders.Gameplay
+	self:count("Mover")
+end
+
+-- Fallendes Blütenblatt (lang entlang der Blickrichtung)
+function Kit:petal(position: Vector3, rotY: number?, delay: number?, respawn: number?)
+	local cf = CFrame.new(position - Vector3.new(0, 0.45, 0)) * rot((rotY or 0) + 90)
+	local collider = self:collider(Enum.PartType.Block, Vector3.new(7.8, 0.9, 5.6), cf, self.folders.Gameplay)
+	collider.Name = "Petal"
+	attachVisual(self:asset("PetalPlatform", CFrame.new(position) * rot((rotY or 0) + 90)), collider, true)
+	tag(collider, "SF_FallingPlatform", { Delay = delay or 0.6, Respawn = respawn or 3 })
+	self:count("Faller")
+end
+
+-- Sprungpilz
+function Kit:mushroom(position: Vector3, height: number?, rotY: number?)
+	local top = position + Vector3.new(0, 4.75, 0)
+	local s, cf = flatCylinder(top, 3.4, 1.2)
+	local pad = self:collider(Enum.PartType.Cylinder, s, cf, self.folders.Gameplay)
+	pad.Name = "Bouncer"
+	attachVisual(self:asset("BounceMushroom", CFrame.new(position) * rot(rotY)), pad, false)
+	tag(pad, "SF_Bouncer", { Height = height or 22 })
+	local ss, scf = flatCylinder(position + Vector3.new(0, 3.6, 0), 1.1, 3.6)
+	self:collider(Enum.PartType.Cylinder, ss, scf)
+	self:count("Bouncer")
+end
+
+-- Pusteblume: Samenkopf ist die Sprungfläche
+function Kit:dandelion(position: Vector3, height: number?, rotY: number?)
+	local frame = CFrame.new(position) * rot(rotY)
+	local head = frame * CFrame.new(0.6, 7.0, 0)
+	local ball = self:collider(Enum.PartType.Ball, Vector3.one * 4.8, head, self.folders.Gameplay)
+	ball.Name = "Dandelion"
+	attachVisual(self:asset("Dandelion", frame), ball, false)
+	tag(ball, "SF_Dandelion", { Height = height or 34 })
+	self:count("Dandelion")
+end
+
+---------------------------------------------------------------------------
+-- Hindernisse (Logik: game/client/Controllers/ObstacleController)
+---------------------------------------------------------------------------
+
+-- Unsichtbares, tödliches Teil (pro Frame gegen den Spieler geprüft)
+function Kit:hazard(size: Vector3, cframe: CFrame, parent: Instance, shape: Enum.PartType?): Part
+	local part = self:collider(shape or Enum.PartType.Block, size, cframe, parent)
+	part.Name = "Hazard"
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	tag(part, "SF_Hazard")
+	return part
+end
+
+-- Drehende Riesenblüte; position = Mitte der Lauffläche, speed in Grad/s (negativ = andersrum)
+function Kit:spinBloom(position: Vector3, speed: number)
+	local holder = Instance.new("Model")
+	holder.Name = "SpinBloom"
+	local s, cf = flatCylinder(position + Vector3.new(0, 0.1, 0), 6.6, 1.2)
+	self:collider(Enum.PartType.Cylinder, s, cf, holder)
+	local visual = self:asset("SpinBloom", CFrame.new(position), holder)
+	for _, part in visual:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Parent = holder
+		end
+	end
+	visual:Destroy()
+	-- aufrechter Drehpunkt (nicht der liegende Zylinder als PrimaryPart)
+	holder.WorldPivot = CFrame.new(position)
+	tag(holder, "SF_Rotator", { Speed = speed })
+	holder.Parent = self.folders.Gameplay
+	self:count("Rotator")
+end
+
+-- Rotierender Dornenarm (zwei Arme, je ~13.5 lang, 1.6 über dem Boden) – drüberspringen
+function Kit:sweeper(ground: Vector3, speed: number, rotY: number?)
+	local frame = CFrame.new(ground) * rot(rotY)
+	local model = self:asset("ThornSweeper", frame, self.folders.Shadows)
+	self:hazard(Vector3.new(27.5, 1.5, 1.6), frame * CFrame.new(0, 1.6, 0), model)
+	local hub = self:collider(
+		Enum.PartType.Cylinder,
+		Vector3.new(3.2, 3, 3),
+		frame * CFrame.new(0, 1.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		model
+	)
+	hub.Name = "Hub"
+	model.WorldPivot = frame
+	tag(model, "SF_Sweeper", { Speed = speed })
+	self:count("Sweeper")
+end
+
+-- Kristallblatt, das im Takt erscheint; position = Mitte der Lauffläche
+function Kit:blinkLeaf(position: Vector3, period: number, phase: number, onTime: number?, rotY: number?)
+	local holder = Instance.new("Model")
+	holder.Name = "BlinkLeaf"
+	local frame = CFrame.new(position) * rot(rotY)
+	self:collider(Enum.PartType.Block, Vector3.new(8.6, 0.8, 5.8), frame * CFrame.new(0, -0.3, 0), holder)
+	local visual = self:asset("BlinkLeaf", frame, holder)
+	for _, part in visual:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Parent = holder
+		end
+	end
+	visual:Destroy()
+	tag(holder, "SF_Blinker", { Period = period, Phase = phase, OnTime = onTime or 0.6 })
+	holder.Parent = self.folders.Gameplay
+	self:count("Blinker")
+end
+
+-- Pollenblume mit aufsteigendem Pollenstrom (hebt bis height über den Boden)
+function Kit:updraft(ground: Vector3, height: number, speed: number?)
+	self:asset("PollenFlower", CFrame.new(ground), self.folders.Gameplay)
+	local zone = Instance.new("Part")
+	zone.Name = "Updraft"
+	zone.Size = Vector3.new(7, height, 7)
+	zone.CFrame = CFrame.new(ground + Vector3.new(0, 1 + height / 2, 0))
+	zone.Anchored = true
+	zone.CanCollide = false
+	zone.CanQuery = false
+	zone.CanTouch = false
+	zone.Transparency = 1
+	zone.Parent = self.folders.Gameplay
+	local pollen = Instance.new("ParticleEmitter")
+	pollen.Texture = AssetIds.Images.fx_glow or ""
+	pollen.Color = ColorSequence.new(Color3.fromRGB(255, 236, 170), Color3.fromRGB(255, 190, 220))
+	pollen.LightEmission = 1
+	pollen.LightInfluence = 0
+	pollen.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.15, 0.55),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	pollen.Shape = Enum.ParticleEmitterShape.Box
+	pollen.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	pollen.EmissionDirection = Enum.NormalId.Top
+	pollen.Speed = NumberRange.new(8, 16)
+	pollen.Lifetime = NumberRange.new(1.2, 2.2)
+	pollen.Rate = 45
+	pollen.SpreadAngle = Vector2.new(8, 8)
+	pollen.Parent = zone
+	tag(zone, "SF_Updraft", { Speed = speed or 30 })
+	self:count("Updraft")
+end
+
+-- Lichtstrom: begehbares Band, das in Richtung from -> to trägt
+function Kit:conveyor(from: Vector3, to: Vector3, width: number, speed: number)
+	local length = (to - from).Magnitude
+	local stream = Instance.new("Part")
+	stream.Name = "LightStream"
+	stream.Size = Vector3.new(width, 1, length)
+	stream.CFrame = CFrame.lookAt((from + to) / 2, to) * CFrame.new(0, -0.5, 0)
+	stream.Anchored = true
+	stream.Material = Enum.Material.SmoothPlastic
+	stream.Color = Color3.fromRGB(120, 196, 220)
+	stream.Transparency = 0.15
+	stream.CastShadow = false
+	stream.Parent = self.folders.Gameplay
+	local flow = Instance.new("Texture")
+	flow.Face = Enum.NormalId.Top
+	flow.Texture = AssetIds.Images.fx_sparkle or ""
+	flow.Color3 = Color3.fromRGB(255, 244, 200)
+	flow.Transparency = 0.3
+	flow.StudsPerTileU = 4
+	flow.StudsPerTileV = 4
+	flow.Parent = stream
+	local light = Instance.new("SurfaceLight")
+	light.Face = Enum.NormalId.Top
+	light.Color = Color3.fromRGB(150, 220, 255)
+	light.Brightness = 1.2
+	light.Range = 10
+	light.Parent = stream
+	tag(stream, "SF_Conveyor", { Speed = speed })
+	self:count("Conveyor")
+end
+
+-- Pendel-Plattform an einer Ranke; position = Ruhelage (Mitte der Lauffläche)
+function Kit:swing(position: Vector3, ropeLength: number, amplitude: number, period: number, phase: number?, rotY: number?)
+	local frame = CFrame.new(position) * rot(rotY)
+	local holder = Instance.new("Model")
+	holder.Name = "Swing"
+	local s, cf = flatCylinder(position + Vector3.new(0, 0.1, 0), 3.5, 1)
+	self:collider(Enum.PartType.Cylinder, s, cf, holder)
+	local visual = self:asset("SwingPlatform", frame, holder)
+	for _, part in visual:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Parent = holder
+		end
+	end
+	visual:Destroy()
+	-- Ranke vom Haken zum Aufhängepunkt (Beam zwischen zwei Anhängepunkten)
+	local hook = Instance.new("Part")
+	hook.Name = "Hook"
+	hook.Size = Vector3.one * 0.2
+	hook.CFrame = frame * CFrame.new(0, 5.1, 0)
+	hook.Anchored = true
+	hook.CanCollide = false
+	hook.CanQuery = false
+	hook.CanTouch = false
+	hook.Transparency = 1
+	hook.Parent = holder
+	local a0 = Instance.new("Attachment")
+	a0.Parent = hook
+	local pivot = position + Vector3.new(0, ropeLength, 0)
+	local anchor = Instance.new("Part")
+	anchor.Name = "SwingPivot"
+	anchor.Size = Vector3.one * 0.6
+	anchor.Position = pivot
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	anchor.Parent = self.folders.Gameplay
+	local a1 = Instance.new("Attachment")
+	a1.Parent = anchor
+	local vine = Instance.new("Beam")
+	vine.Attachment0 = a0
+	vine.Attachment1 = a1
+	vine.Width0 = 0.4
+	vine.Width1 = 0.4
+	vine.Color = ColorSequence.new(Color3.fromRGB(70, 140, 90))
+	vine.LightInfluence = 1
+	vine.Segments = 1
+	vine.FaceCamera = true
+	vine.Parent = hook
+	-- leuchtende Knospe am Aufhängepunkt
+	local bud = Instance.new("Part")
+	bud.Name = "Bud"
+	bud.Shape = Enum.PartType.Ball
+	bud.Size = Vector3.one * 1.6
+	bud.Position = pivot
+	bud.Anchored = true
+	bud.CanCollide = false
+	bud.CanQuery = false
+	bud.CanTouch = false
+	bud.Material = Enum.Material.Neon
+	bud.Color = Color3.fromRGB(96, 150, 104)
+	bud.Parent = anchor
+	holder.WorldPivot = frame
+	tag(holder, "SF_Swing", { Pivot = pivot, Amplitude = amplitude, Period = period, Phase = phase or 0 })
+	holder.Parent = self.folders.Gameplay
+	self:count("Swing")
+end
+
+-- Dornenbusch: tödlich bei Berührung (drüberspringen oder ausweichen)
+function Kit:thorns(ground: Vector3, rotY: number?, scale: number?)
+	local k = scale or 1
+	local frame = CFrame.new(ground) * rot(rotY)
+	local model = self:asset("ThornBush", frame, self.folders.Shadows, k)
+	self:hazard(Vector3.new(5.6 * k, 2.6 * k, 3.8 * k), frame * CFrame.new(0, 1.3 * k, 0), model)
+	self:count("Thorns")
+end
+
+---------------------------------------------------------------------------
+-- Ablauf
+---------------------------------------------------------------------------
+
+function Kit:checkpoint(position: Vector3, rotY: number?, order: number)
+	local trigger = Instance.new("Part")
+	trigger.Name = "Checkpoint" .. order
+	trigger.Size = Vector3.new(12, 10, 12)
+	trigger.CFrame = CFrame.new(position + Vector3.new(0, 5, 0))
+	trigger.Anchored = true
+	trigger.CanCollide = false
+	trigger.CanQuery = false
+	trigger.Transparency = 1
+	trigger.Parent = self.folders.Gameplay
+	local lantern = self:asset("CheckpointLantern", CFrame.new(position) * rot(rotY), trigger)
+	-- Laterne ist aus, bis der Checkpoint erreicht ist (Client schaltet sie an)
+	for _, part in lantern:GetDescendants() do
+		if part:IsA("MeshPart") and part.Name == "Glow" then
+			part.Color = LANTERN_OFF
+			local light = Instance.new("PointLight")
+			light.Color = Color3.fromRGB(255, 200, 120)
+			light.Brightness = 2
+			light.Range = 18
+			light.Enabled = false
+			light.Parent = part
+		end
+	end
+	tag(trigger, "SF_Checkpoint", { Order = order })
+	self:count("Checkpoint")
+end
+
+function Kit:goal(position: Vector3, rotY: number?)
+	local frame = CFrame.new(position) * rot(rotY)
+	self:asset("GoalGate", frame, self.folders.Gameplay)
+	local s, cf = flatCylinder(position + Vector3.new(0, 1.1, 0), 6.4, 1.2)
+	self:collider(Enum.PartType.Cylinder, s, cf)
+	local trigger = Instance.new("Part")
+	trigger.Name = "Goal"
+	trigger.Size = Vector3.new(7, 11, 3)
+	trigger.CFrame = frame * CFrame.new(0, 6.5, 0)
+	trigger.Anchored = true
+	trigger.CanCollide = false
+	trigger.CanQuery = false
+	trigger.Transparency = 1
+	trigger.Parent = self.folders.Gameplay
+	tag(trigger, "SF_Goal")
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 220, 140)
+	light.Brightness = 2.5
+	light.Range = 24
+	light.Parent = trigger
+end
+
+---------------------------------------------------------------------------
+-- Sammelobjekte
+---------------------------------------------------------------------------
+
+local function pickupTrigger(name: string, radius: number, position: Vector3, parent: Instance): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Shape = Enum.PartType.Ball
+	part.Size = Vector3.one * radius * 2
+	part.CFrame = CFrame.new(position)
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = true
+	part.Transparency = 1
+	part.Parent = parent
+	return part
+end
+
+function Kit:stardust(position: Vector3, value: number?)
+	local trigger = pickupTrigger("Stardust", 1.8, position, self.folders.Pickups)
+	local visual = self:asset("Stardust", CFrame.new(position), nil, 1.3)
+	-- leuchtet golden: Neon mit neutralem Grau lässt den gemalten Verlauf durch
+	for _, part in visual:GetDescendants() do
+		if part:IsA("MeshPart") then
+			part.Material = Enum.Material.Neon
+			part.Color = Color3.fromRGB(165, 165, 150)
+		end
+	end
+	attachVisual(visual, trigger, true)
+	local halo = Instance.new("BillboardGui")
+	halo.Name = "Halo"
+	halo.Size = UDim2.fromScale(4.5, 4.5)
+	halo.LightInfluence = 0
+	halo.MaxDistance = 250
+	halo.Adornee = trigger
+	halo.Parent = trigger
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency = 1
+	image.Size = UDim2.fromScale(1, 1)
+	image.Image = AssetIds.Images.fx_glow or ""
+	image.ImageColor3 = Color3.fromRGB(255, 205, 90)
+	image.ImageTransparency = 0.25
+	image.Parent = halo
+	tag(trigger, "SF_Stardust", if value then { Value = value } else nil)
+	self:count("Stardust")
+end
+
+function Kit:dustLine(from: Vector3, to: Vector3, count: number)
+	for i = 0, count - 1 do
+		self:stardust(from:Lerp(to, if count == 1 then 0 else i / (count - 1)))
+	end
+end
+
+-- Bogen (z. B. über einer Lücke): Höhe in der Mitte
+function Kit:dustArc(from: Vector3, to: Vector3, height: number, count: number)
+	for i = 0, count - 1 do
+		local t = if count == 1 then 0.5 else i / (count - 1)
+		self:stardust(from:Lerp(to, t) + Vector3.new(0, math.sin(t * math.pi) * height, 0))
+	end
+end
+
+function Kit:dustRing(center: Vector3, radius: number, count: number)
+	for i = 1, count do
+		local a = i / count * math.pi * 2
+		self:stardust(center + Vector3.new(math.cos(a) * radius, 0, math.sin(a) * radius))
+	end
+end
+
+function Kit:shard(position: Vector3, shardId: string)
+	local trigger = pickupTrigger("Shard" .. shardId, 2.2, position, self.folders.Pickups)
+	attachVisual(self:asset("CometShard", CFrame.new(position + Vector3.new(0, 0.8, 0)), nil, 1.4), trigger, true)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(120, 220, 255)
+	light.Brightness = 1.5
+	light.Range = 14
+	light.Parent = trigger
+	tag(trigger, "SF_Shard", { ShardId = shardId })
+	self:count("Shard")
+end
+
+-- Lumis Botschaft: Spur aus Lichtpunkten bis zum Botschafts-Licht
+function Kit:messageTrail(points: { Vector3 }, final: Vector3)
+	for i, position in points do
+		local mote = Instance.new("Part")
+		mote.Name = "Mote" .. i
+		mote.Shape = Enum.PartType.Ball
+		mote.Size = Vector3.one * 0.6
+		mote.Position = position
+		mote.Anchored = true
+		mote.CanCollide = false
+		mote.CanQuery = false
+		mote.CanTouch = false
+		mote.CastShadow = false
+		mote.Material = Enum.Material.Neon
+		mote.Color = MOTE_COLOR
+		mote.Parent = self.folders.Deco
+		if i % 3 == 0 then
+			local light = Instance.new("PointLight")
+			light.Color = Color3.fromRGB(255, 226, 160)
+			light.Brightness = 0.8
+			light.Range = 8
+			light.Parent = mote
+		end
+	end
+	local orb = pickupTrigger("LumiMessage", 2.4, final, self.folders.Pickups)
+	orb.Transparency = 0.15
+	orb.Material = Enum.Material.Neon
+	orb.Color = Color3.fromRGB(176, 158, 112)
+	orb.Size = Vector3.one * 2.2
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 230, 170)
+	light.Brightness = 2
+	light.Range = 16
+	light.Parent = orb
+	local sparkles = Instance.new("ParticleEmitter")
+	sparkles.Texture = AssetIds.Images.fx_sparkle or ""
+	sparkles.Color = ColorSequence.new(Color3.fromRGB(255, 236, 180))
+	sparkles.LightEmission = 1
+	sparkles.Size = NumberSequence.new(0.6, 0)
+	sparkles.Lifetime = NumberRange.new(1, 1.8)
+	sparkles.Rate = 6
+	sparkles.Speed = NumberRange.new(1, 2.5)
+	sparkles.SpreadAngle = Vector2.new(180, 180)
+	sparkles.Parent = orb
+	tag(orb, "SF_Message")
+	self:count("Message")
+end
+
+---------------------------------------------------------------------------
+-- Sternbilder
+---------------------------------------------------------------------------
+
+-- Sternpunkt auf Sockel; position = Stern (Sockelfuß 4.5 darunter)
+function Kit:starPoint(position: Vector3, pointId: string, hintTo: string?)
+	self:asset("StarPedestal", CFrame.new(position - Vector3.new(0, 4.5, 0)), self.folders.Gameplay)
+	local star = Instance.new("Part")
+	star.Name = "StarPoint_" .. pointId
+	star.Shape = Enum.PartType.Ball
+	star.Size = Vector3.one * 1.3
+	star.Position = position
+	star.Anchored = true
+	star.CanCollide = false
+	star.CanQuery = false
+	star.CanTouch = false
+	star.CastShadow = false
+	star.Material = Enum.Material.SmoothPlastic
+	star.Color = Color3.fromRGB(255, 233, 168)
+	star.Parent = self.folders.Gameplay
+	tag(star, "SF_StarPoint", { PointId = pointId, HintTo = hintTo })
+	self:count("StarPoint")
+end
+
+---------------------------------------------------------------------------
+-- Nox' Schatten
+---------------------------------------------------------------------------
+
+function Kit:enemy(ground: Vector3, rotY: number?, patrol: number?, speed: number?)
+	local model = self:asset("ShadowCreature", CFrame.new(ground + Vector3.new(0, 1.96, 0)) * rot(rotY), self.folders.Shadows)
+	-- Trefferfläche für den Sternenschuss (Meshes selbst sind nicht abfragbar)
+	local hitbox = self:collider(Enum.PartType.Ball, Vector3.one * 4.2, CFrame.new(ground + Vector3.new(0, 2.1, 0)), model)
+	hitbox.Name = "Hitbox"
+	hitbox.CanCollide = false
+	tag(model, "SF_Enemy", { Patrol = patrol, Speed = speed })
+	self:count("Enemy")
+end
+
+function Kit:spitter(ground: Vector3, rotY: number?, interval: number?, phase: number?)
+	local model = self:asset("ShadowSpitter", CFrame.new(ground + Vector3.new(0, 4.45, 0)) * rot(rotY), self.folders.Shadows)
+	local s, cf = flatCylinder(ground + Vector3.new(0, 6.4, 0), 1.7, 6.4)
+	self:collider(Enum.PartType.Cylinder, s, cf, model)
+	tag(model, "SF_ShadowSpitter", { Interval = interval, Phase = phase })
+	self:count("Spitter")
+end
+
+function Kit:barrier(ground: Vector3, rotY: number?, scale: number?)
+	local model = self:asset("ShadowBarrier", CFrame.new(ground + Vector3.new(0, 0.6, 0)) * rot(rotY), self.folders.Shadows)
+	local k = scale or 1
+	if k ~= 1 then
+		model:ScaleTo(k)
+		model:PivotTo(CFrame.new(ground + Vector3.new(0, 0.6 * k, 0)) * rot(rotY))
+	end
+	self:collider(
+		Enum.PartType.Block,
+		Vector3.new(9.6 * k, 9 * k, 2.6 * k),
+		CFrame.new(ground + Vector3.new(0, 4.5 * k, 0)) * rot(rotY),
+		model
+	)
+	tag(model, "SF_ShadowBarrier")
+	self:count("Barrier")
+end
+
+---------------------------------------------------------------------------
+-- Deko & Stimmung
+---------------------------------------------------------------------------
+
+function Kit:deco(name: string, position: Vector3, rotY: number?, scale: number?)
+	return self:asset(name, CFrame.new(position) * rot(rotY), self.folders.Deco, scale)
+end
+
+-- Verstreute Deko auf einer Insel (Ring zwischen inner und outer)
+function Kit:scatter(center: Vector3, inner: number, outer: number, names: { string }, count: number, seed: number)
+	local random = Random.new(seed)
+	for _ = 1, count do
+		local a = random:NextNumber(0, math.pi * 2)
+		local r = random:NextNumber(inner, outer)
+		local name = names[random:NextInteger(1, #names)]
+		self:deco(name, center + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r), random:NextNumber(0, 360),
+			random:NextNumber(0.8, 1.25))
+	end
+end
+
+-- Glühwürmchen über einem Bereich
+function Kit:fireflies(center: Vector3, size: Vector3, rate: number?)
+	local part = Instance.new("Part")
+	part.Name = "Fireflies"
+	part.Size = size
+	part.Position = center
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Transparency = 1
+	part.Parent = self.folders.Deco
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = AssetIds.Images.fx_glow or ""
+	emitter.Color = ColorSequence.new(Color3.fromRGB(190, 255, 170), Color3.fromRGB(255, 230, 150))
+	emitter.LightEmission = 1
+	emitter.LightInfluence = 0
+	emitter.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.2, 0.5),
+		NumberSequenceKeypoint.new(0.8, 0.5),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	emitter.Lifetime = NumberRange.new(4, 7)
+	emitter.Rate = rate or 6
+	emitter.Speed = NumberRange.new(0.5, 1.5)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Acceleration = Vector3.new(0, 0.3, 0)
+	emitter.Parent = part
+end
+
+function Kit:finish(): string
+	local levels = ServerStorage:FindFirstChild("Levels") or Instance.new("Folder")
+	levels.Name = "Levels"
+	levels.Parent = ServerStorage
+	local old = levels:FindFirstChild(self.levelId)
+	if old then
+		old:Destroy()
+	end
+	self.model.Parent = levels
+	local parts = {}
+	for kind, n in self.counts do
+		table.insert(parts, `{kind}={n}`)
+	end
+	table.sort(parts)
+	return `{self.levelId} gebaut: ` .. table.concat(parts, ", ")
+end
+
+return Kit

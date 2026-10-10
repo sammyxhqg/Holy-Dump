@@ -1,0 +1,178 @@
+--!strict
+-- HUD der Weltkarte: Weltname mit Fortschritt oben links, Sternenstaub und
+-- Kometenscherben oben rechts, darunter Rückweg zur Sternwarte und Einstellungen.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local React = require(ReplicatedStorage.Packages.React)
+local Shared = ReplicatedStorage.Shared
+local Progress = require(Shared.Gameplay.Progress)
+local Store = require(Shared.Util.Store)
+local Theme = require(Shared.Theme)
+local WorldMap = require(Shared.Config.WorldMap)
+
+local AppStore = require(Shared.Client.Stores.AppStore)
+local Icon = require(Shared.UI.Components.Icon)
+local IconButton = require(Shared.UI.Components.IconButton)
+local Label = require(Shared.UI.Components.Label)
+local StardustCounter = require(Shared.UI.Components.StardustCounter)
+local useApp = require(Shared.UI.Hooks.useApp)
+local useMotion = require(Shared.UI.Hooks.useMotion)
+local useProgress = require(Shared.UI.Hooks.useProgress)
+
+local LevelPanel = require(script.Parent.LevelPanel)
+local MapController = require(script.Parent.Parent.Parent.Parent.Controllers.MapController)
+
+local e = React.createElement
+
+local function Pill(props: { Width: number, LayoutOrder: number?, Position: UDim2?, children: any })
+	return e("Frame", {
+		BackgroundColor3 = Theme.Colors.Panel,
+		BackgroundTransparency = 0.1,
+		Size = UDim2.fromOffset(props.Width, 52),
+		Position = props.Position,
+		LayoutOrder = props.LayoutOrder,
+	}, {
+		Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		Rim = e("UIStroke", { Color = Theme.Colors.Brass, Thickness = 1.5, Transparency = 0.4 }),
+		Content = e(React.Fragment, nil, props.children),
+	})
+end
+
+local function MapHUD()
+	local t = useApp.useLocale()
+	local state = useProgress()
+	local mounted = useMotion.useMounted()
+	local shown = useMotion.useAnimatedValue(if mounted then 1 else 0, Theme.Motion.Slide)
+
+	local world = WorldMap.World
+	local percent = Progress.worldPercent(state.snapshot, world)
+	local shards = Progress.shardCount(state.snapshot, world)
+	local shardTotal = Progress.shardTotal(world)
+
+	return e("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+	}, {
+		-- Weltname + Fortschritt
+		World = e("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(360, 60),
+			Position = shown:map(function(value: number)
+				return UDim2.fromOffset(Theme.Spacing.M - (1 - value) * 420, Theme.Spacing.M)
+			end),
+		}, {
+			Pill = e(Pill, { Width = 340 }, {
+				Icon = e(Icon, {
+					Name = "Map",
+					Color = Theme.Colors.Brass,
+					Tint = true,
+					Size = UDim2.fromOffset(28, 28),
+					Position = UDim2.new(0, 14, 0.5, 0),
+					AnchorPoint = Vector2.new(0, 0.5),
+				}),
+				Name = e(Label, {
+					Text = t("map.world" .. tostring(world)),
+					Font = Theme.Fonts.Display,
+					TextSize = Theme.TextSize.Small,
+					XAlignment = Enum.TextXAlignment.Left,
+					Size = UDim2.new(1, -60, 0, 24),
+					Position = UDim2.fromOffset(52, 5),
+				}),
+				Percent = e(Label, {
+					Text = string.format(t("map.percent"), percent),
+					Font = Theme.Fonts.BodyBold,
+					TextSize = Theme.TextSize.Tiny,
+					TextColor3 = Theme.Colors.CreamMuted,
+					XAlignment = Enum.TextXAlignment.Left,
+					Size = UDim2.new(1, -60, 0, 18),
+					Position = UDim2.fromOffset(52, 28),
+				}),
+			}),
+		}),
+
+		TopRight = e("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(420, 220),
+			Position = shown:map(function(value: number)
+				return UDim2.new(1, -Theme.Spacing.M + (1 - value) * 460, 0, Theme.Spacing.M)
+			end),
+			AnchorPoint = Vector2.new(1, 0),
+		}, {
+			Layout = e("UIListLayout", {
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				HorizontalAlignment = Enum.HorizontalAlignment.Right,
+				Padding = UDim.new(0, Theme.Spacing.S),
+			}),
+			Stardust = e(StardustCounter, { LayoutOrder = 1 }),
+			Shards = e(Pill, { Width = 150, LayoutOrder = 2 }, {
+				Icon = e(Icon, {
+					Name = "Shard",
+					Color = Theme.Colors.Cyan,
+					Tint = true,
+					Size = UDim2.fromOffset(28, 28),
+					Position = UDim2.new(0, 14, 0.5, 0),
+					AnchorPoint = Vector2.new(0, 0.5),
+				}),
+				Text = e(Label, {
+					Text = string.format("%d / %d", shards, shardTotal),
+					Font = Theme.Fonts.Display,
+					TextSize = Theme.TextSize.Body,
+					XAlignment = Enum.TextXAlignment.Left,
+					Size = UDim2.new(1, -56, 1, 0),
+					Position = UDim2.fromOffset(50, 0),
+				}),
+			}),
+			Menus = e("Frame", {
+				BackgroundTransparency = 1,
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.fromOffset(0, 96),
+				LayoutOrder = 3,
+			}, {
+				Layout = e("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					SortOrder = Enum.SortOrder.LayoutOrder,
+					HorizontalAlignment = Enum.HorizontalAlignment.Right,
+					Padding = UDim.new(0, Theme.Spacing.L),
+				}),
+				Home = e(IconButton, {
+					Icon = "Home",
+					Label = t("map.exit.name"),
+					Accent = Theme.Colors.Star,
+					Size = 64,
+					LayoutOrder = 1,
+					Sound = "Open",
+					OnActivated = MapController.leave,
+				}),
+				Memories = e(IconButton, {
+					Icon = "Star",
+					Label = t("hud.memories"),
+					Accent = Theme.Colors.Pink,
+					Size = 64,
+					LayoutOrder = 2,
+					Sound = "Open",
+					OnActivated = function()
+						local current = AppStore:get().modal
+						AppStore:set({ modal = if current == "Memories" then Store.None else "Memories" })
+					end,
+				}),
+				Settings = e(IconButton, {
+					Icon = "Gear",
+					Label = t("hud.settings"),
+					Accent = Theme.Colors.Cream,
+					Size = 64,
+					LayoutOrder = 3,
+					Sound = "Open",
+					OnActivated = function()
+						local current = AppStore:get().modal
+						AppStore:set({ modal = if current == "Settings" then Store.None else "Settings" })
+					end,
+				}),
+			}),
+		}),
+
+		Panel = e(LevelPanel),
+	})
+end
+
+return MapHUD

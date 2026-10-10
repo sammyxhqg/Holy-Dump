@@ -8,8 +8,26 @@ local RunService = game:GetService("RunService")
 local FOLDER_NAME = "Remotes"
 
 local Events = table.freeze({
-	-- Client -> Server: Spieler hat im Title Screen "Spielen" gedrückt
-	RequestSpawn = "RequestSpawn",
+	-- Lobby
+	RequestSpawn = "RequestSpawn", -- C->S: "Spielen" im Title Screen gedrückt
+	RequestPlayLevel = "RequestPlayLevel", -- C->S: Level starten (levelId)
+	TravelFailed = "TravelFailed", -- S->C: Teleport ging schief (Grund)
+	CutsceneSeen = "CutsceneSeen", -- C->S: Cutscene wurde angesehen (id)
+	MapAction = "MapAction", -- C->S: Weltkarte (Enter | Leave | AtNode id | Revealed id)
+	DevAction = "DevAction", -- C->S: Entwickler-Werkzeug (ResetData), Server prüft die Berechtigung
+	DevResult = "DevResult", -- S->C: Ergebnis eines Entwickler-Werkzeugs (Aktion, ok)
+
+	-- Gameplay
+	LevelState = "LevelState", -- S->C: Level-Zustand (Start, Checkpoint, Ziel, Ergebnis)
+	Collect = "Collect", -- C->S: Sammelobjekt berührt (id)
+	Collected = "Collected", -- S->C: Sammelobjekt bestätigt (id, art)
+	Checkpoint = "Checkpoint", -- C->S: Checkpoint berührt (id)
+	ReachGoal = "ReachGoal", -- C->S: Ziel berührt
+	Died = "Died", -- C->S: Abgrund/Gegner (Grund)
+	LevelAction = "LevelAction", -- C->S: Pause-Menü (Restart | Lobby)
+	Stomp = "Stomp", -- C->S: Gegner von oben getroffen (enemyId)
+	Constellation = "Constellation", -- C->S: gezeichnete Form (Punkt-Ids)
+	ConstellationCast = "ConstellationCast", -- S->C: Form wurde erzeugt (für Effekte)
 })
 
 local Net = {}

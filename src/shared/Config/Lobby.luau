@@ -2,9 +2,6 @@
 -- Allgemeine Lobby-Werte, die Server und Client teilen.
 
 return table.freeze({
-	-- Platzhalter bis Phase 2 echte Spielerdaten lädt
-	PlaceholderStardust = 1250,
-
 	-- Unterhalb dieser Höhe wird der Spieler sanft zurück zum Spawn gesetzt
 	VoidHeight = -60,
 

@@ -1,0 +1,190 @@
+"""Erzeugt die Gesichter der Figuren als PNG (assets/faces).
+
+Die Figuren haben kein modelliertes Gesicht: in Studio liegt eine unsichtbare
+Platte mit SurfaceGui vor dem Körper, deren Bild je nach Ausdruck wechselt.
+  face_<ausdruck>        Pip und Sternenkinder (happy, sad, angry, scared)
+  face_lumi_<ausdruck>   Lumi (mit Wimpern)
+  face_nox_<ausdruck>    Nox (leuchtende Augen: angry, smug, surprised)
+Ausführen: python tools/gen_faces.py
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFilter
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "assets" / "faces"
+
+SIZE = 512
+SS = 3
+S = SIZE * SS
+
+INK = (36, 27, 75, 255)
+WHITE = (255, 255, 255, 255)
+BLUSH = (255, 120, 150, 150)
+MOUTH = (150, 40, 70, 255)
+TONGUE = (255, 120, 140, 255)
+TEAR = (120, 200, 255, 235)
+NOX_EYE = (255, 90, 170, 255)
+NOX_CORE = (255, 225, 240, 255)
+
+
+def canvas() -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    image = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    return image, ImageDraw.Draw(image)
+
+
+def sc(*values: float) -> tuple[float, ...]:
+    return tuple(v * SS for v in values)
+
+
+def finish(image: Image.Image, name: str) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    image.resize((SIZE, SIZE), Image.LANCZOS).save(OUT / f"{name}.png")
+
+
+def eye(draw, cx, cy, rx, ry, pupil_scale=1.0, look=(0, 0)):
+    """Großes, glänzendes Auge."""
+    draw.ellipse(sc(cx - rx, cy - ry, cx + rx, cy + ry), fill=INK)
+    # Glanzlichter
+    px, py = cx + look[0], cy + look[1]
+    r1 = rx * 0.42 * pupil_scale
+    draw.ellipse(sc(px - rx * 0.45 - r1 / 2, py - ry * 0.5 - r1 / 2, px - rx * 0.45 + r1, py - ry * 0.5 + r1), fill=WHITE)
+    r2 = rx * 0.2
+    draw.ellipse(sc(px + rx * 0.3, py + ry * 0.3, px + rx * 0.3 + r2 * 2, py + ry * 0.3 + r2 * 2), fill=WHITE)
+
+
+def blush(draw, strong=1.0):
+    color = (BLUSH[0], BLUSH[1], BLUSH[2], int(BLUSH[3] * strong))
+    for cx in (118, 394):
+        draw.ellipse(sc(cx - 44, 300, cx + 44, 344), fill=color)
+
+
+def brow(draw, x0, y0, x1, y1, width=16):
+    draw.line(sc(x0, y0, x1, y1), fill=INK, width=int(width * SS))
+    for x, y in ((x0, y0), (x1, y1)):
+        r = width / 2
+        draw.ellipse(sc(x - r, y - r, x + r, y + r), fill=INK)
+
+
+def lashes(draw):
+    for side, cx in ((-1, 176), (1, 336)):
+        for k in range(3):
+            x0 = cx + side * (30 + k * 6)
+            y0 = 196 - k * 16
+            brow(draw, x0, y0, x0 + side * 22, y0 - 12, width=9)
+
+
+def face(expression: str, lumi: bool = False) -> Image.Image:
+    image, draw = canvas()
+    if expression == "happy":
+        eye(draw, 176, 230, 36, 50)
+        eye(draw, 336, 230, 36, 50)
+        blush(draw)
+        # offener, lachender Mund
+        draw.pieslice(sc(206, 268, 306, 368), 0, 180, fill=MOUTH)
+        draw.pieslice(sc(226, 318, 286, 372), 0, 180, fill=TONGUE)
+    elif expression == "sad":
+        eye(draw, 176, 240, 34, 46, look=(0, 6))
+        eye(draw, 336, 240, 34, 46, look=(0, 6))
+        brow(draw, 132, 190, 206, 166)
+        brow(draw, 380, 190, 306, 166)
+        blush(draw, 0.6)
+        draw.arc(sc(216, 322, 296, 382), 200, 340, fill=INK, width=int(11 * SS))
+        # Träne
+        draw.ellipse(sc(366, 288, 392, 326), fill=TEAR)
+        draw.polygon(sc(379, 264, 367, 298, 391, 298), fill=TEAR)
+    elif expression == "angry":
+        eye(draw, 176, 244, 34, 42)
+        eye(draw, 336, 244, 34, 42)
+        brow(draw, 122, 168, 216, 206, width=20)
+        brow(draw, 390, 168, 296, 206, width=20)
+        draw.arc(sc(210, 318, 302, 378), 200, 340, fill=INK, width=int(13 * SS))
+    elif expression == "scared":
+        # weit aufgerissene Augen mit kleinen Pupillen
+        for cx in (176, 336):
+            draw.ellipse(sc(cx - 44, 176, cx + 44, 284), fill=WHITE, outline=INK, width=int(9 * SS))
+            draw.ellipse(sc(cx - 15, 214, cx + 15, 250), fill=INK)
+        brow(draw, 128, 150, 206, 138, width=12)
+        brow(draw, 384, 150, 306, 138, width=12)
+        draw.ellipse(sc(226, 306, 286, 386), fill=MOUTH)
+        # Schweißtropfen
+        draw.ellipse(sc(414, 150, 440, 188), fill=TEAR)
+        draw.polygon(sc(427, 126, 415, 160, 439, 160), fill=TEAR)
+    if lumi:
+        lashes(draw)
+    return image
+
+
+def nox(expression: str) -> Image.Image:
+    """Nox' Gesicht leuchtet aus dem dunklen Feld seiner Kapuze: große schräge Augen
+    und ein Zackenmaul wie bei einer Kürbislaterne (alles hell, der Rest bleibt leer)."""
+    image, draw = canvas()
+    glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    gdraw = ImageDraw.Draw(glow)
+
+    def both(points, color=NOX_EYE):
+        for target in (gdraw, draw):
+            target.polygon([sc(*p) for p in points], fill=color)
+
+    def slit(cx, inner_y, outer_y, height):
+        """Schräges, leuchtendes Auge (innen tiefer = böse)."""
+        side = -1 if cx < 256 else 1
+        inner = (cx - side * 70, inner_y)
+        outer = (cx + side * 80, outer_y)
+        top = min(inner_y, outer_y) - height
+        bottom = max(inner_y, outer_y) + height * 0.4
+        both([inner, (cx + side * 10, top), outer, (cx + side * 6, bottom)])
+        draw.polygon([sc(*p) for p in [
+            (inner[0] + side * 34, inner[1] - 4), (cx + side * 10, top + height * 0.5),
+            (outer[0] - side * 40, outer[1] - 2), (cx + side * 6, bottom - height * 0.35),
+        ]], fill=NOX_CORE)
+
+    def maw(left, right, y, height, curve, tilt=0.0, teeth=6):
+        """Zackenmaul: obere und untere Kante im Zickzack. curve > 0 zieht die Mundwinkel
+        nach unten (grimmig), < 0 nach oben (Grinsen); tilt macht es schief."""
+        def bend(x):
+            u = (x - (left + right) / 2) / ((right - left) / 2)
+            return curve * u * u + tilt * u
+        upper, lower = [], []
+        steps = teeth * 2
+        for i in range(steps + 1):
+            x = left + (right - left) * i / steps
+            edge = 1 - abs(2 * i / steps - 1) ** 3  # zu den Mundwinkeln hin schmaler
+            upper.append((x, y + bend(x) - (height * 0.5 * edge if i % 2 == 0 else height * 0.12 * edge)))
+            lower.append((x, y + bend(x) + (height * 0.5 * edge if i % 2 == 1 else height * 0.12 * edge)))
+        both(upper + list(reversed(lower)))
+
+    if expression == "angry":
+        slit(160, 262, 176, 44)
+        slit(352, 262, 176, 44)
+        maw(128, 384, 372, 62, 26)
+    elif expression == "smug":
+        slit(160, 236, 196, 30)
+        slit(352, 236, 196, 30)
+        maw(132, 380, 360, 58, -30, tilt=-16)
+    elif expression == "surprised":
+        for cx in (160, 352):
+            for target in (gdraw, draw):
+                target.ellipse(sc(cx - 60, 150, cx + 60, 270), fill=NOX_EYE)
+            draw.ellipse(sc(cx - 26, 184, cx + 26, 236), fill=NOX_CORE)
+        for target in (gdraw, draw):
+            target.ellipse(sc(214, 330, 298, 410), fill=NOX_EYE)
+        draw.ellipse(sc(234, 350, 278, 390), fill=(0, 0, 0, 0))
+    glow = glow.filter(ImageFilter.GaussianBlur(14 * SS))
+    return Image.alpha_composite(glow, image)
+
+
+def main() -> None:
+    for expression in ("happy", "sad", "angry", "scared"):
+        finish(face(expression), f"face_{expression}")
+        finish(face(expression, lumi=True), f"face_lumi_{expression}")
+    for expression in ("angry", "smug", "surprised"):
+        finish(nox(expression), f"face_nox_{expression}")
+    print("faces done")
+
+
+if __name__ == "__main__":
+    main()

@@ -786,4 +786,6 @@ def main() -> None:
     print("[done] Assets exportiert nach", EXPORT_DIR)
 
 
-main()
+# Nur direkt ausgeführt bauen – build_world1.py importiert die Helfer
+if __name__ == "__main__":
+    main()

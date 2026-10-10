@@ -61,6 +61,32 @@ GRADIENTS = {
     "Metal": ("height", "#635F95", "#A8A3D6", 0.0),
     "Path": ("radial", "#F6DFB2", "#E9CB94", 0.06),
     "PathEdge": ("height", "#C99D62", "#DDB57D", 0.0),
+    # Welt 1 – Glühwiesen ("radial": Rand-Farbe, Mitte-Farbe)
+    "MeadowGrass": ("radial", "#3E9F7E", "#86E6A6", 0.07),
+    "Stem": ("height", "#2F7F5A", "#6FD08F", 0.04),
+    "BloomPetal": ("radial", "#F07AAE", "#FFD6E8", 0.04),
+    "PetalPink": ("radial", "#F58FB9", "#FFE0EC", 0.03),
+    "LeafPad": ("radial", "#2E9C6E", "#7EE0A2", 0.05),
+    "Fluff": ("height", "#D9D2F2", "#FFFFFF", 0.0),
+    "Shadow": ("height", "#1B1036", "#4A2C80", 0.06),
+    "ShadowDark": ("height", "#120A26", "#2A1850", 0.0),
+    "ShadowCrystal": ("height", "#2A1650", "#7A4FC4", 0.04),
+    "Rope": ("height", "#6B4A2C", "#A87A4E", 0.03),
+    # Figuren (StarKid, LumiHalo und NoxGem bleiben unbemalt: Farbe kommt aus Studio)
+    "PipBody": ("height", "#F2A024", "#FFE88A", 0.0),
+    "LumiBody": ("height", "#F6B2D4", "#FFF4FA", 0.0),
+    "LumiRibbon": ("height", "#3F9FD8", "#9BDCFF", 0.0),
+    "NoxCloak": ("height", "#1A0D3A", "#5A34A8", 0.04),
+    "NoxCape": ("height", "#0D0720", "#2E1860", 0.05),
+    "NoxLining": ("height", "#8A1250", "#F0508A", 0.0),
+    "NoxHood": ("height", "#24124C", "#6A3EBE", 0.0),
+    "NoxVoid": ("height", "#05030A", "#120A24", 0.0),
+    "NoxRim": ("height", "#C98A1E", "#FFDF7A", 0.0),
+    "NoxBrooch": ("height", "#C98A1E", "#FFDF7A", 0.0),
+    "NoxHorn": ("height", "#B9A6DA", "#FFFAFF", 0.0),
+    "NoxSpike": ("height", "#B9A6DA", "#FFFAFF", 0.0),
+    "NoxHandL": ("height", "#1C0F3C", "#7A4CD0", 0.0),
+    "NoxHandR": ("height", "#1C0F3C", "#7A4CD0", 0.0),
 }
 
 

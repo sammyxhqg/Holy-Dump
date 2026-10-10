@@ -7,7 +7,7 @@ export type HudMenu = {
 	LabelKey: string,
 	Icon: string, -- Schlüssel in Config.Icons
 	Accent: string, -- Schlüssel in Theme.Colors
-	Screen: "Settings" | "Placeholder",
+	Screen: "Settings" | "Memories" | "Placeholder",
 	KeyCode: Enum.KeyCode?, -- PC-Shortcut
 }
 
@@ -35,6 +35,14 @@ local Menus: { HudMenu } = {
 		Accent = "Mint",
 		Screen = "Placeholder",
 		KeyCode = Enum.KeyCode.N,
+	},
+	{
+		Id = "Memories",
+		LabelKey = "hud.memories",
+		Icon = "Star",
+		Accent = "Star",
+		Screen = "Memories",
+		KeyCode = Enum.KeyCode.J,
 	},
 	{
 		Id = "Settings",

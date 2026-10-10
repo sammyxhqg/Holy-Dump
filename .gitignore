@@ -19,3 +19,10 @@ sourcemap.json
 
 # Abgeleitete Mesh-Daten (aus starfall_lobby.blend via export_meshdata.py)
 /assets/export/meshdata
+
+# Temporärer Transfer der Mesh-Daten nach Studio (Rojo synct .json als ModuleScript)
+/src/game/server/_MeshData
+/src/lobby/server/_MeshData
+
+# Python-Cache der Blender-Skripte
+__pycache__/

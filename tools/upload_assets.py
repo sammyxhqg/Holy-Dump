@@ -38,6 +38,7 @@ DEFAULT_CREATOR = "2316506483"
 
 GROUPS = {
     "icons": ("Image", "image/png", ASSETS / "icons", "*.png"),
+    "faces": ("Image", "image/png", ASSETS / "faces", "*.png"),
     "sky": ("Image", "image/png", ASSETS / "sky", "*.png"),
     "sounds": ("Audio", "audio/wav", ASSETS / "sounds", "*.wav"),
     "models": ("Model", "model/fbx", ASSETS / "export", "*.fbx"),

@@ -1,0 +1,164 @@
+--!strict
+-- UI-Wurzel. Vier ScreenGui-Ebenen:
+--   Backdrop (vollflächig)  – Vignette/Sterne hinter dem Title Screen
+--   Hud      (CoreUI-Safe)  – Lobby-HUD, weicht der Roblox-Topbar aus
+--   Menus    (Device-Safe)  – Title Screen und alle Menüs
+--   Overlay  (vollflächig)  – Play-Übergang
+--   Cutscene (vollflächig)  – Balken, Dialog und Abblende einer Cutscene
+--   Loading  (vollflächig)  – Ladebildschirm beim Reisen (wird Teleport-GUI)
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local React = require(ReplicatedStorage.Packages.React)
+local HudMenus = require(ReplicatedStorage.Shared.Config.HudMenus)
+local Store = require(ReplicatedStorage.Shared.Util.Store)
+
+local AppStore = require(ReplicatedStorage.Shared.Client.Stores.AppStore)
+local CreditsMenu = require(script.Parent.Screens.CreditsMenu)
+local CutsceneOverlay = require(ReplicatedStorage.Shared.UI.Screens.CutsceneOverlay)
+local CutsceneStore = require(ReplicatedStorage.Shared.Client.Stores.CutsceneStore)
+local FadeOverlay = require(ReplicatedStorage.Shared.UI.Screens.FadeOverlay)
+local LoadingScreen = require(ReplicatedStorage.Shared.UI.Screens.LoadingScreen)
+local LobbyHUD = require(script.Parent.Screens.Lobby.LobbyHUD)
+local MapHUD = require(script.Parent.Screens.Map.MapHUD)
+local MapLabels = require(script.Parent.Screens.Map.MapLabels)
+local MemoriesMenu = require(ReplicatedStorage.Shared.UI.Screens.MemoriesMenu)
+local PlaceholderMenu = require(script.Parent.Screens.PlaceholderMenu)
+local ScaledScreen = require(ReplicatedStorage.Shared.UI.Components.ScaledScreen)
+local SettingsMenu = require(ReplicatedStorage.Shared.UI.Screens.SettingsMenu)
+local TitleBackdrop = require(script.Parent.Screens.Title.TitleBackdrop)
+local TitleScreen = require(script.Parent.Screens.Title.TitleScreen)
+local ToastLayer = require(ReplicatedStorage.Shared.UI.Screens.ToastLayer)
+local TouchControls = require(ReplicatedStorage.Shared.UI.Screens.TouchControls)
+local TransitionOverlay = require(script.Parent.Screens.TransitionOverlay)
+local WorldLabels = require(script.Parent.Screens.Lobby.WorldLabels)
+local useApp = require(ReplicatedStorage.Shared.UI.Hooks.useApp)
+local useMotion = require(ReplicatedStorage.Shared.UI.Hooks.useMotion)
+local useStore = require(ReplicatedStorage.Shared.UI.Hooks.useStore)
+
+local e = React.createElement
+
+local placeholderIds: { [string]: boolean } = {}
+for _, menu in HudMenus do
+	if menu.Screen == "Placeholder" then
+		placeholderIds[menu.Id] = true
+	end
+end
+
+local function closeModal()
+	AppStore:set({ modal = Store.None })
+end
+
+local function App()
+	local phase = useApp.useAppState(function(state)
+		return state.phase
+	end)
+	local modal = useApp.useAppState(function(state)
+		return state.modal
+	end)
+	local travel = useApp.useAppState(function(state)
+		return state.travel
+	end)
+	local touch = useApp.useAppState(function(state)
+		return state.input == "Touch"
+	end)
+
+	-- Während einer Cutscene verschwinden HUD und Welt-Beschriftungen
+	local cutscene = useStore(CutsceneStore, function(state: CutsceneStore.CutsceneState)
+		return state.active ~= nil
+	end)
+
+	local inTitle = phase == "Title" or phase == "Transition"
+	local walking = (phase == "Lobby" or phase == "Map") and not cutscene
+	-- Title-Ebenen bleiben während des Übergangs, bis der Bildschirm verdeckt ist
+	local renderTitle = useMotion.useDelayedUnmount(inTitle, 0.1)
+
+	return e(React.Fragment, nil, {
+		SF_Backdrop = e(ScaledScreen, {
+			Name = "SF_Backdrop",
+			DisplayOrder = 0,
+			Insets = Enum.ScreenInsets.None,
+		}, {
+			Title = renderTitle and e(TitleBackdrop),
+		}),
+
+		-- Touch: Stick, Springen und Sprinten (wie im Level, ohne Aktions-Knopf)
+		SF_Controls = e(ScaledScreen, {
+			Name = "SF_Controls",
+			DisplayOrder = 0,
+			Insets = Enum.ScreenInsets.None,
+			Enabled = walking and touch and modal == nil,
+		}, {
+			Touch = walking and touch and e(TouchControls, { Action = false }),
+		}),
+
+		SF_Hud = e(ScaledScreen, {
+			Name = "SF_Hud",
+			DisplayOrder = 1,
+			Insets = Enum.ScreenInsets.CoreUISafeInsets,
+			Enabled = (phase == "Lobby" or phase == "Map") and not cutscene,
+		}, {
+			Hud = phase == "Lobby" and e(LobbyHUD),
+			Map = phase == "Map" and e(MapHUD),
+		}),
+
+		SF_Menus = e(ScaledScreen, {
+			Name = "SF_Menus",
+			DisplayOrder = 5,
+			Insets = Enum.ScreenInsets.DeviceSafeInsets,
+		}, {
+			Title = renderTitle and e(TitleScreen),
+			Settings = e(SettingsMenu, {
+				Visible = modal == "Settings",
+				OnClose = closeModal,
+			}),
+			Credits = e(CreditsMenu, {
+				Visible = modal == "Credits",
+				OnClose = closeModal,
+			}),
+			Memories = e(MemoriesMenu, {
+				Visible = modal == "Memories",
+				OnClose = closeModal,
+			}),
+			Toast = e(ToastLayer),
+			Placeholder = e(PlaceholderMenu, {
+				MenuId = if modal and placeholderIds[modal] then modal else nil,
+				Visible = modal ~= nil and placeholderIds[modal] == true,
+				OnClose = closeModal,
+			}),
+		}),
+
+		SF_Overlay = e(ScaledScreen, {
+			Name = "SF_Overlay",
+			DisplayOrder = 10,
+			Insets = Enum.ScreenInsets.None,
+		}, {
+			Transition = e(TransitionOverlay),
+			Fade = e(FadeOverlay),
+		}),
+
+		SF_Loading = travel and e(ScaledScreen, {
+			Name = "SF_Loading",
+			DisplayOrder = 100,
+			Insets = Enum.ScreenInsets.None,
+		}, {
+			Screen = e(LoadingScreen, {
+				Destination = travel.Destination,
+				LevelId = travel.LevelId,
+			}),
+		}),
+
+		SF_Cutscene = e(ScaledScreen, {
+			Name = "SF_Cutscene",
+			DisplayOrder = 50,
+			Insets = Enum.ScreenInsets.None,
+		}, {
+			Overlay = e(CutsceneOverlay),
+		}),
+
+		WorldLabels = not cutscene and e(WorldLabels),
+		MapLabels = not cutscene and e(MapLabels),
+	})
+end
+
+return App

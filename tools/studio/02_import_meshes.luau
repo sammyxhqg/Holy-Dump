@@ -6,6 +6,8 @@
 -- Nutzung (Studio-MCP, Edit-Mode):
 --   local Importer = require(<dieses Modul>)
 --   Importer.import(require(<MeshData>.IslandMain))  --> { [Teilname] = assetId }
+--   Importer.import(data, knownIds)  -- knownIds: schon hochgeladene Teile wiederverwenden
+--                                       (z. B. Lobby-Bäume im Gameplay-Place)
 
 local AssetService = game:GetService("AssetService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -44,6 +46,77 @@ local PALETTE: { [string]: { any } } = {
 	AwningA = { "#FF6FB5" },
 	AwningB = { "#FFF8F0" },
 	Metal = { "#8D88B8" },
+	-- Welt 1 – Glühwiesen
+	MeadowGrass = { "#5FCB8C" },
+	Stem = { "#4CAF74" },
+	BloomPetal = { "#FF9CC6" },
+	BloomCenter = { "#7E6026", Enum.Material.Neon },
+	PetalPink = { "#FFB3D1" },
+	LeafPad = { "#4FC58A" },
+	Fluff = { "#F2EEFF" },
+	GlowTip = { "#4FA87C", Enum.Material.Neon },
+	Shard = { "#1F6E94", Enum.Material.Neon, 0.05 },
+	Shadow = { "#3A2466" },
+	ShadowDark = { "#1E1238" },
+	ShadowEye = { "#8A3462", Enum.Material.Neon },
+	ShadowCrystal = { "#5A3A9A" },
+	PortalGlow = { "#6E5420", Enum.Material.Neon, 0.45 },
+	-- Figuren
+	PipBody = { "#FFCB45" },
+	LumiBody = { "#FFD9EA" },
+	LumiHalo = { "#8A7A40", Enum.Material.Neon },
+	LumiRibbon = { "#7FCBF5" },
+	StarKid = { "#FFFFFF" },
+	NoxCloak = { "#3A2070" },
+	NoxCape = { "#1E1040" },
+	NoxLining = { "#C0326E" },
+	NoxHood = { "#472885" },
+	NoxVoid = { "#0B0616" },
+	NoxRim = { "#E4B44C" },
+	NoxBrooch = { "#E4B44C" },
+	NoxHorn = { "#DCD0EE" },
+	NoxSpike = { "#DCD0EE" },
+	NoxHandL = { "#4B2D86" },
+	NoxHandR = { "#4B2D86" },
+	NoxGem = { "#8A3462", Enum.Material.Neon },
+	BlinkCrystal = { "#3E8FB0", Enum.Material.Glass, 0.25 },
+	Rope = { "#8A6440" },
+}
+
+-- Welt-Assets kollidieren nie selbst: Level-Skripte setzen einfache, exakte
+-- Kollisionsteile (Plattformen sollen sich vorhersehbar anfühlen).
+local WORLD_ASSETS = {
+	MeadowIsletS = true,
+	MeadowIsletM = true,
+	MeadowIsletL = true,
+	BloomPlatform = true,
+	LilyPad = true,
+	PetalPlatform = true,
+	BounceMushroom = true,
+	Dandelion = true,
+	CheckpointLantern = true,
+	GoalGate = true,
+	CometShard = true,
+	StarPedestal = true,
+	Stardust = true,
+	ShadowCreature = true,
+	ShadowSpitter = true,
+	ShadowBarrier = true,
+	GlowFlowerA = true,
+	GlowFlowerB = true,
+	GiantBloom = true,
+	GlowGrass = true,
+	SpinBloom = true,
+	ThornSweeper = true,
+	BlinkLeaf = true,
+	PollenFlower = true,
+	SwingPlatform = true,
+	ThornBush = true,
+	StoneArch = true,
+	Pip = true,
+	Lumi = true,
+	StarKid = true,
+	Nox = true,
 }
 
 -- Diese Assets sind reine Deko (keine Kollision, keine Schatten bei Kleinkram)
@@ -111,7 +184,9 @@ local function style(meshPart: MeshPart, assetName: string, token: string, paint
 	meshPart.Material = look[2] or Enum.Material.SmoothPlastic
 	meshPart.Transparency = look[3] or 0
 	meshPart.Anchored = true
-	local collide = not NO_COLLISION_ASSETS[assetName] and not NO_COLLISION_TOKENS[token]
+	local collide = not NO_COLLISION_ASSETS[assetName]
+		and not NO_COLLISION_TOKENS[token]
+		and not WORLD_ASSETS[assetName]
 	meshPart.CanCollide = collide
 	meshPart.CanTouch = false
 	meshPart.CanQuery = collide
@@ -121,7 +196,7 @@ local function style(meshPart: MeshPart, assetName: string, token: string, paint
 	meshPart:SetAttribute("Token", token)
 end
 
-function Importer.import(data): { [string]: number }
+function Importer.import(data, knownIds: { [string]: number }?): { [string]: number }
 	local library = ServerStorage:FindFirstChild("StarfallAssets")
 	if not library then
 		library = Instance.new("Folder")
@@ -137,18 +212,22 @@ function Importer.import(data): { [string]: number }
 	model.Name = data.asset
 	local ids = {}
 	for _, part in data.parts do
-		local mesh = buildMesh(part)
-		local result, assetId = AssetService:CreateAssetAsync(mesh, Enum.AssetType.Mesh, {
-			Name = "Starfall_" .. part.name,
-			Description = "Starfall lobby asset",
-		})
-		assert(result == Enum.CreateAssetResult.Success, `Upload fehlgeschlagen für {part.name}: {result}`)
+		local assetId = knownIds and knownIds[part.name]
+		if not assetId then
+			local mesh = buildMesh(part)
+			local result, newId = AssetService:CreateAssetAsync(mesh, Enum.AssetType.Mesh, {
+				Name = "Starfall_" .. part.name,
+				Description = "Starfall asset",
+			})
+			mesh:Destroy()
+			assert(result == Enum.CreateAssetResult.Success, `Upload fehlgeschlagen für {part.name}: {result}`)
+			assetId = newId
+		end
 		local meshPart = AssetService:CreateMeshPartAsync(Content.fromAssetId(assetId))
 		meshPart.Name = part.token
 		meshPart.CFrame = CFrame.new(part.offset[1], part.offset[2], part.offset[3])
 		style(meshPart, data.asset, part.token, part.colors ~= nil)
 		meshPart.Parent = model
-		mesh:Destroy()
 		ids[part.name] = assetId
 	end
 	-- Pivot = Asset-Ursprung (Blender-Origin, unten Mitte bzw. Gelenkpunkt)

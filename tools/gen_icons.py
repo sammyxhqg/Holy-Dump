@@ -216,6 +216,75 @@ def icon_trade():
     return paint(union(poly(arrow(84, 1), 6), poly(arrow(172, -1), 6)))
 
 
+def icon_pause():
+    return paint(union(rrect((70, 52, 112, 204), 16), rrect((144, 52, 186, 204), 16)))
+
+
+def icon_timer():
+    face = cut(ellipse((36, 52, 220, 236)), ellipse((60, 76, 196, 212)))
+    hands = union(line([(128, 144), (128, 100)], 16), line([(128, 144), (160, 160)], 16))
+    knob = rrect((110, 22, 146, 50), 8)
+    return paint(union(face, hands, knob))
+
+
+def icon_shard():
+    # Kometenscherbe: schräger Kristall mit Schweif-Kerben
+    crystal = poly([(150, 24), (204, 92), (128, 232), (60, 120)], 8)
+    facet = poly([(150, 24), (128, 232), (112, 120)], 2)
+    tail = union(line([(40, 60), (88, 92)], 14), line([(26, 104), (70, 122)], 12))
+    shard = cut(crystal, poly([(146, 60), (120, 196), (110, 124)], 2))
+    return over(paint(union(shard, tail)), paint(cut(facet, blank()), (230, 238, 255)))
+
+
+def icon_restart():
+    ring = cut(ellipse((40, 40, 216, 216)), ellipse((76, 76, 180, 180)))
+    gap = poly([(128, 128), (230, 20), (240, 128)], 0)
+    arrow = poly([(150, 18), (220, 64), (150, 104)], 6)
+    return paint(union(cut(ring, gap), arrow))
+
+
+def icon_home():
+    roof = poly([(128, 28), (232, 124), (24, 124)], 10)
+    body = rrect((56, 112, 200, 226), 18)
+    door = rrect((106, 150, 150, 226), 14)
+    return paint(cut(union(roof, body), door))
+
+
+def icon_next():
+    return paint(poly([(70, 40), (206, 128), (70, 216)], 18))
+
+
+def icon_up():
+    return paint(union(poly([(128, 34), (220, 140), (36, 140)], 14), rrect((96, 120, 160, 222), 18)))
+
+
+def icon_down():
+    return paint(union(poly([(128, 222), (220, 116), (36, 116)], 14), rrect((96, 34, 160, 136), 18)))
+
+
+def icon_sprint():
+    # Doppelpfeil nach vorne mit Tempo-Strichen
+    first = line([(98, 52), (164, 128), (98, 204)], 34, 1.0)
+    second = line([(154, 52), (220, 128), (154, 204)], 34, 1.0)
+    streaks = union(rrect((24, 84, 80, 108), 12), rrect((40, 148, 92, 172), 12))
+    return paint(union(first, second, streaks))
+
+
+def icon_lock():
+    # Vorhängeschloss: Bügel + Körper mit Schlüsselloch
+    shackle = cut(ellipse((66, 30, 190, 170)), ellipse((92, 56, 164, 150)))
+    body = rrect((52, 112, 204, 222), 26)
+    hole = union(ellipse((112, 142, 144, 174)), rrect((120, 160, 136, 198), 6))
+    return paint(cut(union(shackle, body), hole))
+
+
+def icon_constellation():
+    pts = [(48, 190), (110, 120), (172, 160), (212, 60)]
+    lines = union(*[line([pts[i], pts[i + 1]], 10) for i in range(3)])
+    stars = union(*[poly(star_points(x, y, 30, 14), 3) for x, y in pts])
+    return paint(union(lines, stars))
+
+
 # ---------------------------------------------------------------- FX
 
 
@@ -296,6 +365,17 @@ def main():
         "icon_rift": icon_rift,
         "icon_arena": icon_arena,
         "icon_trade": icon_trade,
+        "icon_pause": icon_pause,
+        "icon_timer": icon_timer,
+        "icon_shard": icon_shard,
+        "icon_restart": icon_restart,
+        "icon_home": icon_home,
+        "icon_next": icon_next,
+        "icon_up": icon_up,
+        "icon_down": icon_down,
+        "icon_sprint": icon_sprint,
+        "icon_lock": icon_lock,
+        "icon_constellation": icon_constellation,
     }
     for name, builder in icons.items():
         save(name, builder())
