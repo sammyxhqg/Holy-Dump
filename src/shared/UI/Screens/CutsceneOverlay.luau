@@ -28,6 +28,9 @@ local SPEAKERS: { [string]: { NameKey: string, Color: Color3, Back: Color3 } } =
 	Pip = { NameKey = "name.pip", Color = Theme.Colors.Star, Back = Color3.fromRGB(255, 205, 96) },
 	Lumi = { NameKey = "name.lumi", Color = Theme.Colors.Pink, Back = Color3.fromRGB(255, 214, 232) },
 	Nox = { NameKey = "name.nox", Color = Theme.Colors.Violet, Back = Color3.fromRGB(70, 44, 120) },
+	Umbra = { NameKey = "name.umbra", Color = Theme.Colors.Coral, Back = Color3.fromRGB(58, 36, 96) },
+	-- Erinnerung an ein Sternenkind (Geheim-Szene)
+	Memory = { NameKey = "name.memory", Color = Theme.Colors.CreamMuted, Back = Color3.fromRGB(96, 84, 150) },
 }
 
 -- Store-Wert als Binding (ändert sich jeden Frame – ohne neu zu rendern)
@@ -217,6 +220,72 @@ local function Dialogue()
 	})
 end
 
+-- Namensbanner im unteren Drittel: Titel in der Logo-Schrift mit Messinglinie,
+-- darunter der Untertitel. Gleitet von links herein.
+local function Banner()
+	local title = useStore(CutsceneStore, function(state: CutsceneStore.CutsceneState)
+		return state.banner and state.banner.Title
+	end)
+	local subtitle = useStore(CutsceneStore, function(state: CutsceneStore.CutsceneState)
+		return state.banner and state.banner.Subtitle
+	end)
+	local last = React.useRef({ title = "", subtitle = "" })
+	if title then
+		last.current = { title = title, subtitle = subtitle or "" }
+	end
+	local shown = useMotion.useAnimatedValue(if title then 1 else 0, Theme.Motion.Slide)
+
+	local function layer(color: Color3, offset: number, z: number)
+		return e("TextLabel", {
+			BackgroundTransparency = 1,
+			Text = last.current.title,
+			FontFace = Theme.Fonts.Title,
+			TextSize = 84,
+			TextColor3 = color,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, 0, 0, 92),
+			Position = UDim2.fromOffset(0, offset),
+			ZIndex = z,
+		})
+	end
+
+	return e("CanvasGroup", {
+		BackgroundTransparency = 1,
+		GroupTransparency = shown:map(function(value: number)
+			return 1 - value
+		end),
+		Size = UDim2.fromOffset(760, 170),
+		Position = shown:map(function(value: number)
+			return UDim2.new(0, 70 - (1 - value) * 140, 0.6, 0)
+		end),
+		Visible = shown:map(function(value: number)
+			return value > 0.01
+		end),
+		ZIndex = 5,
+	}, {
+		Depth = layer(Theme.Colors.BrassDark, 5, 1),
+		Face = layer(Theme.Colors.Brass, 0, 2),
+		Line = e("Frame", {
+			BackgroundColor3 = Theme.Colors.Brass,
+			BorderSizePixel = 0,
+			Size = shown:map(function(value: number)
+				return UDim2.fromOffset(520 * value, 3)
+			end),
+			Position = UDim2.fromOffset(2, 104),
+		}),
+		Subtitle = e(Label, {
+			Text = last.current.subtitle,
+			Font = Theme.Fonts.Display,
+			TextSize = Theme.TextSize.H3,
+			TextColor3 = Theme.Colors.Cream,
+			Soft = true,
+			XAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, 0, 0, 36),
+			Position = UDim2.fromOffset(4, 116),
+		}),
+	})
+end
+
 -- Oben rechts: gedrückt halten überspringt (Taste oder dieser Knopf)
 local function Skip()
 	local t = useApp.useLocale()
@@ -323,6 +392,7 @@ local function CutsceneOverlay()
 		Flash = e(Cover, { Color = Theme.Colors.StarWhite, Amount = flash, ZIndex = 1 }),
 		Fade = e(Cover, { Color = Color3.new(0, 0, 0), Amount = fade, ZIndex = 4 }),
 		Dialogue = e(Dialogue),
+		Banner = e(Banner),
 		Skip = not outro and e(Skip),
 	})
 end

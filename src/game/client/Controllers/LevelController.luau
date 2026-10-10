@@ -13,6 +13,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AppStore = require(Shared.Client.Stores.AppStore)
 local ArrivalScreen = require(Shared.Client.ArrivalScreen)
 local CutscenePlayer = require(Shared.Client.Cutscene.CutscenePlayer)
+local Cutscenes = require(Shared.Config.Cutscenes)
+local ProgressStore = require(Shared.Client.Stores.ProgressStore)
 local DevController = require(Shared.Client.Controllers.DevController)
 local Levels = require(Shared.Config.Levels)
 local TravelController = require(Shared.Client.Controllers.TravelController)
@@ -239,6 +241,20 @@ local function resetLanterns(model: Model)
 	end
 end
 
+-- Spielt die Cutscene eines Levels (Config.Levels: CutsceneBefore/-After),
+-- wenn der Spieler sie noch nicht gesehen hat. Blockiert bis zum Ende.
+local function playLevelCutscene(levelId: string?, field: "CutsceneBefore" | "CutsceneAfter")
+	local def = levelId and Levels.ById[levelId]
+	local id = def and (def :: any)[field]
+	if type(id) ~= "string" or not Cutscenes.ById[id] then
+		return
+	end
+	if ProgressStore:get().snapshot.Cutscenes[id] then
+		return
+	end
+	CutscenePlayer.play(id)
+end
+
 local function onLevelState(payload: { [string]: any })
 	local kind = payload.Type
 	if kind == "Start" then
@@ -271,6 +287,7 @@ local function onLevelState(payload: { [string]: any })
 		CameraController.snap()
 		TravelController.arrived()
 		ArrivalScreen.markReady()
+		playLevelCutscene(payload.LevelId, "CutsceneBefore")
 		-- erst jetzt läuft die Zeit (Server setzt die Startzeit neu)
 		Net.event(Net.Events.LevelAction):FireServer("Begin")
 	elseif kind == "Respawn" then
@@ -289,12 +306,25 @@ local function onLevelState(payload: { [string]: any })
 			CameraController.snap()
 			LevelController.Store:set({ fading = false })
 		end)
+	elseif kind == "Award" then
+		local partial: { [string]: any } = { stardust = payload.Stardust }
+		if type(payload.Shard) == "string" then
+			local shards = table.clone(LevelController.Store:get().shards)
+			shards[payload.Shard] = true
+			partial.shards = shards
+		end
+		LevelController.Store:set(partial)
+		AudioController.play("Sparkle")
 	elseif kind == "Resumed" then
 		LevelController.Store:set({ startTime = payload.StartTime })
 	elseif kind == "TravelFailed" then
 		TravelController.fail(payload.Reason or "travel.error.failed")
 	elseif kind == "Result" then
 		LevelController.Store:set({ result = payload, endTime = workspace:GetServerTimeNow() })
+		InputController.setEnabled(false)
+		MovementController.setEnabled(false)
+		-- Story geht weiter, bevor das Ergebnis erscheint
+		playLevelCutscene(payload.LevelId, "CutsceneAfter")
 		AppStore:set({ phase = "Results", modal = Store.None })
 		InputController.setEnabled(false)
 		MovementController.setEnabled(false)

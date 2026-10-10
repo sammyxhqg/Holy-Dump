@@ -44,6 +44,9 @@ type Spitter = {
 	timer: number,
 	alive: boolean,
 	saved: Saved,
+	aimed: boolean, -- Schattenschütze: zielt und kündigt an
+	charge: BasePart?, -- wachsende Kugel während der Ankündigung
+	aim: Vector3?, -- festgelegte Schussrichtung
 }
 
 type Orb = { part: BasePart, direction: Vector3, speed: number, range: number, travelled: number }
@@ -154,6 +157,13 @@ local function disableSpitter(spitter: Spitter)
 		return
 	end
 	spitter.alive = false
+	-- angefangene Ladekugel eines Schützen verschwindet mit ihm
+	if spitter.charge then
+		spitter.charge:Destroy()
+		spitter.charge = nil
+	end
+	spitter.aim = nil
+	spitter.instance:SetAttribute("Charging", nil)
 	poof(spitter.instance:GetPivot().Position, Enemies.Colors.ShadowGlow, 30)
 	setHidden(spitter.instance, spitter.saved, true)
 end
@@ -231,12 +241,31 @@ local function onLevelLoaded(level: Model)
 		elseif CollectionService:HasTag(instance, LevelTags.ShadowSpitter) and instance:IsA("PVInstance") then
 			table.insert(spitters, {
 				instance = instance,
-				interval = attr(instance, "Interval", Enemies.Spitter.Interval),
-				range = attr(instance, "Range", Enemies.Spitter.Range),
-				speed = attr(instance, "OrbSpeed", Enemies.Spitter.OrbSpeed),
+				interval = attr(
+					instance,
+					"Interval",
+					if instance:GetAttribute("Aimed")
+						then Enemies.Archer.Interval
+						else Enemies.Spitter.Interval
+				),
+				range = attr(
+					instance,
+					"Range",
+					if instance:GetAttribute("Aimed") then Enemies.Archer.Range else Enemies.Spitter.Range
+				),
+				speed = attr(
+					instance,
+					"OrbSpeed",
+					if instance:GetAttribute("Aimed")
+						then Enemies.Archer.OrbSpeed
+						else Enemies.Spitter.OrbSpeed
+				),
 				timer = attr(instance, "Phase", 0),
 				alive = true,
 				saved = save(instance),
+				aimed = instance:GetAttribute("Aimed") == true,
+				charge = nil,
+				aim = nil,
 			})
 		elseif CollectionService:HasTag(instance, LevelTags.ShadowBarrier) then
 			barriers[instance] = { instance = instance, alive = true, saved = save(instance) }
@@ -274,6 +303,118 @@ local function updateCreature(creature: Creature, dt: number)
 	local bob = math.abs(math.sin(creature.clock * 7)) * 0.5
 	local facing = look * creature.direction
 	creature.model:PivotTo(CFrame.lookAt(position, position + facing) + Vector3.new(0, bob, 0))
+end
+
+-- Nächster Spieler in Reichweite eines Schützen
+local function nearestTarget(origin: Vector3, range: number): BasePart?
+	local best: BasePart? = nil
+	local bestDistance = range
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player)
+		if root then
+			local distance = (root.Position - origin).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = root, distance
+			end
+		end
+	end
+	return best
+end
+
+local function clearCharge(spitter: Spitter)
+	if spitter.charge then
+		spitter.charge:Destroy()
+		spitter.charge = nil
+	end
+	spitter.aim = nil
+	spitter.instance:SetAttribute("Charging", nil)
+end
+
+-- Schattenschütze: dreht sich zum Ziel, lässt eine Kugel anwachsen (Ankündigung)
+-- und schießt sie dann gerade ab. Ohne Ziel in Reichweite wartet er.
+local function updateArcher(spitter: Spitter, dt: number)
+	local config = Enemies.Archer
+	local pivot = spitter.instance:GetPivot()
+	local muzzle = pivot.Position + Vector3.new(0, config.MuzzleHeight, 0)
+	local target = nearestTarget(muzzle, spitter.range)
+	if not target then
+		clearCharge(spitter)
+		spitter.timer = math.min(spitter.timer, spitter.interval - config.Telegraph)
+		return
+	end
+	-- zum Ziel drehen (nur um die Hochachse)
+	local flat = Vector3.new(target.Position.X - pivot.Position.X, 0, target.Position.Z - pivot.Position.Z)
+	if flat.Magnitude > 0.5 then
+		spitter.instance:PivotTo(CFrame.lookAt(pivot.Position, pivot.Position + flat))
+	end
+
+	spitter.timer += dt
+	local untilShot = spitter.interval - spitter.timer
+	if untilShot <= config.Telegraph then
+		local charge = spitter.charge
+		if not charge then
+			local part = Instance.new("Part")
+			part.Name = "ArcherCharge"
+			part.Shape = Enum.PartType.Ball
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.Material = Enum.Material.Neon
+			part.Color = Enemies.Colors.Eyes
+			part.CastShadow = false
+			local light = Instance.new("PointLight")
+			light.Color = Enemies.Colors.Eyes
+			light.Brightness = 3
+			light.Range = 14
+			light.Parent = part
+			part.Parent = spitter.instance
+			spitter.charge = part
+			spitter.instance:SetAttribute("Charging", true)
+			charge = part
+		end
+		local grow = 1 - math.clamp(untilShot / config.Telegraph, 0, 1)
+		local forward = spitter.instance:GetPivot().LookVector
+		local c = charge :: BasePart
+		c.Size = Vector3.one * (0.6 + grow * Enemies.Spitter.OrbRadius * 2)
+		c.CFrame = CFrame.new(muzzle + forward * 2.6)
+		-- kurz vor dem Schuss steht die Richtung fest: so kann man noch ausweichen
+		if untilShot <= 0.25 and not spitter.aim then
+			spitter.aim = (target.Position - c.Position).Unit
+		end
+	end
+	if spitter.timer >= spitter.interval then
+		spitter.timer = 0
+		local charge = spitter.charge
+		local direction = spitter.aim
+		if charge and not direction then
+			direction = (target.Position - charge.Position).Unit
+		end
+		if charge and direction then
+			charge.Name = "ShadowOrb"
+			charge.Color = Enemies.Colors.Shadow
+			charge.Size = Vector3.one * Enemies.Spitter.OrbRadius * 2
+			local folder = orbFolder
+			if not folder or not folder.Parent then
+				local created = Instance.new("Folder")
+				created.Name = "ShadowOrbs"
+				created.Parent = workspace
+				folder = created
+				orbFolder = created
+			end
+			charge.Parent = folder
+			table.insert(orbs, {
+				part = charge,
+				direction = direction,
+				speed = spitter.speed,
+				range = spitter.range,
+				travelled = 0,
+			})
+		end
+		spitter.charge = nil
+		spitter.aim = nil
+		spitter.instance:SetAttribute("Charging", nil)
+	end
 end
 
 local function spawnOrb(spitter: Spitter)
@@ -373,7 +514,9 @@ local function step(dt: number)
 		updateCreature(creature, dt)
 	end
 	for _, spitter in spitters do
-		if spitter.alive then
+		if spitter.alive and spitter.aimed then
+			updateArcher(spitter, dt)
+		elseif spitter.alive then
 			spitter.timer += dt
 			if spitter.timer >= spitter.interval then
 				spitter.timer -= spitter.interval

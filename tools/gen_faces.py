@@ -5,6 +5,7 @@ Platte mit SurfaceGui vor dem Körper, deren Bild je nach Ausdruck wechselt.
   face_<ausdruck>        Pip und Sternenkinder (happy, sad, angry, scared)
   face_lumi_<ausdruck>   Lumi (mit Wimpern)
   face_nox_<ausdruck>    Nox (leuchtende Augen: angry, smug, surprised)
+  face_umbra_<ausdruck>  Umbra (nur Augen: idle, angry, hurt)
 Ausführen: python tools/gen_faces.py
 """
 
@@ -177,12 +178,55 @@ def nox(expression: str) -> Image.Image:
     return Image.alpha_composite(glow, image)
 
 
+UMBRA_EYE = (150, 110, 255, 255)
+UMBRA_CORE = (236, 226, 255, 255)
+UMBRA_RAGE = (255, 80, 120, 255)
+
+
+def umbra(expression: str) -> Image.Image:
+    """Umbra hat kein Gesicht: im dunklen Visier glühen nur zwei Augen.
+    idle = schmale, kalte Schlitze; angry = groß und rot glühend; hurt = zugekniffen."""
+    image, draw = canvas()
+    glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    gdraw = ImageDraw.Draw(glow)
+
+    def eye(cx, cy, half_w, half_h, slant, color):
+        side = -1 if cx < 256 else 1
+        inner = (cx - side * half_w, cy + slant)
+        outer = (cx + side * half_w, cy - slant)
+        points = [inner, (cx, cy - half_h), outer, (cx, cy + half_h * 0.7)]
+        for target in (gdraw, draw):
+            target.polygon([sc(*q) for q in points], fill=color)
+        core = [(inner[0] + side * half_w * 0.45, inner[1] - slant * 0.4), (cx, cy - half_h * 0.45),
+                (outer[0] - side * half_w * 0.45, outer[1] + slant * 0.4), (cx, cy + half_h * 0.25)]
+        draw.polygon([sc(*q) for q in core], fill=UMBRA_CORE)
+
+    if expression == "idle":
+        eye(150, 256, 92, 34, 20, UMBRA_EYE)
+        eye(362, 256, 92, 34, 20, UMBRA_EYE)
+    elif expression == "angry":
+        eye(150, 256, 100, 58, 44, UMBRA_RAGE)
+        eye(362, 256, 100, 58, 44, UMBRA_RAGE)
+    elif expression == "hurt":
+        # zugekniffen: zwei Winkel ">" und "<"
+        for cx, direction in ((150, 1), (362, -1)):
+            for target in (gdraw, draw):
+                target.line([sc(cx - direction * 62, 206), sc(cx + direction * 52, 256), sc(cx - direction * 62, 306)],
+                            fill=UMBRA_EYE, width=int(24 * SS), joint="curve")
+            draw.line([sc(cx - direction * 50, 216), sc(cx + direction * 36, 256), sc(cx - direction * 50, 296)],
+                      fill=UMBRA_CORE, width=int(8 * SS), joint="curve")
+    glow = glow.filter(ImageFilter.GaussianBlur(16 * SS))
+    return Image.alpha_composite(glow, image)
+
+
 def main() -> None:
     for expression in ("happy", "sad", "angry", "scared"):
         finish(face(expression), f"face_{expression}")
         finish(face(expression, lumi=True), f"face_lumi_{expression}")
     for expression in ("angry", "smug", "surprised"):
         finish(nox(expression), f"face_nox_{expression}")
+    for expression in ("idle", "angry", "hurt"):
+        finish(umbra(expression), f"face_umbra_{expression}")
     print("faces done")
 
 

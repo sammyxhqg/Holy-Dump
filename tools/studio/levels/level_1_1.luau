@@ -17,6 +17,8 @@
 return function(Kit)
 	local V = Vector3.new
 	local b = Kit.new("1-1", { VoidHeight = -45 })
+	-- Morgenwiese: Tau, Klee und Gänseblümchen (eigenes Set dieses Levels)
+	local MORNING = { "DewBlade", "GrassTuftA", "GrassTuftB", "MorningBloom", "GlowGrass", "DewBlade" }
 
 	-- A: Start-Wiese ----------------------------------------------------------
 	b:islet("L", V(0, 0, 0))
@@ -26,7 +28,11 @@ return function(Kit)
 	b:deco("TreeStar", V(14, 0, -2), 140, 0.9)
 	b:deco("GlowFlowerB", V(9, 0, 10), 200)
 	b:deco("StoneArch", V(0, 0, -15), 0, 0.9)
-	b:scatter(V(0, 0, 0), 11, 17, { "GlowGrass", "StarFlower", "Bush", "Mushroom" }, 14, 11)
+	b:deco("StarSignpost", V(5, 0, -11), 0)
+	b:deco("LadybugRock", V(-7, 0, -6), 40)
+	b:deco("PebblePath", V(0, 0.15, 2), 0)
+	b:deco("ButterflySwarm", V(9, 3, 8), 0)
+	b:scatter(V(0, 0, 0), 11, 17, MORNING, 14, 11)
 	-- Geheimnis: Lichtspur hinter dem großen Baum, hinunter zu Lumis Licht
 	b:messageTrail({
 		V(-14, 1.5, 9),
@@ -40,12 +46,15 @@ return function(Kit)
 	b:mushroom(V(-26, -10, 28), 30, 0)
 	b:deco("GlowFlowerA", V(-35, -10, 35), 120)
 
-	b:islet("S", V(0, 0, -34))
-	b:dustArc(V(0, 2.5, -19), V(0, 2.5, -27), 4, 3)
+	b:platform("CloverPlatform", V(0, 0, -30), { RotY = 20 })
+	b:platform("DaisyStepL", V(4, 1, -43), { RotY = 70 })
+	b:dustArc(V(0, 2.5, -19), V(0, 2.5, -26), 4, 3)
+	b:stardust(V(4, 3.5, -43))
 	b:islet("M", V(0, 2, -67))
-	b:dustArc(V(0, 3, -43), V(0, 5, -54), 8, 4)
+	b:dustArc(V(3, 4, -48), V(1, 5, -55), 5, 3)
+	b:deco("LadybugRock", V(7, 2, -62), 200, 0.8)
 	b:deco("TreeRound", V(-9, 2, -72), 60, 0.85)
-	b:scatter(V(0, 2, -67), 7, 11, { "GlowGrass", "Bush", "StarFlower" }, 7, 31)
+	b:scatter(V(0, 2, -67), 7, 11, MORNING, 7, 31)
 
 	-- B: Blüten-Treppe --------------------------------------------------------
 	local t1 = b:bloom(V(6, -4.2, -88), 15)
@@ -56,7 +65,9 @@ return function(Kit)
 	end
 	b:islet("M", V(0, 14, -135))
 	b:checkpoint(V(9, 14, -130), -90, 1)
-	b:scatter(V(0, 14, -135), 6, 11, { "GlowGrass", "StarFlower", "Mushroom" }, 6, 41)
+	b:deco("StarSignpost", V(-8, 14, -141), 0)
+	b:deco("ButterflySwarm", V(-6, 17, -132), 0)
+	b:scatter(V(0, 14, -135), 6, 11, MORNING, 6, 41)
 
 	-- C: erstes Schattenwesen + Pilz zu Scherbe A -------------------------------
 	b:islet("L", V(0, 14, -172))
@@ -67,7 +78,7 @@ return function(Kit)
 	b:shard(V(22, 38.5, -194), "A")
 	b:deco("GlowFlowerB", V(26, 36, -198), 250)
 	b:deco("TreeStar", V(-14, 14, -164), 30)
-	b:scatter(V(0, 14, -172), 14, 18, { "GlowGrass", "Bush", "StarFlower" }, 10, 51)
+	b:scatter(V(0, 14, -172), 14, 18, MORNING, 10, 51)
 
 	-- D: drehende Riesenblüten --------------------------------------------------
 	b:spinBloom(V(0, 13, -206), 30)
@@ -77,11 +88,15 @@ return function(Kit)
 	b:stardust(V(10, 14.5, -222))
 	b:stardust(V(0, 15.5, -238))
 	b:islet("M", V(0, 14, -262))
-	b:scatter(V(0, 14, -262), 7, 11, { "GlowGrass", "StarFlower" }, 6, 55)
+	b:scatter(V(0, 14, -262), 7, 11, MORNING, 6, 55)
 
 	-- E: Seerosen + Doppelsprung-Kante ------------------------------------------
 	b:lilyPad(V(-8, 14, -289), V(16, 0, 0), 4, 0)
 	b:lilyPad(V(8, 14, -304), V(-16, 0, 0), 4, 0.5)
+	b:platform("MossStump", V(-15, 14, -296), { RotY = 30 })
+	b:platform("DaisyStepS", V(-16, 15, -309), { RotY = 80 })
+	b:stardust(V(-15, 16.5, -296))
+	b:stardust(V(-16, 17.5, -309))
 	b:islet("M", V(0, 14, -328))
 	b:dustLine(V(0, 16.5, -321), V(0, 16.5, -335), 3)
 	b:islet("S", V(14, 28, -341))
@@ -98,6 +113,7 @@ return function(Kit)
 	b:dustLine(V(4, 16.5, -362), V(-4, 16.5, -374), 3)
 	b:dustLine(V(5, 16.5, -380), V(0, 16.5, -390), 3)
 	b:deco("TreeRound", V(-15, 14, -378), 70)
+	b:deco("LadybugRock", V(14, 14, -366), 120)
 	b:islet("M", V(0, 14, -410))
 	b:sweeper(V(0, 14, -410), 70, 0)
 	b:dustRing(V(0, 16.5, -410), 9, 6)
@@ -108,7 +124,7 @@ return function(Kit)
 	b:dustLine(V(0, 12, -442), V(0, 32, -442), 4)
 	b:islet("L", V(0, 36, -475))
 	b:deco("StoneArch", V(0, 36, -470), 0)
-	b:scatter(V(0, 36, -475), 13, 18, { "GlowGrass", "Bush", "Mushroom" }, 10, 61)
+	b:scatter(V(0, 36, -475), 13, 18, MORNING, 10, 61)
 
 	-- H: Blütenblätter und Kristallblätter, Scherbe C darunter --------------------
 	b:petal(V(-2, 36, -503), 0, 0.55, 3)
@@ -131,6 +147,8 @@ return function(Kit)
 	b:swing(V(0, 38, -664), 20, 35, 4, 0, 0)
 	b:islet("L", V(0, 38, -692))
 	b:dustRing(V(0, 40.5, -692), 8, 8)
+	b:deco("StarSignpost", V(-6, 38, -706), 0)
+	b:deco("ButterflySwarm", V(8, 41, -690), 0)
 	b:deco("TreeStar", V(14, 38, -698), 200)
 
 	-- J: Drehblüten mit Dornenarm -------------------------------------------------
@@ -143,7 +161,7 @@ return function(Kit)
 	b:enemy(V(0, 38, -820), 90, 16, 7)
 	b:stardust(V(0, 39.5, -726))
 	b:stardust(V(8, 39.5, -782))
-	b:scatter(V(0, 38, -814), 14, 18, { "GlowGrass", "StarFlower", "Bush" }, 8, 71)
+	b:scatter(V(0, 38, -814), 14, 18, MORNING, 8, 71)
 
 	-- K: zwei Pollenströme -------------------------------------------------------
 	b:islet("S", V(0, 24, -848))
@@ -164,11 +182,14 @@ return function(Kit)
 	b:islet("L", V(0, 106, -1084))
 	b:goal(V(0, 106, -1092), 0)
 	b:dustRing(V(0, 108.5, -1077), 6, 8)
+	b:deco("PebblePath", V(0, 106.15, -1080), 0)
+	b:deco("ButterflySwarm", V(-7, 109, -1088), 0)
+	b:deco("LadybugRock", V(10, 106, -1072), 300)
 	b:deco("TreeStar", V(-13, 106, -1077), 60)
 	b:deco("TreeStar", V(13, 106, -1077), 300)
 	b:deco("GlowFlowerB", V(-8, 106, -1098), 10)
 	b:deco("GlowFlowerB", V(8, 106, -1098), 350)
-	b:scatter(V(0, 106, -1084), 14, 18, { "GlowGrass", "StarFlower", "Bush" }, 10, 81)
+	b:scatter(V(0, 106, -1084), 14, 18, MORNING, 10, 81)
 
 	-- Kulisse --------------------------------------------------------------------
 	for i = 0, 9 do

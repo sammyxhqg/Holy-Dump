@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
 local Format = require(Shared.Util.Format)
+local Levels = require(Shared.Config.Levels)
 local Theme = require(Shared.Theme)
 
 local Icon = require(Shared.UI.Components.Icon)
@@ -82,8 +83,17 @@ local function Shards()
 		return state.knownShards
 	end)
 
+	local levelId = useStore(LevelController.Store, function(state)
+		return state.levelId
+	end)
+	local def = if levelId then Levels.ById[levelId] else nil
+	local total = if def then def.Shards else #SHARD_IDS
+
 	local items = {}
 	for index, id in SHARD_IDS do
+		if index > total then
+			break
+		end
 		local found = shards[id] == true
 		local before = known[id] == true
 		items[id] = e("Frame", {

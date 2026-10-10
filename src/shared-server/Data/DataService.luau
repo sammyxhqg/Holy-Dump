@@ -11,6 +11,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local ProfileStore = require(ServerScriptService:WaitForChild("ServerPackages").ProfileStore)
 local Levels = require(ReplicatedStorage:WaitForChild("Shared").Config.Levels)
+local Cutscenes = require(ReplicatedStorage:WaitForChild("Shared").Config.Cutscenes)
 local Places = require(ReplicatedStorage.Shared.Config.Places)
 local Progress = require(ReplicatedStorage.Shared.Gameplay.Progress)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
@@ -65,6 +66,32 @@ local function syncAttributes(player: Player, data: Schema.PlayerData)
 	player:SetAttribute("Progress", HttpService:JSONEncode(snapshot))
 end
 
+-- Studio-Test: Wegwerf-Spielstand, in dem schon alles geschafft ist
+local function fillComplete(data: Schema.PlayerData)
+	local shardIds = { "A", "B", "C" }
+	for _, def in Levels.List do
+		local progress = data.Levels[def.Id]
+		if not progress then
+			progress = Schema.newLevelProgress()
+			data.Levels[def.Id] = progress
+		end
+		progress.Completed = true
+		progress.BestTime = progress.BestTime or 180
+		progress.Message = def.HasMessage
+		for index = 1, def.Shards do
+			progress.Shards[shardIds[index]] = true
+		end
+		data.MapRevealed[def.Id] = true
+		if def.RequiresSecret then
+			data.Secrets[def.RequiresSecret] = true
+		end
+	end
+	for _, def in Cutscenes.List do
+		-- die Geheim-Szene bleibt offen: sie spielt beim Betreten der Karte
+		data.Cutscenes[def.Id] = def.Id ~= "BlackStars"
+	end
+end
+
 local function loadProfile(player: Player)
 	local profile = store:StartSessionAsync(KEY_PREFIX .. player.UserId, {
 		Cancel = function()
@@ -79,6 +106,9 @@ local function loadProfile(player: Player)
 	profile:AddUserId(player.UserId)
 	profile:Reconcile()
 	Schema.migrate(profile.Data)
+	if RunService:IsStudio() and Places.StudioMockData and Places.StudioMockComplete then
+		fillComplete(profile.Data)
+	end
 
 	profile.OnSessionEnd:Connect(function()
 		profiles[player] = nil

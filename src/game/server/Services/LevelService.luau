@@ -43,6 +43,8 @@ LevelService.LevelLoaded = Signal.new() :: Signal.Signal<Model>
 LevelService.PlayerRespawned = Signal.new() :: Signal.Signal<Player>
 -- Neuer Lauf (Start oder Neustart): andere Services setzen ihren Zustand zurück
 LevelService.RunStarted = Signal.new() :: Signal.Signal<Player>
+-- Ein Spieler ist gestorben (Abgrund, Gegner, Hindernis ...), vor dem Wiedereinstieg
+LevelService.Died = Signal.new() :: Signal.Signal<Player, string>
 
 local levelId: string? = nil
 local level: Model? = nil
@@ -223,6 +225,7 @@ function LevelService.kill(player: Player, reason: string)
 	end
 	session.deaths += 1
 	send(player, { Type = "Died", Reason = reason })
+	LevelService.Died:Fire(player, reason)
 	task.delay(0.45, function()
 		if sessions[player] == session then
 			spawnPlayer(player, session.checkpoint)
@@ -287,6 +290,8 @@ local function nextLevelId(id: string): string?
 	return nil
 end
 
+local finish: (player: Player, session: Session, secretExit: boolean) -> ()
+
 local function onGoal(player: Player)
 	local session = sessions[player]
 	if not session or session.finished or not levelId then
@@ -304,7 +309,10 @@ local function onGoal(player: Player)
 	if not goalPart then
 		return
 	end
-	local secretExit = goalPart:GetAttribute("Secret") == true
+	finish(player, session, goalPart:GetAttribute("Secret") == true)
+end
+
+function finish(player: Player, session: Session, secretExit: boolean)
 	session.finished = true
 	local time = now() - session.startTime
 	local id = levelId :: string
@@ -458,6 +466,45 @@ local function watchVoid()
 			end
 		end
 	end)
+end
+
+-- Wiedereinstiegspunkt setzen (z. B. zwischen den Phasen eines Bosskampfs)
+function LevelService.setCheckpoint(player: Player, cframe: CFrame)
+	local session = sessions[player]
+	if session then
+		session.checkpoint = cframe
+	end
+end
+
+-- Belohnung außerhalb von Sammelobjekten (z. B. Sternenregen nach dem Boss)
+function LevelService.award(player: Player, stardust: number, shardId: string?)
+	local session = sessions[player]
+	if not session or session.finished then
+		return
+	end
+	session.stardust += stardust
+	if shardId then
+		session.shards[shardId] = true
+	end
+	send(player, { Type = "Award", Stardust = session.stardust, Shard = shardId })
+end
+
+-- Level ohne Sternentor abschließen (Bosskampf gewonnen)
+function LevelService.complete(player: Player)
+	local session = sessions[player]
+	if session and not session.finished and levelId then
+		finish(player, session, false)
+	end
+end
+
+function LevelService.players(): { Player }
+	local list = {}
+	for player, session in sessions do
+		if not session.finished then
+			table.insert(list, player)
+		end
+	end
+	return list
 end
 
 function LevelService.getLevel(): Model?

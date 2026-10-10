@@ -18,6 +18,15 @@ return table.freeze({
 		OrbRadius = 1.4,
 		HitRadius = 2.4, -- Kugel trifft den Spieler
 	}),
+	-- Schattenschütze (ShadowSpitter mit Aimed = true): zielt auf den Spieler,
+	-- leuchtet vor dem Schuss auf und schießt dann schnell und gerade
+	Archer = table.freeze({
+		Interval = 3.2,
+		Range = 110,
+		Telegraph = 0.9, -- Sekunden Aufleuchten vor dem Schuss
+		OrbSpeed = 62,
+		MuzzleHeight = 1.0,
+	}),
 	-- Server-Prüfung: so weit darf ein gemeldeter Treffer entfernt sein
 	ReportTolerance = 16,
 	Colors = table.freeze({

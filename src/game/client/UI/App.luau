@@ -25,6 +25,7 @@ local useMotion = require(Shared.UI.Hooks.useMotion)
 local useStore = require(Shared.UI.Hooks.useStore)
 
 local LevelController = require(script.Parent.Parent.Controllers.LevelController)
+local BossBar = require(script.Parent.Screens.BossBar)
 local LevelHUD = require(script.Parent.Screens.LevelHUD)
 local MessagePopup = require(script.Parent.Screens.MessagePopup)
 local PauseMenu = require(script.Parent.Screens.PauseMenu)
@@ -97,6 +98,7 @@ local function App()
 			Enabled = playing,
 		}, {
 			Hud = playing and e(LevelHUD),
+			Boss = playing and e(BossBar),
 			Message = e(MessagePopup),
 		}),
 

@@ -79,6 +79,23 @@ local PALETTE: { [string]: { any } } = {
 	NoxHandL = { "#4B2D86" },
 	NoxHandR = { "#4B2D86" },
 	NoxGem = { "#8A3462", Enum.Material.Neon },
+	PipHandL = { "#FFCB45" },
+	PipHandR = { "#FFCB45" },
+	LumiHandL = { "#FFD9EA" },
+	LumiHandR = { "#FFD9EA" },
+	UmbraShadow = { "#1A1034" },
+	UmbraArmor = { "#36334F" },
+	UmbraTrim = { "#A594D8" },
+	UmbraCape = { "#2E1548" },
+	UmbraHelm = { "#403D60" },
+	UmbraVoid = { "#07050C" },
+	UmbraCrest = { "#C0B2EA" },
+	UmbraPlume = { "#5B2AB0", Enum.Material.Neon },
+	UmbraHandL = { "#3A3760" },
+	UmbraHandR = { "#3A3760" },
+	UmbraSword = { "#8078B0" },
+	UmbraLanternFrame = { "#A07A32" },
+	UmbraLanternLight = { "#A8842E", Enum.Material.Neon },
 	BlinkCrystal = { "#3E8FB0", Enum.Material.Glass, 0.25 },
 	Rope = { "#8A6440" },
 }
@@ -117,6 +134,7 @@ local WORLD_ASSETS = {
 	Lumi = true,
 	StarKid = true,
 	Nox = true,
+	Umbra = true,
 }
 
 -- Diese Assets sind reine Deko (keine Kollision, keine Schatten bei Kleinkram)
@@ -134,7 +152,8 @@ local NO_COLLISION_ASSETS = {
 	StarLamp = true,
 	Paths = true,
 }
-local SMALL_ASSETS = { StarFlower = true, Mushroom = true, StarLamp = true, CrystalCluster = true, Paths = true }
+local SMALL_ASSETS =
+	{ StarFlower = true, Mushroom = true, StarLamp = true, CrystalCluster = true, Paths = true }
 -- Tokens, die nie kollidieren (Laub, Leuchtflächen, Stoff)
 local NO_COLLISION_TOKENS = {
 	Leaf = true,
@@ -177,16 +196,37 @@ local function buildMesh(part): EditableMesh
 	return mesh
 end
 
-local function style(meshPart: MeshPart, assetName: string, token: string, painted: boolean)
+local function style(
+	meshPart: MeshPart,
+	assetName: string,
+	token: string,
+	painted: boolean,
+	part: any,
+	data: any
+)
 	local look = PALETTE[token] or { "#FFFFFF" }
 	-- Bemalte Meshes tragen ihre Farbe selbst; Weiß lässt die Vertex-Farben unverändert
 	meshPart.Color = if painted then Color3.new(1, 1, 1) else Color3.fromHex(look[1])
 	meshPart.Material = look[2] or Enum.Material.SmoothPlastic
 	meshPart.Transparency = look[3] or 0
+	-- Level-Sets bringen ihr Aussehen in den Mesh-Daten mit (assets/blender/shapes.py)
+	local own = part.look
+	if own then
+		if own.neon then
+			meshPart.Material = Enum.Material.Neon
+			meshPart.Color = Color3.fromHex(own.neon)
+		elseif own.color then
+			meshPart.Color = Color3.fromHex(own.color)
+		end
+		if own.transparency then
+			meshPart.Transparency = own.transparency
+		end
+	end
 	meshPart.Anchored = true
 	local collide = not NO_COLLISION_ASSETS[assetName]
 		and not NO_COLLISION_TOKENS[token]
 		and not WORLD_ASSETS[assetName]
+		and data.collide ~= false
 	meshPart.CanCollide = collide
 	meshPart.CanTouch = false
 	meshPart.CanQuery = collide
@@ -203,9 +243,22 @@ function Importer.import(data, knownIds: { [string]: number }?): { [string]: num
 		library.Name = "StarfallAssets"
 		library.Parent = ServerStorage
 	end
-	local old = library:FindFirstChild(data.asset)
+	-- alte Vorlage gleichen Namens ersetzen, egal in welchem Ordner sie liegt
+	local old = library:FindFirstChild(data.asset, true)
 	if old then
 		old:Destroy()
+	end
+	-- Zielordner aus assets/catalog.json (kommt mit den Mesh-Daten), z. B.
+	-- "World1/Level_1-3/Nature"
+	local folder: Instance = library
+	for segment in string.gmatch(data.path or "Unsorted", "[^/]+") do
+		local nextFolder = folder:FindFirstChild(segment)
+		if not nextFolder then
+			nextFolder = Instance.new("Folder")
+			nextFolder.Name = segment
+			nextFolder.Parent = folder
+		end
+		folder = nextFolder
 	end
 
 	local model = Instance.new("Model")
@@ -220,19 +273,22 @@ function Importer.import(data, knownIds: { [string]: number }?): { [string]: num
 				Description = "Starfall asset",
 			})
 			mesh:Destroy()
-			assert(result == Enum.CreateAssetResult.Success, `Upload fehlgeschlagen für {part.name}: {result}`)
+			assert(
+				result == Enum.CreateAssetResult.Success,
+				`Upload fehlgeschlagen für {part.name}: {result}`
+			)
 			assetId = newId
 		end
 		local meshPart = AssetService:CreateMeshPartAsync(Content.fromAssetId(assetId))
 		meshPart.Name = part.token
 		meshPart.CFrame = CFrame.new(part.offset[1], part.offset[2], part.offset[3])
-		style(meshPart, data.asset, part.token, part.colors ~= nil)
+		style(meshPart, data.asset, part.token, part.colors ~= nil, part, data)
 		meshPart.Parent = model
 		ids[part.name] = assetId
 	end
 	-- Pivot = Asset-Ursprung (Blender-Origin, unten Mitte bzw. Gelenkpunkt)
 	model.WorldPivot = CFrame.new()
-	model.Parent = library
+	model.Parent = folder
 	return ids
 end
 

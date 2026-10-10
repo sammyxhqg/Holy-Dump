@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
 local Format = require(Shared.Util.Format)
+local Levels = require(Shared.Config.Levels)
 local Theme = require(Shared.Theme)
 
 local AudioController = require(Shared.Client.Controllers.AudioController)
@@ -157,8 +158,15 @@ local function ResultScreen()
 	local width = math.min(560, canvas.X - Theme.Spacing.L * 2)
 	local height = math.min(450, canvas.Y - Theme.Spacing.L * 2)
 
+	-- so viele Scherben hat das Level (der Boss z. B. nur eine)
+	local def = Levels.ById[state.LevelId]
+	local shardTotal = math.clamp(state.ShardsTotal or #SHARD_IDS, 0, #SHARD_IDS)
+	local hasMessage = not def or def.HasMessage
 	local shardIcons = {}
 	for index, id in SHARD_IDS do
+		if index > shardTotal then
+			break
+		end
 		local found = state.Shards and state.Shards[id]
 		shardIcons[id] = e(Icon, {
 			Name = "Shard",
@@ -260,8 +268,9 @@ local function ResultScreen()
 				}),
 				Shards = e(Row, { Label = t("result.shards"), LayoutOrder = 6 }, shardIcons),
 				Message = e(Label, {
-					Text = if state.Message and state.MessageKey
-						then "“" .. t(state.MessageKey) .. "”"
+					Text = if not hasMessage
+						then ""
+						elseif state.Message and state.MessageKey then "“" .. t(state.MessageKey) .. "”"
 						else t("result.messageMissing"),
 					Font = Theme.Fonts.BodyBold,
 					TextSize = Theme.TextSize.Small,

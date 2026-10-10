@@ -18,4 +18,8 @@ return table.freeze({
 	-- Im Studio mit einem leeren Wegwerf-Spielstand testen (nichts wird
 	-- gespeichert, der echte Spielstand bleibt unberührt).
 	StudioMockData = false,
+	-- Nur mit StudioMockData: der Wegwerf-Spielstand beginnt mit allem geschafft
+	-- (alle Level, Scherben, Botschaften, Cutscenes gesehen außer der Geheim-Szene).
+	-- Praktisch, um das Ende der Welt, die 100-%-Szene oder den Boss zu testen.
+	StudioMockComplete = false,
 })

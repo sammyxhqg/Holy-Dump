@@ -182,6 +182,10 @@ function Actor.setExpression(self: Actor, expression: string)
 		return
 	end
 	self.expression = string.lower(expression)
+	local rig = self.rig
+	if rig and rig.ExpressionPoses then
+		self:pose(rig.ExpressionPoses[self.expression])
+	end
 	local face = self.model:FindFirstChild("Face")
 	local gui = face and face:FindFirstChildOfClass("SurfaceGui")
 	local label = gui and gui:FindFirstChildOfClass("ImageLabel")
@@ -229,6 +233,20 @@ function Actor.setTint(self: Actor, color: Color3)
 	for _, descendant in self.model:GetDescendants() do
 		if descendant:IsA("MeshPart") then
 			descendant.Color = color
+		end
+	end
+end
+
+-- Durchscheinende Gestalt (z. B. Nox als Projektion am Himmel): alle Körperteile
+-- bekommen diese Transparenz, optional eine Farbe und leuchtendes Material.
+function Actor.setGhost(self: Actor, transparency: number, color: Color3?)
+	for _, descendant in self.model:GetDescendants() do
+		if descendant:IsA("MeshPart") then
+			descendant.Transparency = transparency
+			if color then
+				descendant.Color = color
+				descendant.Material = Enum.Material.Neon
+			end
 		end
 	end
 end

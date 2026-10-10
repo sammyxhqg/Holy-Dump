@@ -397,10 +397,34 @@ local function buildSet(ctx: Context, items: { { [string]: any } })
 					table.insert(list, actor)
 				end
 			end
+		elseif item.Kind == "Prop" then
+			-- Requisite aus ReplicatedStorage.CutsceneProps (tools/studio/07_build_cutscene_props)
+			local source = ReplicatedStorage:FindFirstChild("CutsceneProps")
+			local template = source and source:FindFirstChild(item.Model)
+			if template and template:IsA("Model") then
+				local model = template:Clone()
+				if item.Scale then
+					model:ScaleTo(item.Scale)
+				end
+				model:PivotTo(
+					CFrame.new(at) * ctx.space.Rotation * CFrame.Angles(0, math.rad(item.Yaw or 0), 0)
+				)
+				model.Parent = ctx.folder
+				local list = group(ctx, item.Group)
+				if list then
+					table.insert(list, model)
+				end
+			else
+				warn(`[Cutscene] Requisite fehlt in ReplicatedStorage.CutsceneProps: {tostring(item.Model)}`)
+			end
 		elseif item.Kind == "Part" then
 			local props = table.clone(item.Props or {})
 			props.Position = at
-			setPart(ctx, props)
+			local part = setPart(ctx, props)
+			local list = group(ctx, item.Group)
+			if list then
+				table.insert(list, part)
+			end
 		end
 	end
 end
@@ -525,6 +549,103 @@ function Handlers.Music(_, step)
 	else
 		AudioController.setMusicOverride(step.Name or "", step.Fade)
 	end
+end
+
+-- Namensbanner (großer Auftritt): Titel und Untertitel aus Locale
+function Handlers.Banner(ctx, step)
+	local language = AppStore:get().language
+	CutsceneStore:set({
+		banner = {
+			Title = Locale.get(language, step.Title),
+			Subtitle = if step.Subtitle then Locale.get(language, step.Subtitle) else "",
+		},
+	})
+	sleep(ctx, step.Time or 3)
+	CutsceneStore:set({ banner = Store.None })
+end
+
+function Handlers.Ghost(ctx, step)
+	local actor = ctx.actors[step.Actor]
+	if actor then
+		actor:setGhost(step.Transparency or 0.5, step.Color)
+	end
+end
+
+-- Alle Bauteile einer Gruppe (Requisiten, Kulissenteile)
+local function groupParts(ctx: Context, name: string): { BasePart }
+	local parts = {}
+	for _, item in ctx.groups[name] or {} do
+		if typeof(item) == "Instance" then
+			if item:IsA("BasePart") then
+				table.insert(parts, item)
+			end
+			for _, descendant in item:GetDescendants() do
+				if descendant:IsA("BasePart") then
+					table.insert(parts, descendant)
+				end
+			end
+		end
+	end
+	return parts
+end
+
+-- Gruppe umfärben (z. B. Blumen verlieren ihr Licht). Amount 0..1 mischt zur
+-- Zielfarbe; Lights = false schaltet am Ende Lichter und Partikel der Gruppe aus.
+function Handlers.PropTint(ctx, step)
+	local parts = groupParts(ctx, step.Group)
+	local from = {}
+	for index, part in parts do
+		from[index] = part.Color
+	end
+	local amount: number = step.Amount or 1
+	animate(ctx, step.Time or 1, function(alpha)
+		for index, part in parts do
+			part.Color = from[index]:Lerp(step.Color, alpha * amount)
+		end
+	end)
+	if step.Lights == false then
+		for _, part in parts do
+			if part.Material == Enum.Material.Neon then
+				part.Material = Enum.Material.SmoothPlastic
+			end
+			for _, child in part:GetDescendants() do
+				if child:IsA("Light") or child:IsA("ParticleEmitter") then
+					(child :: any).Enabled = false
+				end
+			end
+		end
+	end
+end
+
+function Handlers.PropFade(ctx, step)
+	local parts = groupParts(ctx, step.Group)
+	local from = {}
+	for index, part in parts do
+		from[index] = part.Transparency
+	end
+	local to: number = step.To
+	animate(ctx, step.Time or 1, function(alpha)
+		for index, part in parts do
+			part.Transparency = from[index] + (to - from[index]) * alpha
+		end
+	end)
+end
+
+-- Gruppe verschieben (By im aktuellen Raum)
+function Handlers.PropMove(ctx, step)
+	local offset = ctx.space:VectorToWorldSpace(step.By)
+	local items = {}
+	for _, item in ctx.groups[step.Group] or {} do
+		if typeof(item) == "Instance" and item:IsA("PVInstance") then
+			table.insert(items, { instance = item, from = item:GetPivot() })
+		end
+	end
+	animate(ctx, step.Time or 1, function(alpha)
+		local t = ease(alpha, step)
+		for _, entry in items do
+			entry.instance:PivotTo(entry.from + offset * t)
+		end
+	end)
 end
 
 function Handlers.Pose(ctx, step)
@@ -1082,7 +1203,7 @@ function CutscenePlayer.play(id: string, replay: boolean?): boolean
 	local scripted = gameplayCamera ~= nil and gameplayCamera() ~= nil
 	camera.CameraType = if scripted then Enum.CameraType.Scriptable else Enum.CameraType.Custom
 	current = nil
-	CutsceneStore:set({ dialogue = Store.None, bars = false, flash = 0, skip = 0 })
+	CutsceneStore:set({ dialogue = Store.None, banner = Store.None, bars = false, flash = 0, skip = 0 })
 	if not replay and not seenSent then
 		Net.event(Net.Events.CutsceneSeen):FireServer(id)
 	end

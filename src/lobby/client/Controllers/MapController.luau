@@ -78,7 +78,10 @@ end
 -- Teile eines Bauteils lokal ein-/ausblenden (Originalwerte bleiben erhalten)
 local function setVisible(instance: Instance, visible: boolean)
 	for _, descendant in instance:GetDescendants() do
-		if descendant:IsA("BasePart") then
+		if descendant:IsA("BasePart") and descendant:GetAttribute("Gate") then
+			-- Tor in der Absturzsicherung: verschließt den Wegansatz, bis der Weg da ist
+			descendant.CanCollide = not visible
+		elseif descendant:IsA("BasePart") then
 			descendant.LocalTransparencyModifier = if visible then 0 else 1
 			if descendant:GetAttribute("BaseCollide") == nil then
 				descendant:SetAttribute("BaseCollide", descendant.CanCollide)
@@ -345,6 +348,27 @@ local function playIntroIfNew()
 	end)
 end
 
+-- Geheim-Szene: wer in Welt 1 alles gefunden hat (100 %), sieht beim nächsten
+-- Betreten der Karte einmalig die Erinnerung an die Schwarzen Sterne.
+local SECRET_CUTSCENE = "BlackStars"
+
+local function playSecretIfComplete()
+	local state = ProgressStore:get()
+	if
+		not state.loaded
+		or state.snapshot.Cutscenes[SECRET_CUTSCENE]
+		or CutscenePlayer.isPlaying()
+		or not Progress.isWorldComplete(state.snapshot, WorldMap.World)
+	then
+		return
+	end
+	-- kurz ankommen lassen, dann beginnt die Szene
+	task.wait(1.2)
+	if onMap() and not CutscenePlayer.isPlaying() then
+		CutscenePlayer.play(SECRET_CUTSCENE)
+	end
+end
+
 ---------------------------------------------------------------------------
 -- Wechsel Sternwarte <-> Karte
 ---------------------------------------------------------------------------
@@ -380,6 +404,9 @@ local function switch(action: "Enter" | "Leave")
 	end
 	AppStore:set({ fade = false })
 	switching = false
+	if action == "Enter" then
+		playSecretIfComplete()
+	end
 end
 
 function MapController.enter()
@@ -407,6 +434,7 @@ function MapController.arriveOnMap()
 			task.wait(0.1)
 		end
 		playIntroIfNew()
+		playSecretIfComplete()
 	end)
 end
 

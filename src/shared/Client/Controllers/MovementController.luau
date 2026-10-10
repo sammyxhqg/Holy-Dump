@@ -86,6 +86,7 @@ local yaw = 0 -- Blickrichtung der Figur (Bogenmaß)
 local lastJumpKind: string? = nil
 local lastJumpTime = -math.huge
 local updraftSpeed: number? = nil -- in einem Pollenstrom: Ziel-Steiggeschwindigkeit
+local wind = Vector3.zero -- Windzone: zusätzliche Geschwindigkeit in diesem Frame
 
 -- Squash & Stretch (Feder) und Salto beim Stampfen
 local squash = 0
@@ -383,8 +384,12 @@ local function step(dt: number)
 	updateVertical(dt)
 
 	-- Horizontale Bewegung über den Humanoid (stabil auf Treppen/Plattformen)
-	humanoid.WalkSpeed = planar.Magnitude
-	humanoid:Move(if planar.Magnitude > 0.01 then planar.Unit else Vector3.zero, false)
+	-- Wind schiebt zusätzlich (am Boden und in der Luft); die Figur schaut weiter
+	-- in ihre eigene Laufrichtung
+	local total = planar + wind
+	wind = Vector3.zero
+	humanoid.WalkSpeed = total.Magnitude
+	humanoid:Move(if total.Magnitude > 0.01 then total.Unit else Vector3.zero, false)
 
 	updateVisuals(dt)
 end
@@ -476,6 +481,11 @@ function MovementController.setAbilities(partial: { [string]: boolean })
 	for key, value in partial do
 		(abilities :: any)[key] = value
 	end
+end
+
+-- Windzone: jeden Frame aufrufen, solange der Spieler im Wind steht
+function MovementController.setWind(velocity: Vector3)
+	wind = Vector3.new(velocity.X, 0, velocity.Z)
 end
 
 function MovementController.setEnabled(value: boolean)

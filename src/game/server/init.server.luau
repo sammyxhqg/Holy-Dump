@@ -18,6 +18,7 @@ local order = {
 	-- vor LevelService, damit sie LevelLoaded/RunStarted von Anfang an mitbekommen
 	require(Services.ConstellationService),
 	require(Services.EnemyService),
+	require(Services.BossService),
 	require(Services.LevelService),
 }
 

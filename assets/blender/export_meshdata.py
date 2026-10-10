@@ -16,6 +16,8 @@ from pathlib import Path
 import bpy
 
 ROOT = Path(bpy.data.filepath).resolve().parent.parent.parent
+# Asset-Name -> Ordner in der Studio-Bibliothek (assets/catalog.json)
+CATALOG = json.loads((ROOT / "assets" / "catalog.json").read_text(encoding="utf-8"))
 OUT = ROOT / "assets" / "export" / "meshdata"
 PRECISION = 3
 
@@ -76,6 +78,22 @@ GRADIENTS = {
     "PipBody": ("height", "#F2A024", "#FFE88A", 0.0),
     "LumiBody": ("height", "#F6B2D4", "#FFF4FA", 0.0),
     "LumiRibbon": ("height", "#3F9FD8", "#9BDCFF", 0.0),
+    "PipHandL": ("height", "#F2A024", "#FFE88A", 0.0),
+    "PipHandR": ("height", "#F2A024", "#FFE88A", 0.0),
+    "LumiHandL": ("height", "#F6B2D4", "#FFF4FA", 0.0),
+    "LumiHandR": ("height", "#F6B2D4", "#FFF4FA", 0.0),
+    # Umbra (Helmbusch und Laternenlicht leuchten: Farbe kommt aus Studio)
+    "UmbraShadow": ("height", "#06040C", "#2E1A58", 0.05),
+    "UmbraArmor": ("height", "#16141F", "#575282", 0.05),
+    "UmbraTrim": ("height", "#6E5AA8", "#DCCFFF", 0.0),
+    "UmbraCape": ("height", "#12081E", "#4E2274", 0.05),
+    "UmbraHelm": ("height", "#1C1A2A", "#66619A", 0.0),
+    "UmbraVoid": ("height", "#030206", "#0C0816", 0.0),
+    "UmbraCrest": ("height", "#8E7AD0", "#F2EAFF", 0.0),
+    "UmbraHandL": ("height", "#181626", "#5E5A94", 0.0),
+    "UmbraHandR": ("height", "#181626", "#5E5A94", 0.0),
+    "UmbraSword": ("height", "#2C2944", "#D4C6FF", 0.0),
+    "UmbraLanternFrame": ("height", "#5A4320", "#DDAA46", 0.0),
     "NoxCloak": ("height", "#1A0D3A", "#5A34A8", 0.04),
     "NoxCape": ("height", "#0D0720", "#2E1860", 0.05),
     "NoxLining": ("height", "#8A1250", "#F0508A", 0.0),
@@ -88,6 +106,31 @@ GRADIENTS = {
     "NoxHandL": ("height", "#1C0F3C", "#7A4CD0", 0.0),
     "NoxHandR": ("height", "#1C0F3C", "#7A4CD0", 0.0),
 }
+
+
+# Tokens der Level-Sets (assets/blender/shapes.py schreibt sie): Verlauf oder Leuchtfarbe
+LEVEL_TOKENS = {}
+_token_file = ROOT / "assets" / "blender" / "tokens_levels.json"
+if _token_file.exists():
+    LEVEL_TOKENS = json.loads(_token_file.read_text(encoding="utf-8"))
+    for _name, _entry in LEVEL_TOKENS.items():
+        if "grad" in _entry and _name not in GRADIENTS:
+            GRADIENTS[_name] = tuple(_entry["grad"])
+
+
+def look_of(token):
+    """Material-Angaben für Studio (nur Tokens der Level-Sets): Leuchten, Farbe, Transparenz."""
+    entry = LEVEL_TOKENS.get(token)
+    if not entry:
+        return None
+    look = {}
+    if "neon" in entry:
+        look["neon"] = entry["neon"]
+    if "color" in entry:
+        look["color"] = entry["color"]
+    if "transparency" in entry:
+        look["transparency"] = entry["transparency"]
+    return look or None
 
 
 def noise(x, y, z):
@@ -170,6 +213,7 @@ def export_object(obj):
         "normals": flat_normals,
         "tris": flat_tris,
         "colors": flat_colors,
+        "look": look_of(token),
     }
 
 
@@ -177,7 +221,14 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for collection in bpy.context.scene.collection.children:
         parts = [export_object(obj) for obj in collection.objects if obj.type == "MESH"]
-        data = {"asset": collection.name, "parts": parts}
+        path_in_library = CATALOG.get(collection.name, "Unsorted")
+        data = {
+            "asset": collection.name,
+            "path": path_in_library,
+            # Level-Assets kollidieren nie selbst: die Level-Skripte setzen exakte Kollisionsteile
+            "collide": not (path_in_library.startswith("World1/") or path_in_library.startswith("Characters")),
+            "parts": parts,
+        }
         path = OUT / f"{collection.name}.json"
         path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
         tri_count = sum(len(p["tris"]) // 3 for p in parts)

@@ -48,6 +48,19 @@ local baseMood: Mood = "Happy"
 local bubble: BillboardGui? = nil
 local bubbleLabel: TextLabel? = nil
 local hintSerial = 0
+-- Laterne in dunklen Leveln: { Reichweite, Helligkeit } oder nil (normales Leuchten)
+local lantern: { number }? = nil
+local LANTERN_DEFAULT = { 16, 1.6 }
+
+local function applyLantern(actor: Actor.Actor)
+	local root = actor.model.PrimaryPart
+	local light = root and root:FindFirstChildOfClass("PointLight")
+	if light then
+		local values = lantern or LANTERN_DEFAULT
+		light.Range = values[1]
+		light.Brightness = values[2]
+	end
+end
 
 local function rootPart(): BasePart?
 	local character = player.Character
@@ -68,6 +81,7 @@ local function ensurePip(): Actor.Actor?
 	end
 	actor:setScale(0.7)
 	actor:setEffect("Sparkle", true)
+	applyLantern(actor)
 	pip = actor
 	bubble, bubbleLabel = nil, nil
 	return actor
@@ -130,6 +144,7 @@ function CompanionController.react(mood: Mood, duration: number?)
 	if mood == "Happy" then
 		actor:play("Spin", 0.6)
 		actor:burst(8)
+		actor:pose("Cheer")
 	elseif mood == "Scared" then
 		actor:play("Shake", 0.7)
 	elseif mood == "Sad" then
@@ -184,6 +199,14 @@ end
 -- Beim Sternbild-Zeichnen: Pip fliegt zum Zeichen-Punkt (nil = wieder folgen)
 function CompanionController.setDrawTarget(position: Vector3?)
 	drawTarget = position
+end
+
+-- Pips Licht verstärken (dunkle Level) oder mit nil wieder normal leuchten lassen
+function CompanionController.setLantern(range: number?, brightness: number?)
+	lantern = if range and brightness then { range, brightness } else nil
+	if pip and not pip.destroyed then
+		applyLantern(pip)
+	end
 end
 
 function CompanionController.getPosition(): Vector3?

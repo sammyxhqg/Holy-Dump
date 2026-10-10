@@ -24,6 +24,9 @@ export type LevelDef = {
 	MessageKey: string, -- Text von Lumis Botschaft
 	TipKeys: { string }, -- Tipps für den Ladebildschirm
 	Music: string?, -- Schlüssel in Config.Sounds (sonst LevelTheme)
+	-- Cutscenes (Config.Cutscenes), die beim ersten Mal von selbst spielen:
+	CutsceneBefore: string?, -- beim Start des Levels, bevor die Zeit läuft
+	CutsceneAfter: string?, -- nach dem Ziel, vor dem Ergebnis
 	Built: boolean, -- false: Level ist noch in Arbeit und nicht startbar
 }
 
@@ -38,6 +41,8 @@ local function level(def: {
 	HasMessage: boolean?,
 	TipKeys: { string },
 	Music: string?,
+	CutsceneBefore: string?,
+	CutsceneAfter: string?,
 	Built: boolean?,
 }): LevelDef
 	return {
@@ -54,12 +59,20 @@ local function level(def: {
 		MessageKey = "level." .. def.Id .. ".message",
 		TipKeys = def.TipKeys,
 		Music = def.Music,
+		CutsceneBefore = def.CutsceneBefore,
+		CutsceneAfter = def.CutsceneAfter,
 		Built = def.Built == true,
 	}
 end
 
 local Levels: { LevelDef } = {
-	level({ Id = "1-1", Order = 1, TipKeys = { "tip.jump", "tip.longjump", "tip.stomp" }, Built = true }),
+	level({
+		Id = "1-1",
+		Order = 1,
+		TipKeys = { "tip.jump", "tip.longjump", "tip.stomp" },
+		CutsceneAfter = "FirstMessage",
+		Built = true,
+	}),
 	level({
 		Id = "1-2",
 		Order = 2,
@@ -67,16 +80,44 @@ local Levels: { LevelDef } = {
 		TipKeys = { "tip.constellation", "tip.shield", "tip.arrow" },
 		Built = true,
 	}),
-	level({ Id = "1-3", Order = 3, UnlockedBy = "1-2", TipKeys = { "tip.dark", "tip.sprint" } }),
-	level({ Id = "1-4", Order = 4, UnlockedBy = "1-3", TipKeys = { "tip.dandelion", "tip.glide" } }),
-	level({ Id = "1-5", Order = 5, UnlockedBy = "1-4", TipKeys = { "tip.rope", "tip.constellation" } }),
-	level({ Id = "1-6", Order = 6, UnlockedBy = "1-5", TipKeys = { "tip.shield", "tip.archer" } }),
-	level({ Id = "1-7", Order = 7, UnlockedBy = "1-6", TipKeys = { "tip.wind", "tip.secret" } }),
+	level({
+		Id = "1-3",
+		Order = 3,
+		UnlockedBy = "1-2",
+		TipKeys = { "tip.dark", "tip.sprint" },
+		CutsceneAfter = "ShadowInTheSky",
+		Built = true,
+	}),
+	level({
+		Id = "1-4",
+		Order = 4,
+		UnlockedBy = "1-3",
+		TipKeys = { "tip.dandelion", "tip.glide" },
+		Built = true,
+	}),
+	level({
+		Id = "1-5",
+		Order = 5,
+		UnlockedBy = "1-4",
+		TipKeys = { "tip.rope", "tip.constellation" },
+		CutsceneAfter = "UmbraAppears",
+		Built = true,
+	}),
+	level({
+		Id = "1-6",
+		Order = 6,
+		UnlockedBy = "1-5",
+		TipKeys = { "tip.shield", "tip.archer" },
+		CutsceneAfter = "MeadowsDarken",
+		Built = true,
+	}),
+	level({ Id = "1-7", Order = 7, UnlockedBy = "1-6", TipKeys = { "tip.wind", "tip.secret" }, Built = true }),
 	level({
 		Id = "1-8",
 		Order = 8,
 		UnlockedBy = "1-7",
 		TipKeys = { "tip.arrow", "tip.sprint", "tip.shield" },
+		Built = true,
 	}),
 	level({
 		Id = "1-B",
@@ -84,10 +125,13 @@ local Levels: { LevelDef } = {
 		Kind = "Boss",
 		UnlockedBy = "1-8",
 		RequiresShards = 12,
-		Shards = 0,
+		Shards = 1, -- gibt es für den Sieg über Umbra (Config.Boss, Reward)
 		HasMessage = false,
 		TipKeys = { "tip.boss", "tip.shield" },
 		Music = "BossTheme",
+		CutsceneBefore = "BeforeTheTower",
+		CutsceneAfter = "AfterVictory",
+		Built = true,
 	}),
 	level({
 		Id = "1-S",
@@ -95,6 +139,7 @@ local Levels: { LevelDef } = {
 		Kind = "Secret",
 		RequiresSecret = "1-7",
 		TipKeys = { "tip.secretlevel" },
+		Built = true,
 	}),
 }
 

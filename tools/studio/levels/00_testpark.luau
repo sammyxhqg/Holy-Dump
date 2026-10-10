@@ -48,7 +48,13 @@ end
 
 -- Start
 block("StartPad", Vector3.new(24, 2, 24), Vector3.new(0, 0, 0))
-local start = block("Start", Vector3.new(4, 1, 4), Vector3.new(0, 1.5, 0), Color3.fromRGB(120, 255, 160), "SF_LevelStart")
+local start = block(
+	"Start",
+	Vector3.new(4, 1, 4),
+	Vector3.new(0, 1.5, 0),
+	Color3.fromRGB(120, 255, 160),
+	"SF_LevelStart"
+)
 start.CanCollide = false
 start.Transparency = 0.5
 start.CFrame = CFrame.lookAt(start.Position, start.Position + Vector3.new(0, 0, -1))
@@ -56,7 +62,13 @@ start.CFrame = CFrame.lookAt(start.Position, start.Position + Vector3.new(0, 0, 
 -- Sternbild-Test rechts vom Start: Brücke über die Lücke, auf der Insel
 -- Dreieck (Schild) bzw. Pfeil S1 -> S3 -> S2 auf das Ziel dahinter
 local function starPoint(id, position)
-	local p = block("StarPoint_" .. id, Vector3.new(1.6, 1.6, 1.6), position, Color3.fromRGB(255, 236, 170), "SF_StarPoint")
+	local p = block(
+		"StarPoint_" .. id,
+		Vector3.new(1.6, 1.6, 1.6),
+		position,
+		Color3.fromRGB(255, 236, 170),
+		"SF_StarPoint"
+	)
 	p.Shape = Enum.PartType.Ball
 	p.CanCollide = false
 	p:SetAttribute("PointId", id)
@@ -69,7 +81,13 @@ starPoint("S1", Vector3.new(54, 5, -6))
 starPoint("S2", Vector3.new(66, 5, -6))
 starPoint("S3", Vector3.new(60, 5, 8))
 block("TargetPillar", Vector3.new(6, 2, 6), Vector3.new(60, 0, 34))
-block("ShadowBarrier", Vector3.new(6, 8, 2), Vector3.new(60, 5, 34), Color3.fromRGB(60, 30, 90), "SF_ShadowBarrier")
+block(
+	"ShadowBarrier",
+	Vector3.new(6, 8, 2),
+	Vector3.new(60, 5, 34),
+	Color3.fromRGB(60, 30, 90),
+	"SF_ShadowBarrier"
+)
 
 -- Laufstrecke mit Sternenstaub
 block("Run", Vector3.new(14, 2, 70), Vector3.new(0, 0, -45))
@@ -86,7 +104,13 @@ block("Step2", Vector3.new(10, 2, 10), Vector3.new(0, 10, -155))
 -- Hohe Kante: nur mit Doppelsprung
 block("HighLedge", Vector3.new(20, 2, 20), Vector3.new(0, 22, -175))
 marker("Shard A", Vector3.new(6, 26, -180), "SF_Shard", { ShardId = "A" })
-local cp = block("Checkpoint1", Vector3.new(6, 1, 6), Vector3.new(0, 23.5, -170), Color3.fromRGB(255, 200, 80), "SF_Checkpoint")
+local cp = block(
+	"Checkpoint1",
+	Vector3.new(6, 1, 6),
+	Vector3.new(0, 23.5, -170),
+	Color3.fromRGB(255, 200, 80),
+	"SF_Checkpoint"
+)
 cp:SetAttribute("Order", 1)
 cp.CanCollide = false
 
@@ -95,32 +119,57 @@ block("LongJumpRunway", Vector3.new(14, 2, 40), Vector3.new(0, 22, -205))
 block("LongJumpLanding", Vector3.new(16, 2, 20), Vector3.new(0, 22, -268))
 
 -- Bewegliche Plattform
-local mover = block("Mover", Vector3.new(10, 2, 10), Vector3.new(0, 22, -295), Color3.fromRGB(110, 200, 255), "SF_MovingPlatform")
+local mover = block(
+	"Mover",
+	Vector3.new(10, 2, 10),
+	Vector3.new(0, 22, -295),
+	Color3.fromRGB(110, 200, 255),
+	"SF_MovingPlatform"
+)
 mover:SetAttribute("Offset", Vector3.new(24, 0, 0))
 mover:SetAttribute("Period", 4)
 block("AfterMover", Vector3.new(14, 2, 14), Vector3.new(24, 22, -320))
 
 -- Fallende Plattformen
 for i = 1, 3 do
-	local f = block("Faller" .. i, Vector3.new(8, 2, 8), Vector3.new(24, 22, -335 - i * 11), Color3.fromRGB(255, 160, 120), "SF_FallingPlatform")
+	local f = block(
+		"Faller" .. i,
+		Vector3.new(8, 2, 8),
+		Vector3.new(24, 22, -335 - i * 11),
+		Color3.fromRGB(255, 160, 120),
+		"SF_FallingPlatform"
+	)
 	f:SetAttribute("Delay", 0.6)
 	f:SetAttribute("Respawn", 3)
 end
 
 -- Sprungpilz zu einer hohen Insel
 block("BouncePad", Vector3.new(16, 2, 16), Vector3.new(24, 22, -385))
-local bouncer = block("Bouncer", Vector3.new(6, 2, 6), Vector3.new(24, 24, -385), Color3.fromRGB(255, 90, 160), "SF_Bouncer")
+local bouncer = block(
+	"Bouncer",
+	Vector3.new(6, 2, 6),
+	Vector3.new(24, 24, -385),
+	Color3.fromRGB(255, 90, 160),
+	"SF_Bouncer"
+)
 bouncer:SetAttribute("Height", 22)
 block("SkyIsland", Vector3.new(18, 2, 18), Vector3.new(24, 44, -405))
 marker("Shard B", Vector3.new(24, 48, -410), "SF_Shard", { ShardId = "B" })
 
 -- Gefahr
-local spikes = block("Spikes", Vector3.new(14, 1, 6), Vector3.new(24, 45.5, -420), Color3.fromRGB(80, 30, 60), "SF_KillZone")
+local spikes = block(
+	"Spikes",
+	Vector3.new(14, 1, 6),
+	Vector3.new(24, 45.5, -420),
+	Color3.fromRGB(80, 30, 60),
+	"SF_KillZone"
+)
 spikes.CanCollide = false
 
 -- Ziel
 block("GoalPad", Vector3.new(20, 2, 20), Vector3.new(24, 44, -440))
-local goal = block("Goal", Vector3.new(6, 10, 2), Vector3.new(24, 50, -445), Color3.fromRGB(255, 230, 120), "SF_Goal")
+local goal =
+	block("Goal", Vector3.new(6, 10, 2), Vector3.new(24, 50, -445), Color3.fromRGB(255, 230, 120), "SF_Goal")
 goal.CanCollide = false
 goal.Transparency = 0.4
 marker("Message", Vector3.new(34, 48, -440), "SF_Message")
@@ -160,7 +209,13 @@ local function shadowCreature(name, position, patrol)
 end
 shadowCreature("Shadow1", Vector3.new(0, 3.2, -50), 14)
 
-local spitter = block("Spitter", Vector3.new(3, 3, 3), Vector3.new(60, 3.5, -40), Color3.fromRGB(38, 22, 66), "SF_ShadowSpitter")
+local spitter = block(
+	"Spitter",
+	Vector3.new(3, 3, 3),
+	Vector3.new(60, 3.5, -40),
+	Color3.fromRGB(38, 22, 66),
+	"SF_ShadowSpitter"
+)
 spitter.CFrame = CFrame.lookAt(spitter.Position, spitter.Position + Vector3.new(0, 0, 1))
 spitter:SetAttribute("Interval", 3)
 

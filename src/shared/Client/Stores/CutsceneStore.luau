@@ -13,12 +13,18 @@ export type Dialogue = {
 	Done: boolean, -- Text ist vollständig (Weiter-Hinweis zeigen)
 }
 
+export type Banner = {
+	Title: string, -- fertig übersetzt, z. B. "UMBRA"
+	Subtitle: string,
+}
+
 export type CutsceneState = {
 	active: string?, -- Id der laufenden Cutscene
 	fade: number, -- 0 = Bild sichtbar, 1 = schwarz
 	flash: number, -- 0..1 weißer Blitz
 	bars: boolean, -- Kinobalken
 	dialogue: Dialogue?,
+	banner: Banner?, -- Namensbanner (Boss-Auftritt)
 	skip: number, -- 0..1 Fortschritt beim Gedrückthalten
 	outro: boolean, -- Kamera fährt gerade zurück ins Spiel (nichts mehr zu überspringen)
 }
@@ -29,6 +35,7 @@ local CutsceneStore = Store.new({
 	flash = 0,
 	bars = false,
 	dialogue = nil,
+	banner = nil,
 	skip = 0,
 	outro = false,
 } :: CutsceneState)

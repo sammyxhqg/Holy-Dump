@@ -26,6 +26,8 @@ Bootstrap.start({
 		require(Controllers.ConstellationController),
 		require(Controllers.EnemyController),
 		require(Controllers.PipController),
+		require(Controllers.AtmosphereController),
+		require(Controllers.BossController),
 	},
 	App = require(script.UI.App),
 })

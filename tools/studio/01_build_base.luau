@@ -7,7 +7,6 @@
 
 local CollectionService = game:GetService("CollectionService")
 
-
 local ISLAND_RADIUS = 70
 
 -- Bereiche: Winkel ab +Z (Spawn-Richtung), Abstand zur Mitte

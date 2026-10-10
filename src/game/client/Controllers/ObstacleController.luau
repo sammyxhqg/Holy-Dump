@@ -24,7 +24,7 @@ local LevelController = require(script.Parent.LevelController)
 local LevelReady = require(script.Parent.Parent.LevelReady)
 local MovementController = require(Shared.Client.Controllers.MovementController)
 
-type Spinner = { instance: PVInstance, base: CFrame, speed: number, parts: { BasePart } }
+type Spinner = { instance: PVInstance, base: CFrame, speed: number, axis: Vector3, parts: { BasePart } }
 type Blinker = {
 	parts: { BasePart },
 	period: number,
@@ -43,6 +43,14 @@ type Swing = {
 	parts: { BasePart },
 }
 type Conveyor = { part: BasePart, speed: number, texture: Texture? }
+type Wind = {
+	part: BasePart,
+	speed: number,
+	period: number?,
+	onTime: number,
+	phase: number,
+	emitters: { ParticleEmitter },
+}
 
 local ObstacleController = {}
 
@@ -54,6 +62,7 @@ local blinkers: { Blinker } = {}
 local updrafts: { BasePart } = {}
 local conveyors: { Conveyor } = {}
 local swings: { Swing } = {}
+local winds: { Wind } = {}
 local lastHurt = 0
 
 -- Abstand des Spielerkörpers zu einer Teil-Kante, der noch als Treffer zählt
@@ -82,6 +91,30 @@ local function inLevel(instance: Instance): boolean
 	return level ~= nil and instance:IsDescendantOf(level)
 end
 
+-- Pendel anmelden (Level-Pendel beim Laden, Sternenseile auch später zur Laufzeit)
+local function addSwing(instance: Instance)
+	if not instance:IsA("PVInstance") or not inLevel(instance) then
+		return
+	end
+	for _, swing in swings do
+		if swing.instance == instance then
+			return
+		end
+	end
+	local base = instance:GetPivot()
+	local pivot = attr(instance, "Pivot", base.Position + Vector3.new(0, 14, 0))
+	table.insert(swings, {
+		instance = instance,
+		base = base,
+		pivot = pivot,
+		length = (base.Position - pivot).Magnitude,
+		amplitude = math.rad(attr(instance, "Amplitude", 35)),
+		period = attr(instance, "Period", 4),
+		phase = attr(instance, "Phase", 0),
+		parts = partsOf(instance),
+	})
+end
+
 local function register()
 	table.clear(spinners)
 	table.clear(hazards)
@@ -89,6 +122,7 @@ local function register()
 	table.clear(updrafts)
 	table.clear(conveyors)
 	table.clear(swings)
+	table.clear(winds)
 
 	for _, tag in { LevelTags.Rotator, LevelTags.Sweeper } do
 		for _, instance in CollectionService:GetTagged(tag) do
@@ -97,6 +131,7 @@ local function register()
 					instance = instance,
 					base = instance:GetPivot(),
 					speed = attr(instance, "Speed", if tag == LevelTags.Sweeper then 70 else 30),
+					axis = attr(instance, "Axis", Vector3.yAxis),
 					parts = partsOf(instance),
 				})
 			end
@@ -141,18 +176,24 @@ local function register()
 		end
 	end
 	for _, instance in CollectionService:GetTagged(LevelTags.Swing) do
-		if instance:IsA("PVInstance") and inLevel(instance) then
-			local base = instance:GetPivot()
-			local pivot = attr(instance, "Pivot", base.Position + Vector3.new(0, 14, 0))
-			table.insert(swings, {
-				instance = instance,
-				base = base,
-				pivot = pivot,
-				length = (base.Position - pivot).Magnitude,
-				amplitude = math.rad(attr(instance, "Amplitude", 35)),
-				period = attr(instance, "Period", 4),
-				phase = attr(instance, "Phase", 0),
-				parts = partsOf(instance),
+		addSwing(instance)
+	end
+	for _, part in CollectionService:GetTagged(LevelTags.Wind) do
+		if part:IsA("BasePart") and inLevel(part) then
+			local emitters = {}
+			for _, descendant in part:GetDescendants() do
+				if descendant:IsA("ParticleEmitter") then
+					table.insert(emitters, descendant)
+				end
+			end
+			local period = part:GetAttribute("Period")
+			table.insert(winds, {
+				part = part,
+				speed = attr(part, "Speed", 20),
+				period = if type(period) == "number" and period > 0 then period else nil,
+				onTime = attr(part, "OnTime", 0.5),
+				phase = attr(part, "Phase", 0),
+				emitters = emitters,
 			})
 		end
 	end
@@ -171,13 +212,18 @@ local function update(dt: number)
 
 	for _, spinner in spinners do
 		local angle = math.rad(spinner.speed * t) % (2 * math.pi)
-		spinner.instance:PivotTo(spinner.base * CFrame.Angles(0, angle, 0))
-		local omega = Vector3.new(0, math.rad(spinner.speed), 0)
+		spinner.instance:PivotTo(spinner.base * CFrame.fromAxisAngle(spinner.axis, angle))
+		local omega = spinner.base:VectorToWorldSpace(spinner.axis) * math.rad(spinner.speed)
 		for _, part in spinner.parts do
 			part.AssemblyAngularVelocity = omega
 		end
 	end
 
+	for index = #swings, 1, -1 do
+		if not swings[index].instance.Parent then
+			table.remove(swings, index) -- Sternenseil ist verblasst
+		end
+	end
 	for _, swing in swings do
 		local w = 2 * math.pi / swing.period
 		local theta = swing.amplitude * math.sin(t * w + swing.phase * 2 * math.pi)
@@ -227,6 +273,24 @@ local function update(dt: number)
 		end
 	end
 
+	-- Wind: schiebt in Blickrichtung der Zone; Böen wehen nur zeitweise
+	local push = Vector3.zero
+	for _, zone in winds do
+		local blowing = true
+		if zone.period then
+			blowing = ((t / zone.period + zone.phase) % 1) < zone.onTime
+		end
+		for _, emitter in zone.emitters do
+			emitter.Enabled = blowing
+		end
+		if blowing and inside(zone.part, root.Position, Vector3.zero) then
+			push += zone.part.CFrame.LookVector * zone.speed
+		end
+	end
+	if push.Magnitude > 0 then
+		MovementController.setWind(push)
+	end
+
 	local state = LevelController.Store:get()
 	if state.result or state.fading then
 		return
@@ -247,6 +311,10 @@ end
 function ObstacleController.start()
 	-- erst registrieren, wenn das Level vollständig angekommen ist
 	LevelReady.onReady(register)
+	-- Sternenseile entstehen erst im Spiel: kurz warten, bis ihre Teile da sind
+	CollectionService:GetInstanceAddedSignal(LevelTags.Swing):Connect(function(instance)
+		task.delay(0.25, addSwing, instance)
+	end)
 	RunService.PreSimulation:Connect(update)
 end
 

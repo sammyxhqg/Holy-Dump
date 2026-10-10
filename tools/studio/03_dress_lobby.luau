@@ -37,7 +37,7 @@ local function folder(name: string, parent: Instance): Folder
 end
 
 local function place(assetName: string, cframe: CFrame, parent: Instance, scale: number?): Model
-	local template = ServerStorage.StarfallAssets:FindFirstChild(assetName)
+	local template = ServerStorage.StarfallAssets:FindFirstChild(assetName, true)
 	assert(template, "Vorlage fehlt: " .. assetName)
 	local model = template:Clone()
 	if scale and scale ~= 1 then
@@ -111,7 +111,10 @@ local function isFree(p: Vector3, margin: number): boolean
 	if math.abs(r - RING_RADIUS) < 5.5 + margin then
 		return false
 	end
-	if (flat - Vector3.new(0, 0, 50)).Magnitude < 13 + margin or (math.abs(p.X) < 5 + margin and p.Z > RING_RADIUS and p.Z < 45) then
+	if
+		(flat - Vector3.new(0, 0, 50)).Magnitude < 13 + margin
+		or (math.abs(p.X) < 5 + margin and p.Z > RING_RADIUS and p.Z < 45)
+	then
 		return false
 	end
 	for _, area in AREAS do
@@ -192,11 +195,16 @@ local function buildObservatory(parent: Instance)
 	CollectionService:AddTag(telescope, "SF_Telescope")
 
 	-- Sternenstaub, der von der Kuppel aufsteigt
-	local dust = anchorPart("StardustEmitter", CFrame.new(roof + Vector3.new(0, 8, 0)), Vector3.new(26, 8, 26), group)
+	local dust =
+		anchorPart("StardustEmitter", CFrame.new(roof + Vector3.new(0, 8, 0)), Vector3.new(26, 8, 26), group)
 	emitter(dust, {
 		Texture = TEX_SPARKLE,
 		Color = ColorSequence.new(Color3.fromHex("#FFF3B8"), Color3.fromHex("#FFD54A")),
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 1.2), NumberSequenceKeypoint.new(1, 0) }),
+		Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.3, 1.2),
+			NumberSequenceKeypoint.new(1, 0),
+		}),
 		Transparency = fadeSequence(0.1),
 		Lifetime = NumberRange.new(3, 5),
 		Rate = 10,
@@ -208,7 +216,13 @@ local function buildObservatory(parent: Instance)
 	})
 end
 
-local function portalGlow(parent: Instance, cframe: CFrame, radius: number, color: Color3, transparency: number): Part
+local function portalGlow(
+	parent: Instance,
+	cframe: CFrame,
+	radius: number,
+	color: Color3,
+	transparency: number
+): Part
 	local disc = Instance.new("Part")
 	disc.Name = "PortalSurface"
 	disc.Shape = Enum.PartType.Cylinder
@@ -229,7 +243,11 @@ local function portalParticles(parent: Part, color: Color3, rate: number)
 	emitter(parent, {
 		Texture = TEX_SPARKLE,
 		Color = ColorSequence.new(Color3.new(1, 1, 1), color),
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.4, 0.9), NumberSequenceKeypoint.new(1, 0) }),
+		Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.4, 0.9),
+			NumberSequenceKeypoint.new(1, 0),
+		}),
 		Transparency = fadeSequence(0.05),
 		Lifetime = NumberRange.new(1.5, 3),
 		Rate = rate,
@@ -278,7 +296,8 @@ local function buildAreas(parent: Instance)
 			end
 		elseif id == "Arena" then
 			local portal = place("PortalArena", facing, areaFolder)
-			local surface = portalGlow(areaFolder, facing * CFrame.new(0, 7.6, 0), 5.2, Color3.fromHex("#E8774F"), 0.5)
+			local surface =
+				portalGlow(areaFolder, facing * CFrame.new(0, 7.6, 0), 5.2, Color3.fromHex("#E8774F"), 0.5)
 			CollectionService:AddTag(surface, "SF_Twinkle")
 			surface:SetAttribute("TwinkleSpeed", 0.4)
 			portalParticles(surface, area.Color, 12)
@@ -294,12 +313,17 @@ local function buildAreas(parent: Instance)
 				local stall = facing * CFrame.new(side * 6.5, 0, 2) * CFrame.Angles(0, math.rad(side * 28), 0)
 				place("TradingStall", stall, areaFolder, 0.85)
 			end
-			local glow = anchorPart("TradeGlow", facing * CFrame.new(0, 6, -2), Vector3.new(10, 6, 10), areaFolder)
+			local glow =
+				anchorPart("TradeGlow", facing * CFrame.new(0, 6, -2), Vector3.new(10, 6, 10), areaFolder)
 			light(glow, area.Color, 24, 1.8, false)
 			emitter(glow, {
 				Texture = TEX_SPARKLE,
 				Color = ColorSequence.new(Color3.fromHex("#FFF3B8"), area.Color),
-				Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.4, 0.7), NumberSequenceKeypoint.new(1, 0) }),
+				Size = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0),
+					NumberSequenceKeypoint.new(0.4, 0.7),
+					NumberSequenceKeypoint.new(1, 0),
+				}),
 				Transparency = fadeSequence(0.1),
 				Lifetime = NumberRange.new(2, 4),
 				Rate = 6,
@@ -396,8 +420,12 @@ local function buildNature(parent: Instance)
 		end
 		-- Pilze im Schatten der Gruppe: groß + klein
 		for m, p in cluster(center, rng:NextInteger(2, 4), 8, 1.2) do
-			place("Mushroom", CFrame.new(p) * yaw() * CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), 0, 0), group,
-				rng:NextNumber(0.9, 1.3) / m ^ 0.45)
+			place(
+				"Mushroom",
+				CFrame.new(p) * yaw() * CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), 0, 0),
+				group,
+				rng:NextNumber(0.9, 1.3) / m ^ 0.45
+			)
 		end
 	end
 	-- Zwei Bäume auf der Wiese an der Sternwarte
@@ -418,8 +446,12 @@ local function buildNature(parent: Instance)
 	-- Felsen am Inselrand, teils paarweise
 	for _, center in scatter(6, 3, 55, 64) do
 		for i, p in cluster(center, rng:NextInteger(1, 2), 3, 1.5) do
-			place(if rng:NextNumber() < 0.5 then "RockA" else "RockB", CFrame.new(p) * yaw(), group,
-				rng:NextNumber(0.9, 1.6) / i)
+			place(
+				if rng:NextNumber() < 0.5 then "RockA" else "RockB",
+				CFrame.new(p) * yaw(),
+				group,
+				rng:NextNumber(0.9, 1.6) / i
+			)
 		end
 	end
 
@@ -453,7 +485,8 @@ local function buildMiniIslands(parent: Instance)
 		local model = Instance.new("Model")
 		model.Name = "MiniIsland" .. i
 		local island = place(spec[4], CFrame.new(position) * yaw(), model, spec[5])
-		local decor = place(spec[6], CFrame.new(position) * yaw(), model, if spec[6] == "DecoStar" then 1.3 else 1)
+		local decor =
+			place(spec[6], CFrame.new(position) * yaw(), model, if spec[6] == "DecoStar" then 1.3 else 1)
 		if spec[6] == "DecoStar" then
 			decor:PivotTo(CFrame.new(position + Vector3.new(0, 1, 0)))
 		end
@@ -463,7 +496,11 @@ local function buildMiniIslands(parent: Instance)
 			for _ = 1, 3 do
 				local a = rng:NextNumber(0, math.pi * 2)
 				local r = rng:NextNumber(2, 5) * spec[5]
-				place("StarFlower", CFrame.new(position + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)) * yaw(), model)
+				place(
+					"StarFlower",
+					CFrame.new(position + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)) * yaw(),
+					model
+				)
 			end
 		end
 		model.WorldPivot = CFrame.new(position)
@@ -507,7 +544,12 @@ local function buildAmbientParticles(parent: Instance)
 		emitter(zone, {
 			Texture = TEX_GLOW,
 			Color = ColorSequence.new(Color3.fromHex("#E9FF8A"), Color3.fromHex("#FFD54A")),
-			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(0.7, 0.4), NumberSequenceKeypoint.new(1, 0) }),
+			Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.3, 0.55),
+				NumberSequenceKeypoint.new(0.7, 0.4),
+				NumberSequenceKeypoint.new(1, 0),
+			}),
 			Transparency = fadeSequence(0),
 			Lifetime = NumberRange.new(4, 7),
 			Rate = 4,
@@ -522,7 +564,11 @@ local function buildAmbientParticles(parent: Instance)
 	emitter(sky, {
 		Texture = TEX_SPARKLE,
 		Color = ColorSequence.new(Color3.fromHex("#FFFDF2"), Color3.fromHex("#A9C2FF")),
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 2.2), NumberSequenceKeypoint.new(1, 0) }),
+		Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.5, 2.2),
+			NumberSequenceKeypoint.new(1, 0),
+		}),
 		Transparency = fadeSequence(0.1),
 		Lifetime = NumberRange.new(2, 4),
 		Rate = 14,

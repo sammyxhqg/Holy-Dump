@@ -34,10 +34,20 @@ local Sounds: { [string]: SoundDef } = {
 	-- Fantasie-Stimmen: kurzer Laut pro paar Buchstaben, Tonhöhe je Figur
 	VoicePip = { Id = own("ui_click"), Group = "Sfx", Volume = 0.22, PlaybackSpeed = 1.75 },
 	VoiceLumi = { Id = own("ui_click"), Group = "Sfx", Volume = 0.2, PlaybackSpeed = 1.35 },
+	VoiceUmbra = { Id = own("ui_click"), Group = "Sfx", Volume = 0.36, PlaybackSpeed = 0.38 },
+	VoiceMemory = { Id = own("ui_click"), Group = "Sfx", Volume = 0.2, PlaybackSpeed = 1.1 },
 	VoiceNox = { Id = own("ui_click"), Group = "Sfx", Volume = 0.34, PlaybackSpeed = 0.5 },
 	-- Weltkarte und Boss (Platzhalter, bis eigene Stücke gewählt sind)
 	MapTheme = { Id = rbx(102086390292070), Group = "Music", Volume = 0.4, Looped = true },
 	BossTheme = { Id = rbx(102086390292070), Group = "Music", Volume = 0.45, Looped = true },
+	-- Bosskampf: je Phase ein Stück (Config.Boss), von Phase zu Phase wuchtiger.
+	-- Vorschläge aus der lizenzierten APM-Bibliothek – nach Gehör bestätigen oder tauschen:
+	--   Phase 1  1835248722 "Stalking the Prey 60" (tiefe Trommeln, drohende Bläser)
+	--   Phase 2  1836104000 "Determined Epic Theme (Alt 1)" – Alternative: 1846428560 "Forces Of Nature B"
+	--   Phase 3  1838626086 "Hell Ride (Light No Choir)" – Alternative: 1848159364 "Darkness On The Edge Of Time D"
+	BossPhase1 = { Id = rbx(1835248722), Group = "Music", Volume = 0.5, Looped = true },
+	BossPhase2 = { Id = rbx(1836104000), Group = "Music", Volume = 0.5, Looped = true },
+	BossPhase3 = { Id = rbx(1838626086), Group = "Music", Volume = 0.55, Looped = true },
 	LevelTheme = { Id = rbx(102086390292070), Group = "Music", Volume = 0.4, Looped = true },
 	-- Cutscenes: Nox-Thema (APM Music) und Effekte (Pro Sound Effects).
 	-- cs_* sind eigene Sounds (tools/gen_cutscene_sounds.py).

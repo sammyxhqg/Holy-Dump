@@ -26,6 +26,11 @@
 --   Updraft        Part     Speed (Studs/s) – Pollenstrom, hebt den Spieler an (Zone)
 --   Conveyor       Part     Speed (Studs/s) – Lichtstrom, trägt entlang der LookVector
 --   Swing          Model    Pivot (Vector3), Amplitude (Grad), Period, Phase – Pendel
+--   Wind           Part     Speed (Studs/s) – Windzone, schiebt entlang der LookVector;
+--                           optional Period, OnTime (0..1), Phase für Böen
+-- Rotator/Sweeper: optional Axis (Vector3, Standard Y) – z. B. Windmühlenflügel.
+-- ShadowSpitter:  Aimed = true macht daraus einen Schattenschützen (zielt, kündigt an).
+-- StarPoint:      Rope = true -> zwei solche Punkte ergeben ein Sternenseil statt einer Brücke.
 --
 -- Am Level-Model selbst: Attribut VoidHeight (Höhe, unter der man stirbt).
 
@@ -53,6 +58,7 @@ return table.freeze({
 	Updraft = "SF_Updraft",
 	Conveyor = "SF_Conveyor",
 	Swing = "SF_Swing",
+	Wind = "SF_Wind",
 
 	-- Server vergibt beim Laden eindeutige Ids an Sammelobjekte
 	PickupIdAttribute = "PickupId",

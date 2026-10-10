@@ -1,0 +1,94 @@
+--!strict
+-- Lichtstimmung des Levels (Config.LevelLooks): blendet beim Levelstart weich
+-- auf Grundlicht, Dunst und Farbstimmung des Levels über. In dunklen Leveln
+-- wird Pip zur Laterne. Der Boss-Kampf kann die Stimmung zeitweise übersteuern
+-- (setOverride), z. B. wenn Umbra alle Fackeln löscht.
+
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CompanionController = require(Shared.Client.Controllers.CompanionController)
+local LevelLooks = require(Shared.Config.LevelLooks)
+
+local LevelController = require(script.Parent.LevelController)
+
+local BLEND_TIME = 1.2
+
+local AtmosphereController = {}
+
+type Defaults = {
+	Ambient: Color3,
+	OutdoorAmbient: Color3,
+	Brightness: number,
+	FogColor: Color3,
+	FogStart: number,
+	FogEnd: number,
+}
+
+local defaults: Defaults? = nil
+local grade: ColorCorrectionEffect? = nil
+local levelLook: LevelLooks.Look? = nil
+local override: LevelLooks.Look? = nil
+
+local function apply(look: LevelLooks.Look?, time: number)
+	local base = defaults
+	local effect = grade
+	if not base or not effect then
+		return
+	end
+	local l: LevelLooks.Look = look or {}
+	local info = TweenInfo.new(time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	TweenService:Create(Lighting, info, {
+		Ambient = l.Ambient or base.Ambient,
+		OutdoorAmbient = l.OutdoorAmbient or base.OutdoorAmbient,
+		Brightness = l.Brightness or base.Brightness,
+		FogColor = l.FogColor or base.FogColor,
+		FogStart = l.FogStart or base.FogStart,
+		FogEnd = l.FogEnd or base.FogEnd,
+	}):Play()
+	TweenService:Create(effect, info, {
+		TintColor = l.Tint or Color3.new(1, 1, 1),
+		Saturation = l.Saturation or 0,
+		Contrast = l.Contrast or 0,
+	}):Play()
+	local pipLight = l.PipLight
+	if l.Dark and pipLight then
+		CompanionController.setLantern(pipLight[1], pipLight[2])
+	else
+		CompanionController.setLantern(nil, nil)
+	end
+end
+
+-- Stimmung zeitweise übersteuern (nil = wieder die des Levels)
+function AtmosphereController.setOverride(look: LevelLooks.Look?, time: number?)
+	override = look
+	apply(override or levelLook, time or BLEND_TIME)
+end
+
+function AtmosphereController.start()
+	defaults = {
+		Ambient = Lighting.Ambient,
+		OutdoorAmbient = Lighting.OutdoorAmbient,
+		Brightness = Lighting.Brightness,
+		FogColor = Lighting.FogColor,
+		FogStart = Lighting.FogStart,
+		FogEnd = Lighting.FogEnd,
+	}
+	local effect = Instance.new("ColorCorrectionEffect")
+	effect.Name = "SF_LevelLook"
+	effect.Parent = Lighting
+	grade = effect
+
+	LevelController.Event:Connect(function(kind, payload)
+		if kind == "Start" then
+			local levelId = payload.LevelId
+			levelLook = if type(levelId) == "string" then LevelLooks[levelId] else nil
+			override = nil
+			apply(levelLook, BLEND_TIME)
+		end
+	end)
+end
+
+return AtmosphereController

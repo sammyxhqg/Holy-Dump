@@ -26,17 +26,38 @@ type Spec = {
 	Neon: Color3?,
 	LightOffset: Vector3?, -- Licht sitzt nicht am Pivot (Nox: Pivot = Boden)
 	LightBrightness: number?,
+	-- zusätzliche Lichter an einzelnen Teilen: Teil-Name -> { Farbe, Reichweite, Helligkeit }
+	PartLights: { [string]: { any } }?,
 	-- Bewegliche Gruppen (Config.ActorRigs): Gruppe -> Teile-Namen. "Face" ist
 	-- die Gesichtsplatte. Die Teile bekommen das Attribut "RigPart".
 	Rig: { [string]: { string } }?,
 }
 
 local SPECS: { [string]: Spec } = {
+	-- Umbra: kein Gesicht, nur zwei Augen im Visier; die Laterne leuchtet selbst
+	Umbra = {
+		FaceSet = "face_umbra_",
+		Expression = "idle",
+		FaceSize = 2.7,
+		FaceOffset = Vector3.new(0, 13.65, -2.2),
+		Light = Color3.fromRGB(190, 160, 255),
+		LightRange = 38,
+		LightBrightness = 2.6,
+		LightOffset = Vector3.new(0, 10, -6),
+		PartLights = { UmbraLanternLight = { Color3.fromRGB(255, 214, 120), 22, 2.2 } },
+		Rig = {
+			Head = { "UmbraHelm", "UmbraVoid", "UmbraCrest", "UmbraPlume", "Face" },
+			HandL = { "UmbraHandL" },
+			HandR = { "UmbraHandR", "UmbraSword" },
+			Lantern = { "UmbraLanternFrame", "UmbraLanternLight" },
+		},
+	},
 	Pip = {
 		FaceSet = "face_",
 		Expression = "happy",
 		FaceSize = 2.3,
 		FaceOffset = Vector3.new(0, -0.1, -0.98),
+		Rig = { HandL = { "PipHandL" }, HandR = { "PipHandR" } },
 		Light = Color3.fromRGB(255, 214, 120),
 		LightRange = 16,
 		Glow = Color3.fromRGB(255, 205, 90),
@@ -48,6 +69,7 @@ local SPECS: { [string]: Spec } = {
 		Expression = "happy",
 		FaceSize = 2.6,
 		FaceOffset = Vector3.new(0, -0.1, -1.08),
+		Rig = { HandL = { "LumiHandL" }, HandR = { "LumiHandR" } },
 		Light = Color3.fromRGB(255, 220, 240),
 		LightRange = 18,
 		Glow = Color3.fromRGB(255, 190, 225),
@@ -91,7 +113,7 @@ return function(): string
 
 	local built = {}
 	for name, spec in SPECS do
-		local template = library:FindFirstChild(name)
+		local template = library:FindFirstChild(name, true)
 		if not template then
 			warn("[Characters] Mesh fehlt in StarfallAssets:", name)
 			continue
@@ -179,6 +201,16 @@ return function(): string
 				light.Parent = holder
 			else
 				light.Parent = root
+			end
+		end
+		for partName, look in spec.PartLights or {} do
+			local part = model:FindFirstChild(partName)
+			if part then
+				local glow = Instance.new("PointLight")
+				glow.Color = look[1]
+				glow.Range = look[2]
+				glow.Brightness = look[3]
+				glow.Parent = part
 			end
 		end
 		for group, names in spec.Rig or {} do

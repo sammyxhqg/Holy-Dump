@@ -35,6 +35,23 @@ sf.TOKEN_COLORS.update({
     "LumiHalo": (1.0, 0.95, 0.70),
     "LumiRibbon": (0.55, 0.85, 1.0),
     "StarKid": (0.9, 0.9, 0.95),
+    "PipHandL": (1.0, 0.80, 0.30),
+    "PipHandR": (1.0, 0.80, 0.30),
+    "LumiHandL": (1.0, 0.86, 0.93),
+    "LumiHandR": (1.0, 0.86, 0.93),
+    "UmbraShadow": (0.08, 0.05, 0.16),
+    "UmbraArmor": (0.20, 0.19, 0.32),
+    "UmbraTrim": (0.62, 0.55, 0.85),
+    "UmbraCape": (0.14, 0.07, 0.24),
+    "UmbraHelm": (0.24, 0.23, 0.38),
+    "UmbraVoid": (0.02, 0.02, 0.04),
+    "UmbraCrest": (0.75, 0.68, 0.95),
+    "UmbraPlume": (0.55, 0.25, 0.95),
+    "UmbraHandL": (0.22, 0.21, 0.36),
+    "UmbraHandR": (0.22, 0.21, 0.36),
+    "UmbraSword": (0.55, 0.50, 0.80),
+    "UmbraLanternFrame": (0.70, 0.52, 0.20),
+    "UmbraLanternLight": (1.0, 0.85, 0.40),
     "NoxCloak": (0.20, 0.11, 0.42),
     "NoxCape": (0.10, 0.06, 0.22),
     "NoxLining": (0.80, 0.18, 0.45),
@@ -92,11 +109,15 @@ def star_body(outer, inner, depth, token, subdiv=2):
 def build_pip():
     """Pip: kleiner, praller Stern (ca. 3 Studs)."""
     star_body(1.8, 0.8, 0.95, "PipBody")
+    for side, token in ((-1, "PipHandL"), (1, "PipHandR")):
+        sf.uvsphere(0.42, (side * 1.85, 0.35, -0.3), token, seg=12, rings=8, scale=(1, 0.85, 1.05))
 
 
 def build_lumi():
     """Lumi: etwas größer und runder, mit Lichtkranz und zwei Schleifenbändern."""
     star_body(2.0, 0.95, 1.05, "LumiBody")
+    for side, token in ((-1, "LumiHandL"), (1, "LumiHandR")):
+        sf.uvsphere(0.46, (side * 2.05, 0.4, -0.3), token, seg=12, rings=8, scale=(1, 0.85, 1.05))
     halo = sf.torus(1.15, 0.11, (0, 0, 2.15), "LumiHalo", rot=(math.radians(12), 0, 0), major_seg=28, minor_seg=8)
     del halo
     for side in (-1, 1):
@@ -309,11 +330,148 @@ def build_nox():
                tuple(thumb + Vector((-side * 1.05, 0.75, 1.0)))], [0.36, 0.3, 0.0], token, verts=8)
 
 
+def blade(center, levels, token):
+    """Klinge mit Rauten-Querschnitt. levels: [(z, halbe Breite, halbe Dicke)], letzte Stufe = Spitze."""
+    cx, cy = center
+    bm = bmesh.new()
+    rings = []
+    for z, w, t in levels:
+        if w < 1e-4:
+            rings.append([bm.verts.new((cx, cy, z))])
+        else:
+            rings.append([bm.verts.new((cx + w, cy, z)), bm.verts.new((cx, cy + t, z)),
+                          bm.verts.new((cx - w, cy, z)), bm.verts.new((cx, cy - t, z))])
+    for k in range(len(rings) - 1):
+        a, b = rings[k], rings[k + 1]
+        for i in range(4):
+            j = (i + 1) % 4
+            if len(b) == 1:
+                bm.faces.new((a[i], a[j], b[0]))
+            else:
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+    bm.faces.new(list(reversed(rings[0])))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return sf.finalize(_link(bm, "Blade"), token, False)
+
+
+def build_umbra():
+    """Umbra, Nox' erster General: riesiger Schattenritter ohne Gesicht. Im dunklen
+    Visier glühen nur zwei Augen (Gesichtsplatte in Studio). Schwebt wie Nox – der
+    Unterleib läuft in Schatten aus. An der Brust hängt die Laterne mit dem
+    gestohlenen Sternenlicht (seine Schwachstelle), in der Rechten das Großschwert.
+    Höhe ca. 18, Ursprung = Boden, Blick +Y.
+    Teile für die Animation (eigene Tokens): Kopf = UmbraHelm + UmbraVoid + UmbraCrest
+    + UmbraPlume, linke Hand = UmbraHandL, rechte Hand = UmbraHandR + UmbraSword,
+    Laterne = UmbraLanternFrame + UmbraLanternLight."""
+
+    # Unterleib: Schatten, der nach unten spitz ausläuft
+    def tail(t):
+        k = max(0.0, 1 - t / 0.4)
+        return (-k * k * 0.8, -k * k * 1.6)
+
+    lathe([(0.0, 0.04), (0.9, 0.55), (2.4, 1.4), (4.0, 2.2), (5.4, 2.6), (6.4, 2.5)], "UmbraShadow", verts=22,
+          rings=16, yscale=0.85, offset=tail)
+
+    # Rockschöße aus Panzerplatten (zackiger Saum)
+    def plates(a):
+        return -1.3 * abs(math.sin(a * 4)) ** 0.6
+
+    lathe([(4.6, 3.5), (5.6, 3.35), (6.6, 3.0), (7.1, 2.6)], "UmbraArmor", verts=32, rings=8, yscale=0.86, hem=plates,
+          thickness=0.26)
+    # Brustpanzer: breit und wuchtig
+    lathe([(6.5, 2.35), (7.6, 2.95), (9.0, 3.75), (10.3, 4.0), (11.1, 3.4), (11.6, 2.3), (11.9, 1.35)], "UmbraArmor",
+          verts=28, rings=16, yscale=0.78)
+    sf.torus(2.72, 0.3, (0, 0, 6.95), "UmbraTrim", major_seg=30, minor_seg=8).scale = (1, 0.86, 1)
+    sf.torus(1.55, 0.3, (0, 0, 11.75), "UmbraTrim", major_seg=24, minor_seg=8)
+    # Mittelgrat auf der Brust
+    sweep([(0, 2.25, 7.3), (0, 2.95, 8.8), (0, 3.15, 10.2), (0, 2.6, 11.3)], [0.16, 0.24, 0.24, 0.12], "UmbraTrim",
+          verts=6)
+
+    # Schulterpanzer: zwei Lagen, je drei Stacheln
+    for side in (-1, 1):
+        sf.uvsphere(1.0, (side * 4.5, -0.1, 11.25), "UmbraArmor", seg=18, rings=10, scale=(2.2, 1.9, 1.5))
+        sf.uvsphere(1.0, (side * 5.4, -0.1, 10.2), "UmbraArmor", seg=16, rings=8, scale=(1.6, 1.6, 1.0))
+        for k, (dx, dz, tilt) in enumerate(((0.0, 1.5, 0.15), (1.2, 1.1, 0.75), (2.0, 0.2, 1.25))):
+            sf.cone(0.48, 0.0, 2.0, (side * (4.5 + dx), -0.1, 11.25 + dz + 0.4), "UmbraTrim", verts=8,
+                    rot=(0, side * tilt, 0))
+
+    # Umhang: Rücken und Seiten, unten zerfetzt
+    back0, back1 = math.pi - 0.55, 2 * math.pi + 0.55
+
+    def tatter(a):
+        return -1.8 * abs(math.sin(a * 4.5)) ** 0.7
+
+    lathe([(2.2, 5.3), (4.0, 5.0), (6.5, 4.6), (9.0, 4.4), (10.6, 4.3), (11.4, 3.2), (11.8, 1.9)], "UmbraCape",
+          verts=30, rings=14, yscale=0.9, a0=back0, a1=back1, hem=tatter, thickness=0.22)
+
+    # Helm: geschlossener Topfhelm, vorn ein dunkles Visier ohne Gesicht
+    lathe([(11.8, 1.3), (12.3, 1.8), (13.3, 2.0), (14.4, 1.95), (15.1, 1.55), (15.6, 0.85), (15.9, 0.0)], "UmbraHelm",
+          verts=24, rings=16, yscale=0.98)
+    sf.uvsphere(1.0, (0, 1.2, 13.65), "UmbraVoid", seg=24, rings=12, scale=(1.5, 0.95, 0.92))
+    # Stirnwulst über dem Visier und Kamm von vorn nach hinten
+    sweep(bezier((-1.9, 0.9, 14.55), (0, 2.9, 14.75), (1.9, 0.9, 14.55), 10), [0.24] * 11, "UmbraCrest", verts=8)
+    sweep(bezier((0, 2.0, 14.9), (0, 0.2, 16.9), (0, -2.0, 14.6), 10), [0.2 + 0.14 * math.sin(math.pi * k / 10) for k in range(11)],
+          "UmbraCrest", verts=8)
+    # geschwungene Hörner nach hinten oben
+    for side in (-1, 1):
+        path = bezier((side * 1.85, 0.2, 14.2), (side * 4.4, -0.4, 14.9), (side * 3.9, -1.6, 17.6), 10)
+        sweep(path, [0.55 * (1 - k / 10) ** 0.85 for k in range(11)], "UmbraCrest", verts=10)
+    # Helmbusch aus Schattenflammen
+    for k, (dy, dz, r, h) in enumerate(((0.3, 16.3, 0.55, 2.4), (-0.6, 16.4, 0.5, 2.9), (-1.5, 15.9, 0.45, 2.5),
+                                        (-2.2, 15.2, 0.4, 2.0))):
+        sf.cone(r, 0.0, h, (0, dy, dz + h / 2), "UmbraPlume", verts=8, rot=(-0.35 - 0.12 * k, 0, 0))
+
+    # Panzerhände: schweben frei (linke offen, rechte hält das Schwert)
+    for side, token in ((-1, "UmbraHandL"), (1, "UmbraHandR")):
+        center = Vector((side * 6.4, 0.9, 7.0))
+        sf.uvsphere(1.0, tuple(center), token, seg=16, rings=10, scale=(1.35, 1.15, 1.25))
+        # Stulpe: nach hinten ausgestellter Ring
+        cuff = lathe([(-1.9, 1.55), (-1.2, 1.25), (-0.5, 1.15)], token, verts=18, rings=5, thickness=0.22)
+        cuff.location = (center.x, center.y, center.z)
+        bpy.context.view_layer.objects.active = cuff
+        bpy.ops.object.select_all(action="DESELECT")
+        cuff.select_set(True)
+        bpy.ops.object.transform_apply(location=True)
+        # Knöchelplatten
+        for k in range(4):
+            sf.uvsphere(0.42, (center.x + (k - 1.5) * 0.62, center.y + 0.55, center.z + 0.95), token, seg=10, rings=6,
+                        scale=(1, 1.2, 0.9))
+        # Daumen
+        sf.uvsphere(0.45, (center.x - side * 1.25, center.y + 0.5, center.z + 0.2), token, seg=10, rings=6,
+                    scale=(1, 1.1, 1.3))
+
+    # Großschwert in der rechten Hand, Spitze nach oben
+    hx, hy, hz = 6.4, 0.9, 7.0
+    sf.cylinder(0.3, 3.0, (hx, hy, hz - 0.2), "UmbraSword", verts=10)
+    sf.uvsphere(0.55, (hx, hy, hz - 1.95), "UmbraSword", seg=10, rings=6)
+    sf.box((3.6, 0.6, 0.55), (hx, hy, hz + 1.55), "UmbraSword", bevel=0.12)
+    for side in (-1, 1):
+        sf.cone(0.34, 0.0, 0.9, (hx + side * 2.15, hy, hz + 1.55), "UmbraSword", verts=6,
+                rot=(0, side * math.pi / 2, 0))
+    blade((hx, hy), [(hz + 1.8, 1.05, 0.26), (hz + 3.2, 1.15, 0.24), (hz + 8.6, 0.95, 0.2), (hz + 10.4, 0.6, 0.14),
+                     (hz + 11.6, 0.0, 0.0)], "UmbraSword")
+
+    # Laterne an der Brust: Kette, Käfig, darin das gestohlene Sternenlicht
+    lx, ly, lz = 0.0, 3.75, 8.7
+    for k in range(3):
+        sf.torus(0.26, 0.08, (lx, ly - 0.35 + 0.12 * k, lz + 2.35 + 0.42 * (2 - k)), "UmbraLanternFrame",
+                 rot=(math.radians(90), 0, (k % 2) * math.pi / 2), major_seg=10, minor_seg=6)
+    sf.cone(0.5, 1.25, 0.7, (lx, ly, lz + 1.75), "UmbraLanternFrame", verts=8)
+    sf.cone(1.25, 0.6, 0.6, (lx, ly, lz - 1.75), "UmbraLanternFrame", verts=8)
+    sf.uvsphere(0.3, (lx, ly, lz + 2.2), "UmbraLanternFrame", seg=8, rings=6)
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        sf.cylinder(0.11, 3.0, (lx + math.cos(a) * 1.12, ly + math.sin(a) * 1.12, lz), "UmbraLanternFrame", verts=6)
+    sf.torus(1.14, 0.12, (lx, ly, lz), "UmbraLanternFrame", major_seg=18, minor_seg=6)
+    sf.ico(0.92, (lx, ly, lz), "UmbraLanternLight", subdiv=2, scale=(1, 1, 1.25))
+
+
 ASSETS = {
     "Pip": build_pip,
     "Lumi": build_lumi,
     "StarKid": build_star_kid,
     "Nox": build_nox,
+    "Umbra": build_umbra,
 }
 
 

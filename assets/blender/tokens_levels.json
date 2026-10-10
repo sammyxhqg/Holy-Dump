@@ -1,0 +1,512 @@
+{
+ "AshCrack": {
+  "neon": "#7A2E6E"
+ },
+ "AshGround": {
+  "grad": [
+   "height",
+   "#2C2838",
+   "#6E6880",
+   0.1
+  ]
+ },
+ "BannerCloth": {
+  "grad": [
+   "height",
+   "#2A1244",
+   "#5E2A8E",
+   0.04
+  ]
+ },
+ "BannerMark": {
+  "neon": "#B03A7A"
+ },
+ "BarkDark": {
+  "grad": [
+   "height",
+   "#1E2A33",
+   "#3F5A60",
+   0.08
+  ]
+ },
+ "BarkLight": {
+  "grad": [
+   "height",
+   "#3A4A48",
+   "#7A8F7A",
+   0.06
+  ]
+ },
+ "BrokenStar": {
+  "neon": "#8A7A46"
+ },
+ "BugBlack": {
+  "grad": [
+   "height",
+   "#1C1626",
+   "#3A2F4E",
+   0.0
+  ]
+ },
+ "BugRed": {
+  "grad": [
+   "height",
+   "#C22A2A",
+   "#FF6A4E",
+   0.0
+  ]
+ },
+ "Butterfly": {
+  "neon": "#9A7FC0"
+ },
+ "CageGold": {
+  "grad": [
+   "height",
+   "#8A6A2A",
+   "#E8C060",
+   0.0
+  ]
+ },
+ "CanyonDark": {
+  "grad": [
+   "height",
+   "#5A2A2E",
+   "#A85A48",
+   0.08
+  ]
+ },
+ "CanyonRock": {
+  "grad": [
+   "height",
+   "#8E3F2C",
+   "#F0A064",
+   0.1
+  ]
+ },
+ "ChainIron": {
+  "grad": [
+   "height",
+   "#2A2834",
+   "#727088",
+   0.0
+  ]
+ },
+ "CloudPink": {
+  "grad": [
+   "height",
+   "#F4C0E0",
+   "#FFF0FA",
+   0.0
+  ]
+ },
+ "CloudSoft": {
+  "grad": [
+   "height",
+   "#E6DFFF",
+   "#FFFFFF",
+   0.0
+  ]
+ },
+ "CrystalTeal": {
+  "neon": "#2E8F8A"
+ },
+ "DaisyGold": {
+  "grad": [
+   "height",
+   "#F0A21E",
+   "#FFE06A",
+   0.0
+  ]
+ },
+ "DaisyWhite": {
+  "grad": [
+   "height",
+   "#E9E4F5",
+   "#FFFFFF",
+   0.0
+  ]
+ },
+ "DarkCrystal": {
+  "neon": "#7A2466"
+ },
+ "DryLeaf": {
+  "grad": [
+   "height",
+   "#9A7A3A",
+   "#D8C070",
+   0.06
+  ]
+ },
+ "FernGreen": {
+  "grad": [
+   "height",
+   "#1F6B50",
+   "#4FD0A0",
+   0.06
+  ]
+ },
+ "FireflyGlow": {
+  "neon": "#9A9440"
+ },
+ "GardenLeaf": {
+  "grad": [
+   "height",
+   "#4AA0A0",
+   "#B0F0D8",
+   0.05
+  ]
+ },
+ "GearBrass": {
+  "grad": [
+   "height",
+   "#A8701C",
+   "#FFD060",
+   0.0
+  ]
+ },
+ "HillEarth": {
+  "grad": [
+   "height",
+   "#6A4A2A",
+   "#B0824A",
+   0.1
+  ]
+ },
+ "HillGrass": {
+  "grad": [
+   "height",
+   "#7AAA3A",
+   "#D8E86A",
+   0.08
+  ]
+ },
+ "LampDead": {
+  "grad": [
+   "height",
+   "#4A4650",
+   "#8A8690",
+   0.0
+  ]
+ },
+ "LampIron": {
+  "grad": [
+   "height",
+   "#2A2832",
+   "#6A6878",
+   0.0
+  ]
+ },
+ "LanternBud": {
+  "neon": "#A8702A"
+ },
+ "MillPlaster": {
+  "grad": [
+   "height",
+   "#D8C8A8",
+   "#FFF4DC",
+   0.04
+  ]
+ },
+ "MillRoof": {
+  "grad": [
+   "height",
+   "#A83A30",
+   "#F07A5A",
+   0.05
+  ]
+ },
+ "MillSail": {
+  "grad": [
+   "height",
+   "#E8DCC0",
+   "#FFFBEE",
+   0.0
+  ]
+ },
+ "MillWood": {
+  "grad": [
+   "height",
+   "#8A5630",
+   "#E0A868",
+   0.06
+  ]
+ },
+ "MoonStone": {
+  "grad": [
+   "height",
+   "#C0B8E8",
+   "#FFFFFF",
+   0.03
+  ]
+ },
+ "MornDew": {
+  "neon": "#7FD8E8"
+ },
+ "MornLeaf": {
+  "grad": [
+   "height",
+   "#3BAE5E",
+   "#B6F28A",
+   0.06
+  ]
+ },
+ "MornMoss": {
+  "grad": [
+   "height",
+   "#3F8F3A",
+   "#9CD95E",
+   0.08
+  ]
+ },
+ "MornPetal": {
+  "grad": [
+   "height",
+   "#FF8FB5",
+   "#FFE0A8",
+   0.0
+  ]
+ },
+ "MornStem": {
+  "grad": [
+   "height",
+   "#2F9E55",
+   "#8FE37C",
+   0.05
+  ]
+ },
+ "MornWood": {
+  "grad": [
+   "height",
+   "#7A4A28",
+   "#C98B52",
+   0.05
+  ]
+ },
+ "MossGlow": {
+  "neon": "#3E7A44"
+ },
+ "NightDark": {
+  "grad": [
+   "height",
+   "#12142C",
+   "#343C70",
+   0.08
+  ]
+ },
+ "NightLampGlow": {
+  "neon": "#6A7AA8"
+ },
+ "NightStone": {
+  "grad": [
+   "height",
+   "#1E2448",
+   "#5A66A8",
+   0.09
+  ]
+ },
+ "PaleGold": {
+  "neon": "#8A7440"
+ },
+ "Pebble": {
+  "grad": [
+   "height",
+   "#9D97C2",
+   "#E4E0F6",
+   0.06
+  ]
+ },
+ "Plank": {
+  "grad": [
+   "height",
+   "#7C4E2A",
+   "#D29A5C",
+   0.06
+  ]
+ },
+ "PuffCream": {
+  "grad": [
+   "height",
+   "#F4D9A0",
+   "#FFF6DA",
+   0.0
+  ]
+ },
+ "PuffFluff": {
+  "grad": [
+   "height",
+   "#F4F1FF",
+   "#FFFFFF",
+   0.0
+  ]
+ },
+ "PuffGlow": {
+  "neon": "#A89A52"
+ },
+ "PuffPink": {
+  "grad": [
+   "height",
+   "#F06A9E",
+   "#FFC4DC",
+   0.03
+  ]
+ },
+ "PuffSeed": {
+  "grad": [
+   "height",
+   "#8A5A34",
+   "#D09A60",
+   0.0
+  ]
+ },
+ "PuffStem": {
+  "grad": [
+   "height",
+   "#4FA868",
+   "#B4F0A0",
+   0.04
+  ]
+ },
+ "RopeTan": {
+  "grad": [
+   "height",
+   "#A8824A",
+   "#E8CC90",
+   0.0
+  ]
+ },
+ "RuinBrass": {
+  "grad": [
+   "height",
+   "#B77A1C",
+   "#FFD76A",
+   0.0
+  ]
+ },
+ "RuinDark": {
+  "grad": [
+   "height",
+   "#4A4470",
+   "#8D86B8",
+   0.06
+  ]
+ },
+ "RuinIvy": {
+  "grad": [
+   "height",
+   "#2C7A4A",
+   "#74D48A",
+   0.08
+  ]
+ },
+ "RuinStone": {
+  "grad": [
+   "height",
+   "#7F78A8",
+   "#DAD4F2",
+   0.07
+  ]
+ },
+ "RuneGlow": {
+  "neon": "#3F8FA8"
+ },
+ "ShadowMoss": {
+  "grad": [
+   "height",
+   "#1A0E2E",
+   "#4A2A7A",
+   0.08
+  ]
+ },
+ "ShroomBlue": {
+  "grad": [
+   "height",
+   "#2B3F9E",
+   "#7FA8FF",
+   0.04
+  ]
+ },
+ "ShroomGlow": {
+  "neon": "#5E8FA0"
+ },
+ "ShroomPurple": {
+  "grad": [
+   "height",
+   "#5B2C9E",
+   "#C58BFF",
+   0.04
+  ]
+ },
+ "ShroomStem": {
+  "grad": [
+   "height",
+   "#B9B0D0",
+   "#F2EEFF",
+   0.0
+  ]
+ },
+ "SkyGrass": {
+  "grad": [
+   "height",
+   "#3DAA7A",
+   "#C8F59A",
+   0.05
+  ]
+ },
+ "StarCrystal": {
+  "neon": "#8A9AC0"
+ },
+ "StarGlass": {
+  "neon": "#5A7AA8",
+  "transparency": 0.25
+ },
+ "TorchFlame": {
+  "neon": "#6A34C0"
+ },
+ "TowerRune": {
+  "neon": "#5A2EA8"
+ },
+ "TowerStone": {
+  "grad": [
+   "height",
+   "#1A1826",
+   "#4E4A6E",
+   0.08
+  ]
+ },
+ "TowerTrim": {
+  "grad": [
+   "height",
+   "#4A3E7A",
+   "#9A8CD8",
+   0.03
+  ]
+ },
+ "VineBlack": {
+  "grad": [
+   "height",
+   "#120C1E",
+   "#3A2458",
+   0.06
+  ]
+ },
+ "WaterGlow": {
+  "neon": "#4F9AB0",
+  "transparency": 0.35
+ },
+ "Wheat": {
+  "grad": [
+   "height",
+   "#C8962A",
+   "#FFE680",
+   0.06
+  ]
+ },
+ "Wither": {
+  "grad": [
+   "height",
+   "#4A4458",
+   "#9A93A8",
+   0.07
+  ]
+ }
+}

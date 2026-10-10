@@ -28,6 +28,8 @@ local Events = table.freeze({
 	Stomp = "Stomp", -- C->S: Gegner von oben getroffen (enemyId)
 	Constellation = "Constellation", -- C->S: gezeichnete Form (Punkt-Ids)
 	ConstellationCast = "ConstellationCast", -- S->C: Form wurde erzeugt (für Effekte)
+	Boss = "Boss", -- S->C: Bosskampf (Angriffe mit Startzeit, Phasenwechsel, Treffer)
+	BossAction = "BossAction", -- C->S: Bosskampf (IntroDone)
 })
 
 local Net = {}

@@ -1,4 +1,69 @@
 {
+  "ArenaFloor_TowerRune": {
+    "assetId": "123924602756254",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ArenaFloor_TowerStone": {
+    "assetId": "104569315540698",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ArenaFloor_TowerTrim": {
+    "assetId": "89964547436854",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ArenaShard_TowerRune": {
+    "assetId": "129068987860695",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ArenaShard_TowerStone": {
+    "assetId": "98100417409504",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "AshIsletL_AshCrack": {
+    "assetId": "88147418398633",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "AshIsletL_AshGround": {
+    "assetId": "88597098065583",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "AshIsletM_AshCrack": {
+    "assetId": "122653763590285",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "AshIsletM_AshGround": {
+    "assetId": "134935734554717",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "AshIsletS_AshCrack": {
+    "assetId": "121001298488632",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "AshIsletS_AshGround": {
+    "assetId": "118099224860601",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BarrelStack_GearBrass": {
+    "assetId": "100458339663034",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BarrelStack_MillWood": {
+    "assetId": "94218060009058",
+    "hash": "",
+    "type": "Mesh"
+  },
   "BlinkLeaf_BlinkCrystal": {
     "assetId": "78389057293489",
     "hash": "",
@@ -6,6 +71,26 @@
   },
   "BlinkLeaf_GlowTip": {
     "assetId": "75160816335634",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BloomCup_PuffCream": {
+    "assetId": "97322391568233",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BloomCup_PuffGlow": {
+    "assetId": "112147236929658",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BloomCup_PuffPink": {
+    "assetId": "75883087740641",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BloomCup_PuffStem": {
+    "assetId": "75924552843153",
     "hash": "",
     "type": "Mesh"
   },
@@ -49,8 +134,118 @@
     "hash": "",
     "type": "Mesh"
   },
+  "BridgePier_RuinBrass": {
+    "assetId": "114190118541375",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BridgePier_RuinStone": {
+    "assetId": "138943908149140",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BridgePier_RuneGlow": {
+    "assetId": "138027737222669",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BrokenArch_RuinDark": {
+    "assetId": "87506727438638",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BrokenArch_RuinStone": {
+    "assetId": "75634158322472",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BrokenBridge_Plank": {
+    "assetId": "130424918596814",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BrokenBridge_RopeTan": {
+    "assetId": "114997604397429",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BrokenLantern_LampDead": {
+    "assetId": "78446763828963",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BrokenLantern_LampIron": {
+    "assetId": "135821181187616",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BudClosed_PuffPink": {
+    "assetId": "120045062668588",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "BudClosed_PuffStem": {
+    "assetId": "130408614557684",
+    "hash": "",
+    "type": "Mesh"
+  },
   "Bush_Leaf": {
     "assetId": "76269112267526",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ButterflySwarm_Butterfly": {
+    "assetId": "71760997556673",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CanyonArch_CanyonDark": {
+    "assetId": "130985346550023",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CanyonArch_CanyonRock": {
+    "assetId": "71746503591812",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CanyonPillarL_CanyonDark": {
+    "assetId": "97505073600797",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CanyonPillarL_CanyonRock": {
+    "assetId": "120404623536839",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CanyonPillarM_CanyonDark": {
+    "assetId": "83638119986828",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CanyonPillarM_CanyonRock": {
+    "assetId": "80849968030024",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CanyonPillarS_CanyonDark": {
+    "assetId": "98655248488902",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CanyonPillarS_CanyonRock": {
+    "assetId": "110009754795873",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CanyonWall_CanyonDark": {
+    "assetId": "72913955823439",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CanyonWall_CanyonRock": {
+    "assetId": "138489269350666",
     "hash": "",
     "type": "Mesh"
   },
@@ -79,6 +274,76 @@
     "hash": "",
     "type": "Mesh"
   },
+  "CloudPlatformL_CloudPink": {
+    "assetId": "113804297972028",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CloudPlatformL_CloudSoft": {
+    "assetId": "108763337790725",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CloudPlatformS_CloudPink": {
+    "assetId": "83075957577347",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CloudPlatformS_CloudSoft": {
+    "assetId": "105268788593944",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CloverPlatform_MornLeaf": {
+    "assetId": "127857553110651",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CloverPlatform_MornStem": {
+    "assetId": "111428093709669",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ColumnStumpL_RuinDark": {
+    "assetId": "113957234580355",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ColumnStumpL_RuinStone": {
+    "assetId": "83551999881906",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ColumnStumpM_RuinDark": {
+    "assetId": "76659102611120",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ColumnStumpM_RuinStone": {
+    "assetId": "84462167619536",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ColumnStumpS_RuinDark": {
+    "assetId": "136135240712594",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ColumnStumpS_RuinStone": {
+    "assetId": "127295146260255",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CometFountain_MoonStone": {
+    "assetId": "135073768303051",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CometFountain_StarCrystal": {
+    "assetId": "110488412428442",
+    "hash": "",
+    "type": "Mesh"
+  },
   "CometShard_Brass": {
     "assetId": "96115539523422",
     "hash": "",
@@ -89,6 +354,26 @@
     "hash": "",
     "type": "Mesh"
   },
+  "CrookedLamp_PaleGold": {
+    "assetId": "102759385153096",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CrookedLamp_RuinBrass": {
+    "assetId": "77534647341785",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CrookedLamp_RuinDark": {
+    "assetId": "110250351191344",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CrookedLamp_RuinStone": {
+    "assetId": "123475471869637",
+    "hash": "",
+    "type": "Mesh"
+  },
   "CrystalCluster_Crystal": {
     "assetId": "121893404289331",
     "hash": "",
@@ -96,6 +381,81 @@
   },
   "CrystalCluster_RockDark": {
     "assetId": "127415629860688",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CrystalSpire_CanyonDark": {
+    "assetId": "104611599224703",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "CrystalSpire_CrystalTeal": {
+    "assetId": "129416712978917",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DaisyStepL_DaisyGold": {
+    "assetId": "109046660497236",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DaisyStepL_DaisyWhite": {
+    "assetId": "112436174242008",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DaisyStepL_MornStem": {
+    "assetId": "133490871470631",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DaisyStepS_DaisyGold": {
+    "assetId": "117859548340399",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DaisyStepS_DaisyWhite": {
+    "assetId": "98266334663636",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DaisyStepS_MornStem": {
+    "assetId": "89082454477656",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DandelionClock_PuffCream": {
+    "assetId": "91823496580025",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DandelionClock_PuffFluff": {
+    "assetId": "90071650250789",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DandelionClock_PuffSeed": {
+    "assetId": "128260029063531",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DandelionClock_PuffStem": {
+    "assetId": "111848866828392",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DandelionTall_PuffFluff": {
+    "assetId": "100798919376200",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DandelionTall_PuffSeed": {
+    "assetId": "137049058263265",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DandelionTall_PuffStem": {
+    "assetId": "124957229638249",
     "hash": "",
     "type": "Mesh"
   },
@@ -119,8 +479,108 @@
     "hash": "",
     "type": "Mesh"
   },
+  "DarkCrystalCluster_AshGround": {
+    "assetId": "135670746365977",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DarkCrystalCluster_DarkCrystal": {
+    "assetId": "113973266657578",
+    "hash": "",
+    "type": "Mesh"
+  },
   "DecoStar_Star": {
     "assetId": "79176124474695",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DewBlade_MornDew": {
+    "assetId": "136465665294981",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DewBlade_MornStem": {
+    "assetId": "79961864904409",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "DryBush_DryLeaf": {
+    "assetId": "99186765609502",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FallenStar_BrokenStar": {
+    "assetId": "87034604095095",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FallenStar_NightDark": {
+    "assetId": "94290479693946",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FernGlow_FernGreen": {
+    "assetId": "106615546231383",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FernGlow_ShroomGlow": {
+    "assetId": "112921189919439",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FireflyNest_BarkLight": {
+    "assetId": "92848469817662",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FireflyNest_FireflyGlow": {
+    "assetId": "73139368247994",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FloatRock_CanyonRock": {
+    "assetId": "91646259219903",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FloatRock_CrystalTeal": {
+    "assetId": "72009666093802",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "FluffCloud_PuffFluff": {
+    "assetId": "105528033176813",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GearHalf_RuinBrass": {
+    "assetId": "107037797731772",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GearHalf_RuinDark": {
+    "assetId": "87729388483865",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GearPlatformL_GearBrass": {
+    "assetId": "89853266808647",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GearPlatformL_MillWood": {
+    "assetId": "87825021466358",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GearPlatformS_GearBrass": {
+    "assetId": "74754683516919",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GearPlatformS_MillWood": {
+    "assetId": "108157861765280",
     "hash": "",
     "type": "Mesh"
   },
@@ -141,6 +601,16 @@
   },
   "GiantBloom_Stem": {
     "assetId": "93522094952285",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GiantTrunk_BarkDark": {
+    "assetId": "118854673694697",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GiantTrunk_MossGlow": {
+    "assetId": "81922746417567",
     "hash": "",
     "type": "Mesh"
   },
@@ -194,6 +664,51 @@
     "hash": "",
     "type": "Mesh"
   },
+  "GlowShroomL_ShroomGlow": {
+    "assetId": "120155663453176",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GlowShroomL_ShroomPurple": {
+    "assetId": "74602493472635",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GlowShroomL_ShroomStem": {
+    "assetId": "85327520672401",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GlowShroomM_ShroomBlue": {
+    "assetId": "136580379814794",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GlowShroomM_ShroomGlow": {
+    "assetId": "137246525250671",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GlowShroomM_ShroomStem": {
+    "assetId": "123598223788335",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GlowShroomS_ShroomGlow": {
+    "assetId": "126612245682473",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GlowShroomS_ShroomPurple": {
+    "assetId": "72005253034716",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GlowShroomS_ShroomStem": {
+    "assetId": "135804830401279",
+    "hash": "",
+    "type": "Mesh"
+  },
   "GoalGate_GlowTip": {
     "assetId": "122757752903932",
     "hash": "",
@@ -221,6 +736,106 @@
   },
   "GoalGate_Stone": {
     "assetId": "118734357311731",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GrassPillar_PuffStem": {
+    "assetId": "132487553302066",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GrassPillar_SkyGrass": {
+    "assetId": "122172527802175",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GrassTower_SkyGrass": {
+    "assetId": "133032004180247",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GrassTuftA_MornStem": {
+    "assetId": "98480286247678",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GrassTuftB_MornPetal": {
+    "assetId": "128208508093717",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GrassTuftB_MornStem": {
+    "assetId": "78727247747703",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HangingCage_CageGold": {
+    "assetId": "107947029112894",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HangingCage_ChainIron": {
+    "assetId": "76720477571402",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HangingPlank_Plank": {
+    "assetId": "81011973719175",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HangingPlank_RopeTan": {
+    "assetId": "116191043057448",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HangingVine_FernGreen": {
+    "assetId": "90483862449219",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HangingVine_LanternBud": {
+    "assetId": "125632615587551",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HayBale_RopeTan": {
+    "assetId": "98805699295103",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HayBale_Wheat": {
+    "assetId": "111578707327473",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HillIsletL_HillEarth": {
+    "assetId": "114980608496004",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HillIsletL_HillGrass": {
+    "assetId": "132054004081259",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HillIsletM_HillEarth": {
+    "assetId": "118096842355313",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HillIsletM_HillGrass": {
+    "assetId": "73657258684609",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLog_BarkDark": {
+    "assetId": "87971140135487",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLog_MossGlow": {
+    "assetId": "103440337348542",
     "hash": "",
     "type": "Mesh"
   },
@@ -269,6 +884,31 @@
     "hash": "",
     "type": "Mesh"
   },
+  "IvyDrape_RuinIvy": {
+    "assetId": "119389117430477",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "LadybugRock_BugBlack": {
+    "assetId": "116913141020939",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "LadybugRock_BugRed": {
+    "assetId": "90530380470113",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "LanternFlower_FernGreen": {
+    "assetId": "108446113772663",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "LanternFlower_LanternBud": {
+    "assetId": "122430802554303",
+    "hash": "",
+    "type": "Mesh"
+  },
   "Lantern_Brass": {
     "assetId": "77580487721793",
     "hash": "",
@@ -281,6 +921,16 @@
   },
   "Lantern_Window": {
     "assetId": "139472331756286",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "LeafSlide_PuffStem": {
+    "assetId": "83306440830695",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "LeafSlide_SkyGrass": {
+    "assetId": "80054562820953",
     "hash": "",
     "type": "Mesh"
   },
@@ -306,6 +956,16 @@
   },
   "Lumi_LumiHalo": {
     "assetId": "107111076665551",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Lumi_LumiHandL": {
+    "assetId": "126354327616970",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Lumi_LumiHandR": {
+    "assetId": "123120947160723",
     "hash": "",
     "type": "Mesh"
   },
@@ -374,6 +1034,61 @@
     "hash": "",
     "type": "Mesh"
   },
+  "MoonGate_CloudSoft": {
+    "assetId": "82850664378759",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "MoonGate_MoonStone": {
+    "assetId": "139766589111448",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "MoonGate_StarCrystal": {
+    "assetId": "96753150548001",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "MorningBloom_DaisyGold": {
+    "assetId": "78493569954196",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "MorningBloom_MornLeaf": {
+    "assetId": "77961767029575",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "MorningBloom_MornPetal": {
+    "assetId": "111889735035422",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "MorningBloom_MornStem": {
+    "assetId": "89410144683416",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "MossRock_BarkLight": {
+    "assetId": "103029579365312",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "MossRock_MossGlow": {
+    "assetId": "132550940973739",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "MossStump_MornMoss": {
+    "assetId": "91526588279575",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "MossStump_MornWood": {
+    "assetId": "95276948636743",
+    "hash": "",
+    "type": "Mesh"
+  },
   "Mushroom_MushroomCap": {
     "assetId": "81438178925062",
     "hash": "",
@@ -386,6 +1101,66 @@
   },
   "Mushroom_Spots": {
     "assetId": "137750732806967",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "NightIsletL_BrokenStar": {
+    "assetId": "100403949547724",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "NightIsletL_NightStone": {
+    "assetId": "111912378079120",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "NightIsletL_ShadowMoss": {
+    "assetId": "90382862805601",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "NightIsletM_BrokenStar": {
+    "assetId": "111522228292400",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "NightIsletM_NightStone": {
+    "assetId": "120823017453986",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "NightIsletM_ShadowMoss": {
+    "assetId": "110203463914662",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "NightLamp_LampIron": {
+    "assetId": "135520892355429",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "NightLamp_NightDark": {
+    "assetId": "109049628273784",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "NightLamp_NightLampGlow": {
+    "assetId": "114998428843347",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "NoxBanner_BannerCloth": {
+    "assetId": "113204484438632",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "NoxBanner_BannerMark": {
+    "assetId": "139983606941281",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "NoxBanner_LampIron": {
+    "assetId": "103608600987794",
     "hash": "",
     "type": "Mesh"
   },
@@ -489,6 +1264,26 @@
     "hash": "",
     "type": "Mesh"
   },
+  "PebblePath_Pebble": {
+    "assetId": "91900565398990",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PetalPad_PuffCream": {
+    "assetId": "87798461653556",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PetalPad_PuffPink": {
+    "assetId": "127975015790938",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PetalPad_PuffStem": {
+    "assetId": "86566282056445",
+    "hash": "",
+    "type": "Mesh"
+  },
   "PetalPlatform_BloomPetal": {
     "assetId": "73215597330443",
     "hash": "",
@@ -501,6 +1296,16 @@
   },
   "Pip_PipBody": {
     "assetId": "94691021214534",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Pip_PipHandL": {
+    "assetId": "94262424413715",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Pip_PipHandR": {
+    "assetId": "70825554096979",
     "hash": "",
     "type": "Mesh"
   },
@@ -521,6 +1326,11 @@
   },
   "PollenFlower_Leaf": {
     "assetId": "112095111745991",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PollenPuff_PuffGlow": {
+    "assetId": "124591573243081",
     "hash": "",
     "type": "Mesh"
   },
@@ -604,6 +1414,141 @@
     "hash": "",
     "type": "Mesh"
   },
+  "RootBridge_BarkDark": {
+    "assetId": "113447279747142",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RootBridge_MossGlow": {
+    "assetId": "93668672192590",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RopePost_CanyonDark": {
+    "assetId": "94642430545722",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RopePost_CrystalTeal": {
+    "assetId": "111141666807053",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RopePost_Plank": {
+    "assetId": "75171028366235",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RopePost_RopeTan": {
+    "assetId": "108582344044803",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RuinGate_BrokenStar": {
+    "assetId": "131909323568717",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RuinGate_NightDark": {
+    "assetId": "89751038474570",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RuinGate_NightStone": {
+    "assetId": "76718545889329",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RuinGate_ShadowMoss": {
+    "assetId": "83822916334964",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RuinStairs_NightDark": {
+    "assetId": "101016339113675",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RuinStairs_NightStone": {
+    "assetId": "74842569735130",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RuinStairs_ShadowMoss": {
+    "assetId": "134851028843298",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RuinWall_NightDark": {
+    "assetId": "110076677976336",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RuinWall_NightStone": {
+    "assetId": "87991510741722",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RuinWall_ShadowMoss": {
+    "assetId": "116695895858855",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RunePlatform_RuinDark": {
+    "assetId": "93323912960569",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RunePlatform_RuinStone": {
+    "assetId": "70642895105831",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "RunePlatform_RuneGlow": {
+    "assetId": "140105649736564",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SailRotor_MillSail": {
+    "assetId": "72769996473403",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SailRotor_MillWood": {
+    "assetId": "93270577167487",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SeedFloat_PuffCream": {
+    "assetId": "124647697208980",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SeedFloat_PuffFluff": {
+    "assetId": "82495446878752",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "SeedFloat_PuffSeed": {
+    "assetId": "108020449017989",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ShadowArcher_Shadow": {
+    "assetId": "79323052792319",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ShadowArcher_ShadowDark": {
+    "assetId": "109947857255048",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ShadowArcher_ShadowEye": {
+    "assetId": "115367904088248",
+    "hash": "",
+    "type": "Mesh"
+  },
   "ShadowBarrier_ShadowCrystal": {
     "assetId": "135218099491646",
     "hash": "",
@@ -616,6 +1561,21 @@
   },
   "ShadowBarrier_ShadowEye": {
     "assetId": "100916311249141",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ShadowBrazier_ChainIron": {
+    "assetId": "140175672621240",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ShadowBrazier_TorchFlame": {
+    "assetId": "108117021981796",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ShadowChain_ChainIron": {
+    "assetId": "114261587684365",
     "hash": "",
     "type": "Mesh"
   },
@@ -634,6 +1594,21 @@
     "hash": "",
     "type": "Mesh"
   },
+  "ShadowOvergrowth_DarkCrystal": {
+    "assetId": "132766855365958",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ShadowOvergrowth_ShadowMoss": {
+    "assetId": "118046830378351",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ShadowOvergrowth_VineBlack": {
+    "assetId": "94198907007324",
+    "hash": "",
+    "type": "Mesh"
+  },
   "ShadowSpitter_Shadow": {
     "assetId": "82102443646189",
     "hash": "",
@@ -646,6 +1621,16 @@
   },
   "ShadowSpitter_ShadowEye": {
     "assetId": "99400403328850",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ShadowVineArch_DarkCrystal": {
+    "assetId": "137040523367972",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ShadowVineArch_VineBlack": {
+    "assetId": "122913083300873",
     "hash": "",
     "type": "Mesh"
   },
@@ -704,6 +1689,31 @@
     "hash": "",
     "type": "Mesh"
   },
+  "StarChartTablet_RuinDark": {
+    "assetId": "128807122883119",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarChartTablet_RuinStone": {
+    "assetId": "117434881140588",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarChartTablet_RuneGlow": {
+    "assetId": "114931677997035",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarCrystalTree_MoonStone": {
+    "assetId": "115216653529837",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarCrystalTree_StarCrystal": {
+    "assetId": "112323122576556",
+    "hash": "",
+    "type": "Mesh"
+  },
   "StarFlower_Glow": {
     "assetId": "130217797290156",
     "hash": "",
@@ -724,6 +1734,16 @@
     "hash": "",
     "type": "Mesh"
   },
+  "StarFragment_BrokenStar": {
+    "assetId": "85720515692963",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarFragment_NightDark": {
+    "assetId": "85267098897824",
+    "hash": "",
+    "type": "Mesh"
+  },
   "StarKid_StarKid": {
     "assetId": "116167916793413",
     "hash": "",
@@ -739,6 +1759,21 @@
     "hash": "",
     "type": "Mesh"
   },
+  "StarLily_CloudPink": {
+    "assetId": "79773507279046",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarLily_GardenLeaf": {
+    "assetId": "105928534134823",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarLily_StarCrystal": {
+    "assetId": "97001520254400",
+    "hash": "",
+    "type": "Mesh"
+  },
   "StarPedestal_Brass": {
     "assetId": "112548465172274",
     "hash": "",
@@ -751,6 +1786,61 @@
   },
   "StarPedestal_Stone": {
     "assetId": "94284288537318",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarShardPile_PaleGold": {
+    "assetId": "78423992239246",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarShardPile_RuinDark": {
+    "assetId": "140706812657610",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarSignpost_DaisyGold": {
+    "assetId": "74630733306091",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarSignpost_MornWood": {
+    "assetId": "80528440189788",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarWell_BrokenStar": {
+    "assetId": "133571548759835",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarWell_NightDark": {
+    "assetId": "93360271951369",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarWell_NightStone": {
+    "assetId": "94210718341512",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarWell_ShadowMoss": {
+    "assetId": "121376477759689",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarWindow_StarGlass": {
+    "assetId": "75251194501051",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarWindow_TowerStone": {
+    "assetId": "139569119124488",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StarWindow_TowerTrim": {
+    "assetId": "140260026893672",
     "hash": "",
     "type": "Mesh"
   },
@@ -776,6 +1866,21 @@
   },
   "StoneArch_Stone": {
     "assetId": "134717875630813",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StumpPlatform_BarkDark": {
+    "assetId": "113305091040135",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StumpPlatform_BarkLight": {
+    "assetId": "103876100434035",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "StumpPlatform_MossGlow": {
+    "assetId": "78254031025835",
     "hash": "",
     "type": "Mesh"
   },
@@ -844,6 +1949,16 @@
     "hash": "",
     "type": "Mesh"
   },
+  "TelescopeWreck_RuinBrass": {
+    "assetId": "71054178568545",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TelescopeWreck_RuinDark": {
+    "assetId": "117314396480446",
+    "hash": "",
+    "type": "Mesh"
+  },
   "ThornBush_ShadowCrystal": {
     "assetId": "71966156502154",
     "hash": "",
@@ -856,6 +1971,16 @@
   },
   "ThornBush_ShadowEye": {
     "assetId": "86114058148153",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ThornFence_DarkCrystal": {
+    "assetId": "108957576749233",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ThornFence_VineBlack": {
+    "assetId": "86044708015789",
     "hash": "",
     "type": "Mesh"
   },
@@ -876,6 +2001,86 @@
   },
   "ThornSweeper_ShadowEye": {
     "assetId": "121834916288363",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ToppledColumn_NightDark": {
+    "assetId": "113798442799698",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ToppledColumn_NightStone": {
+    "assetId": "102025323219132",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "ToppledColumn_ShadowMoss": {
+    "assetId": "74126064740402",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TowerBlockL_TowerRune": {
+    "assetId": "85734639760279",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TowerBlockL_TowerStone": {
+    "assetId": "90618062094943",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TowerBlockL_TowerTrim": {
+    "assetId": "125434870102993",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TowerBlockM_TowerRune": {
+    "assetId": "91902400198553",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TowerBlockM_TowerStone": {
+    "assetId": "134880907291118",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TowerBlockM_TowerTrim": {
+    "assetId": "114971088884328",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TowerBlockS_TowerRune": {
+    "assetId": "125891113890109",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TowerBlockS_TowerStone": {
+    "assetId": "122944839609526",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TowerBlockS_TowerTrim": {
+    "assetId": "122394484963546",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TowerLedge_TowerStone": {
+    "assetId": "131201618149334",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TowerLedge_TowerTrim": {
+    "assetId": "78258155980489",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TowerWall_TowerStone": {
+    "assetId": "75902055069423",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "TowerWall_TowerTrim": {
+    "assetId": "125584691297215",
     "hash": "",
     "type": "Mesh"
   },
@@ -949,6 +2154,181 @@
     "hash": "",
     "type": "Mesh"
   },
+  "Umbra_UmbraArmor": {
+    "assetId": "136713285240202",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Umbra_UmbraCape": {
+    "assetId": "118191969125482",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Umbra_UmbraCrest": {
+    "assetId": "114800235383934",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Umbra_UmbraHandL": {
+    "assetId": "101201584525009",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Umbra_UmbraHandR": {
+    "assetId": "115616262316337",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Umbra_UmbraHelm": {
+    "assetId": "119743579094268",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Umbra_UmbraLanternFrame": {
+    "assetId": "71602138386618",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Umbra_UmbraLanternLight": {
+    "assetId": "121896168415926",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Umbra_UmbraPlume": {
+    "assetId": "121707780607531",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Umbra_UmbraShadow": {
+    "assetId": "124428896575016",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Umbra_UmbraSword": {
+    "assetId": "72883861170129",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Umbra_UmbraTrim": {
+    "assetId": "121984496619285",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Umbra_UmbraVoid": {
+    "assetId": "126017264162640",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "VioletTorch_ChainIron": {
+    "assetId": "95550047403324",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "VioletTorch_TorchFlame": {
+    "assetId": "76520690562785",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "VioletTorch_TowerStone": {
+    "assetId": "121300798277782",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Waterfall_CloudSoft": {
+    "assetId": "94722398704061",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Waterfall_WaterGlow": {
+    "assetId": "132925314236662",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WeatherVane_GearBrass": {
+    "assetId": "82317115342149",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WheatPatch_Wheat": {
+    "assetId": "104764194221568",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WindFlag_GearBrass": {
+    "assetId": "113130247980751",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WindFlag_MillRoof": {
+    "assetId": "112497167213126",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WindFlag_MillWood": {
+    "assetId": "112190888018457",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WindmillSails_MillSail": {
+    "assetId": "140551112998507",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WindmillSails_MillWood": {
+    "assetId": "79576611499140",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WindmillTower_MillPlaster": {
+    "assetId": "90643971481821",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WindmillTower_MillRoof": {
+    "assetId": "92583234434474",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WindmillTower_MillWood": {
+    "assetId": "140196188304094",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WitherGrass_Wither": {
+    "assetId": "140445809099757",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WitheredFlower_LampDead": {
+    "assetId": "100517473365473",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WitheredFlower_Wither": {
+    "assetId": "90763876330908",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WitheredTree_VineBlack": {
+    "assetId": "113498014655652",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WitheredTree_Wither": {
+    "assetId": "117315414945815",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WoodDeck_MillWood": {
+    "assetId": "92700539139547",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "WoodWalkway_MillWood": {
+    "assetId": "88017834254147",
+    "hash": "",
+    "type": "Mesh"
+  },
   "cs_impact": {
     "assetId": "119545974760613",
     "hash": "20235d91b3770787f4a1c5a1f04421728e2c37ac043be4e3f1a8ed9fb6a4deaf",
@@ -1017,6 +2397,21 @@
   "face_scared": {
     "assetId": "81012789083417",
     "hash": "",
+    "type": "Image"
+  },
+  "face_umbra_angry": {
+    "assetId": "86508412369452",
+    "hash": "6040fdab6707482c7ed112ced5ae33f3f3c57ac9235744e0923df7ff9f74c8ed",
+    "type": "Image"
+  },
+  "face_umbra_hurt": {
+    "assetId": "98196001246922",
+    "hash": "fe21d6b0079add11ac97192d2c80a3c710acc3c3b6390fbd3c3464aae26487b9",
+    "type": "Image"
+  },
+  "face_umbra_idle": {
+    "assetId": "105973632829872",
+    "hash": "21c584acf0de61411d0f1d01c84f2b8a4da19f6db71b43468d42c10a87875726",
     "type": "Image"
   },
   "fx_burst": {

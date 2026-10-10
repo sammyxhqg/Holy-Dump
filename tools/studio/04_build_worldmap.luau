@@ -37,7 +37,7 @@ return function(): string
 	end
 
 	local function asset(name: string, cframe: CFrame, parent: Instance, scale: number?): Model?
-		local template = library:FindFirstChild(name)
+		local template = library:FindFirstChild(name, true)
 		if not template then
 			warn("[WorldMap] Asset fehlt:", name)
 			return nil
@@ -77,7 +77,13 @@ return function(): string
 	end
 
 	-- liegender Zylinder mit Oberkante bei top
-	local function disc(top: Vector3, radius: number, height: number, props: { [string]: any }, parent: Instance): Part
+	local function disc(
+		top: Vector3,
+		radius: number,
+		height: number,
+		props: { [string]: any },
+		parent: Instance
+	): Part
 		props.Shape = Enum.PartType.Cylinder
 		props.Size = V(height, radius * 2, radius * 2)
 		props.CFrame = CFrame.new(top - V(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
@@ -151,7 +157,44 @@ return function(): string
 		return if id == "Hub" then WorldMap.HubRadius else WorldMap.IsletRadius
 	end
 
-	local counts = { Nodes = 0, Stones = 0 }
+	local counts = { Nodes = 0, Stones = 0, Walls = 0 }
+
+	-- Absturzsicherung: unsichtbare Wände rund um jede Insel und beidseits der
+	-- Wege. An jeder Insel bleibt nur dort eine Lücke, wo ein Weg ansetzt; die
+	-- Lücke ist mit einem "Tor" verschlossen, solange der Weg noch nicht sichtbar
+	-- ist (das Tor gehört zum Weg, der Client öffnet es mit dem Weg zusammen).
+	local WALL_HEIGHT = 18
+	local WALL_SEGMENTS = 24
+	local function wallRadius(id: string): number
+		return radiusOf(id) * 0.94 + 0.2
+	end
+	local gapHalfWidth = WorldMap.StoneRadius + 0.9
+
+	-- Richtungen aller Wege, die an einer Insel ansetzen
+	local links: { [string]: { Vector3 } } = {}
+	for _, node in WorldMap.Nodes do
+		if node.From then
+			local from = WorldMap.ById[node.From]
+			local flat = V(node.Position.X - from.Position.X, 0, node.Position.Z - from.Position.Z).Unit
+			links[from.Id] = links[from.Id] or {}
+			links[node.Id] = links[node.Id] or {}
+			table.insert(links[from.Id], flat)
+			table.insert(links[node.Id], -flat)
+		end
+	end
+
+	local function wall(name: string, cframe: CFrame, size: Vector3, parent: Instance): Part
+		counts.Walls += 1
+		return part({
+			Name = name,
+			Size = size,
+			CFrame = cframe,
+			Transparency = 1,
+			CanCollide = true,
+			CanQuery = false,
+			CanTouch = false,
+		}, parent)
+	end
 
 	-- Inseln ---------------------------------------------------------------
 	for _, node in WorldMap.Nodes do
@@ -161,8 +204,37 @@ return function(): string
 		holder.Name = "Node_" .. node.Id
 		holder.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
-		asset(if node.Id == "Hub" then "MeadowIsletM" else "MeadowIsletS", CFrame.new(top) * rot(#node.Id * 37), holder)
+		asset(
+			if node.Id == "Hub" then "MeadowIsletM" else "MeadowIsletS",
+			CFrame.new(top) * rot(#node.Id * 37),
+			holder
+		)
 		disc(top + V(0, 0.2, 0), radius * 0.94, 3, { Name = "Collider", Transparency = 1 }, holder)
+
+		-- Wandring; Segmente an Wegansätzen entfallen
+		local ring = wallRadius(node.Id)
+		local gapAngle = math.asin(math.min(1, gapHalfWidth / ring))
+		local segmentAngle = 2 * math.pi / WALL_SEGMENTS
+		local segmentLength = 2 * ring * math.tan(segmentAngle / 2) + 0.2
+		for index = 1, WALL_SEGMENTS do
+			local angle = index * segmentAngle
+			local outward = V(math.cos(angle), 0, math.sin(angle))
+			local open = false
+			for _, direction in links[node.Id] or {} do
+				if math.acos(math.clamp(outward:Dot(direction), -1, 1)) < gapAngle + segmentAngle / 2 then
+					open = true
+				end
+			end
+			if not open then
+				local center = top + outward * ring + V(0, WALL_HEIGHT / 2 - 2, 0)
+				wall(
+					"Wall",
+					CFrame.lookAt(center, center + outward),
+					V(segmentLength, WALL_HEIGHT, 0.6),
+					holder
+				)
+			end
+		end
 
 		for _, item in THEMES[node.Theme] or {} do
 			asset(item[1], CFrame.new(top + item[2]) * rot(item[3]), holder, item[4])
@@ -187,7 +259,13 @@ return function(): string
 			light.Parent = exit
 		else
 			-- Level-Punkt: flache Scheibe mit Messingrand (Farbe setzt der Client)
-			disc(top + V(0, 0.5, 0), 3.3, 0.3, { Name = "PadRim", Color = Color3.fromRGB(240, 184, 72) }, holder)
+			disc(
+				top + V(0, 0.5, 0),
+				3.3,
+				0.3,
+				{ Name = "PadRim", Color = Color3.fromRGB(240, 184, 72) },
+				holder
+			)
 			local pad = disc(top + V(0, 0.65, 0), 2.7, 0.3, {
 				Name = "Pad",
 				Color = Color3.fromRGB(58, 52, 96),
@@ -230,7 +308,11 @@ return function(): string
 				local t = index / steps
 				local position = startPoint:Lerp(endPoint, t)
 				-- sanfter Bogen nach oben
-				local top = V(position.X, startPoint.Y + (endPoint.Y - startPoint.Y) * t + math.sin(t * math.pi) * 1.2 + 0.2, position.Z)
+				local top = V(
+					position.X,
+					startPoint.Y + (endPoint.Y - startPoint.Y) * t + math.sin(t * math.pi) * 1.2 + 0.2,
+					position.Z
+				)
 				local stone = disc(top, WorldMap.StoneRadius, 0.7, {
 					Name = tostring(index + 1),
 					Color = Color3.fromRGB(255, 226, 150),
@@ -249,6 +331,31 @@ return function(): string
 				end
 				counts.Stones += 1
 			end
+			-- Seitenwände entlang des Wegs (von Wandring zu Wandring)
+			local wallStart = a + direction * (wallRadius(from.Id) - 0.6)
+			local wallEnd = b - direction * (wallRadius(node.Id) - 0.6)
+			local middle = (wallStart + wallEnd) / 2 + V(0, WALL_HEIGHT / 2 - 2, 0)
+			local along = wallEnd - wallStart
+			local side = direction:Cross(V(0, 1, 0))
+			for _, sign in { -1, 1 } do
+				local center = middle + side * sign * gapHalfWidth
+				wall(
+					"SideWall",
+					CFrame.lookAt(center, center + along),
+					V(0.6, WALL_HEIGHT + math.abs(along.Y) + 4, along.Magnitude + 1.5),
+					holder
+				)
+			end
+			-- Tor: verschließt die Lücke im Wandring der Start-Insel, bis der Weg da ist
+			local gateCenter = a + direction * wallRadius(from.Id) + V(0, WALL_HEIGHT / 2 - 2, 0)
+			local gate = wall(
+				"Gate",
+				CFrame.lookAt(gateCenter, gateCenter + direction),
+				V(gapHalfWidth * 2 + 3, WALL_HEIGHT, 0.6),
+				holder
+			)
+			gate:SetAttribute("Gate", true)
+
 			holder.Parent = map
 		end
 	end
@@ -256,13 +363,15 @@ return function(): string
 	-- Kulisse --------------------------------------------------------------
 	local backdrop = Instance.new("Model")
 	backdrop.Name = "Backdrop"
-	for i, spot in {
-		{ V(-150, -70, -60), 40, 1.7 },
-		{ V(150, -60, -110), 200, 1.9 },
-		{ V(-160, -50, -220), 90, 2.1 },
-		{ V(170, -40, -260), 260, 1.8 },
-		{ V(-40, -60, -330), 150, 2.0 },
-	} do
+	for i, spot in
+		{
+			{ V(-150, -70, -60), 40, 1.7 },
+			{ V(150, -60, -110), 200, 1.9 },
+			{ V(-160, -50, -220), 90, 2.1 },
+			{ V(170, -40, -260), 260, 1.8 },
+			{ V(-40, -60, -330), 150, 2.0 },
+		}
+	do
 		asset("GiantBloom", CFrame.new(WorldMap.Origin + spot[1]) * rot(spot[2]), backdrop, spot[3])
 		local _ = i
 	end
@@ -296,6 +405,12 @@ return function(): string
 	emitter.Parent = flies
 	backdrop.Parent = map
 
+	-- auch alle eingebetteten Vorlagen bleiben dauerhaft geladen
+	for _, descendant in map:GetDescendants() do
+		if descendant:IsA("Model") then
+			descendant.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		end
+	end
 	map.Parent = workspace
 	return `Weltkarte gebaut: {counts.Nodes} Inseln, {counts.Stones} Wegsteine`
 end

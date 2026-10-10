@@ -42,6 +42,17 @@ local Shapes: { ShapeDef } = {
 		Duration = 9,
 		Cooldown = 0.3,
 	},
+	-- Sternenseil: wie die Brücke zwei Punkte, aber zwischen zwei Seilsternen
+	-- (Attribut Rope am Sternpunkt). Steht hinter der Brücke und wird deshalb nie
+	-- von der Erkennung gewählt – der Server macht aus einer Brücke zwischen
+	-- Seilsternen ein Seil.
+	{
+		Id = "Rope",
+		Points = 2,
+		Closed = false,
+		Duration = 16,
+		Cooldown = 0.5,
+	},
 }
 
 local byId: { [string]: ShapeDef } = {}
@@ -68,6 +79,13 @@ return table.freeze({
 		Drop = 4.2, -- Mitte der Brücke liegt so weit unter den Sternpunkten
 		FadeTime = 1.6, -- Blinken vor dem Verschwinden
 	}),
+	-- Sternenseil: hängt am höheren Seilstern, der Sitz schwingt bis zum tieferen
+	Rope = table.freeze({
+		SeatRadius = 3.4,
+		Drop = 3.4, -- Sitz-Oberkante liegt am Umkehrpunkt so weit unter dem tieferen Stern
+		MinPeriod = 3.2,
+		MaxPeriod = 5.4,
+	}),
 	Shield = table.freeze({
 		Padding = 5, -- Radius = größter Abstand Mitte->Ecke + Padding
 		MinRadius = 10,
@@ -84,6 +102,7 @@ return table.freeze({
 		Bridge = Color3.fromRGB(255, 236, 180),
 		Shield = Color3.fromRGB(150, 226, 255),
 		Arrow = Color3.fromRGB(255, 201, 60),
+		Rope = Color3.fromRGB(120, 240, 220),
 		Fizzle = Color3.fromRGB(160, 150, 210),
 	}),
 })

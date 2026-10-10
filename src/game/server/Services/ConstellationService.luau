@@ -3,6 +3,7 @@
 -- und erzeugt den Effekt (Brücke, Schild, Sternenschuss). Alle Clients
 -- bekommen ConstellationCast für Linien, Funken und Sound.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -10,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConstellationShapes = require(Shared.Gameplay.ConstellationShapes)
 local Constellations = require(Shared.Config.Constellations)
+local LevelTags = require(Shared.Config.LevelTags)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Util.Signal)
 local StarPoints = require(Shared.Gameplay.StarPoints)
@@ -143,6 +145,114 @@ local function makeBridge(player: Player, ids: { string }, positions: { Vector3 
 		end
 	end)
 	return { From = a, To = b }
+end
+
+-- Sternenseil: hängt am höheren der beiden Seilsterne. Der Sitz (ein großer
+-- Stern) schwingt als Pendel; an einem Umkehrpunkt liegt er genau unter dem
+-- tieferen Stern (dort steigt man auf), am anderen spiegelbildlich drüben.
+-- Die Bewegung macht der Client (Tag SF_Swing, wie die Level-Pendel).
+local function makeRope(
+	player: Player,
+	starA: BasePart,
+	starB: BasePart,
+	duration: number
+): { [string]: any }?
+	local config = Constellations.Rope
+	local upper, lower = starA, starB
+	if starB.Position.Y > starA.Position.Y then
+		upper, lower = starB, starA
+	end
+	local pivot = upper.Position
+	local target = lower.Position - Vector3.new(0, config.Drop, 0)
+	local delta = target - pivot
+	local flat = Vector3.new(delta.X, 0, delta.Z)
+	if flat.Magnitude < 4 or delta.Y > -6 then
+		return nil
+	end
+	local length = delta.Magnitude
+	local amplitude = math.atan2(flat.Magnitude, -delta.Y)
+	local direction = flat.Unit
+	local period = math.clamp(2 * math.pi * math.sqrt(length / 60), config.MinPeriod, config.MaxPeriod)
+	-- lokales +X zeigt zum tieferen Stern: dort beginnt die Schwingung
+	local rest = CFrame.fromMatrix(pivot - Vector3.new(0, length, 0), direction, Vector3.yAxis)
+
+	local model = Instance.new("Model")
+	model.Name = "StarRope"
+	local seat = Instance.new("Part")
+	seat.Name = "Seat"
+	seat.Shape = Enum.PartType.Cylinder
+	seat.Size = Vector3.new(1, config.SeatRadius * 2, config.SeatRadius * 2)
+	seat.CFrame = rest * CFrame.new(0, -0.5, 0) * CFrame.Angles(0, 0, math.rad(90))
+	seat.Anchored = true
+	seat.Material = Enum.Material.Glass
+	seat.Color = Constellations.Colors.Rope
+	seat.Transparency = 0.25
+	seat.CastShadow = false
+	seat.Parent = model
+	local glow = Instance.new("Part")
+	glow.Name = "Glow"
+	glow.Shape = Enum.PartType.Cylinder
+	glow.Size = Vector3.new(0.2, config.SeatRadius * 1.3, config.SeatRadius * 1.3)
+	glow.CFrame = rest * CFrame.new(0, 0.06, 0) * CFrame.Angles(0, 0, math.rad(90))
+	glow.Anchored = true
+	glow.CanCollide = false
+	glow.CanQuery = false
+	glow.CanTouch = false
+	glow.Material = Enum.Material.Neon
+	glow.Color = Color3.fromRGB(70, 132, 122)
+	glow.CastShadow = false
+	glow.Parent = model
+	local light = Instance.new("PointLight")
+	light.Color = Constellations.Colors.Rope
+	light.Brightness = 1.6
+	light.Range = 16
+	light.Parent = seat
+
+	-- das Seil: Lichtstrahl vom Sitz zum Stern
+	local anchor = Instance.new("Part")
+	anchor.Name = "RopeAnchor"
+	anchor.Size = Vector3.one * 0.2
+	anchor.Position = pivot
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	local top = Instance.new("Attachment")
+	top.Parent = anchor
+	local bottom = Instance.new("Attachment")
+	bottom.Position = Vector3.new(0.5, 0, 0)
+	bottom.Parent = seat
+	local beam = Instance.new("Beam")
+	beam.Attachment0 = bottom
+	beam.Attachment1 = top
+	beam.Width0, beam.Width1 = 0.45, 0.45
+	beam.FaceCamera = true
+	beam.Segments = 1
+	beam.LightEmission = 1
+	beam.LightInfluence = 0
+	beam.Color = ColorSequence.new(Constellations.Colors.Rope)
+	beam.Parent = seat
+
+	model.WorldPivot = rest
+	model:SetAttribute("Pivot", pivot)
+	model:SetAttribute("Amplitude", math.deg(amplitude))
+	model:SetAttribute("Period", period)
+	-- Start am Umkehrpunkt beim tieferen Stern: sin(...) = 1 im Moment des Zeichnens
+	model:SetAttribute("Phase", (0.25 - workspace:GetServerTimeNow() / period) % 1)
+	model:SetAttribute("Owner", player.UserId)
+
+	local level = workspace:FindFirstChild("Level")
+	local parent = level or effectsFolder()
+	anchor.Parent = parent
+	model.Parent = parent
+	CollectionService:AddTag(model, LevelTags.Swing)
+
+	task.delay(duration, function()
+		model:Destroy()
+		anchor:Destroy()
+	end)
+	return { From = pivot, To = target }
 end
 
 local function makeShield(player: Player, positions: { Vector3 }, duration: number)
@@ -287,6 +397,7 @@ local function onDraw(player: Player, raw: unknown)
 
 	-- Punkte auflösen und Reichweiten prüfen
 	local positions: { Vector3 } = {}
+	local instances: { BasePart? } = {}
 	for i, id in list do
 		local point = StarPoints.resolve(id)
 		if not point then
@@ -296,6 +407,7 @@ local function onDraw(player: Player, raw: unknown)
 			return
 		end
 		positions[i] = point.Position
+		instances[i] = point.Instance
 	end
 	for i = 1, #positions do
 		local nextIndex = if i < #positions then i + 1 elseif closed then 1 else nil
@@ -329,7 +441,26 @@ local function onDraw(player: Player, raw: unknown)
 
 	payload.Shape = shape.Id
 	payload.Duration = shape.Duration
-	if shape.Id == "Bridge" then
+	local first, second = instances[1], instances[2]
+	if
+		shape.Id == "Bridge"
+		and first
+		and second
+		and first:GetAttribute("Rope") == true
+		and second:GetAttribute("Rope") == true
+	then
+		-- zwei Seilsterne: Sternenseil statt Brücke
+		local rope = Constellations.ById.Rope
+		local data = makeRope(player, first, second, rope.Duration)
+		if not data then
+			payload.Shape = "Fizzle"
+			broadcast(payload)
+			return
+		end
+		payload.Shape = "Rope"
+		payload.Duration = rope.Duration
+		payload.Data = data
+	elseif shape.Id == "Bridge" then
 		payload.Data = makeBridge(player, list, positions, shape.Duration)
 	elseif shape.Id == "Shield" then
 		payload.Data = makeShield(player, positions, shape.Duration)
