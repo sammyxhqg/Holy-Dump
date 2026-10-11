@@ -112,6 +112,8 @@ return function(Kit, Track)
 	t:barrier()
 	t:fallers(3)
 	t:checkpoint()
+	-- Gefangener Stern: Schattenkäfig auf einer Insel abseits des Wegs
+	t:cage("MoonArchIsle", "Pebble", -1)
 
 	-- 7: bewachte Brücken ------------------------------------------------------------------------
 	t:bridge(34, "M")

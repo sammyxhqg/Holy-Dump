@@ -33,6 +33,7 @@ Bootstrap.start({
 		require(Controllers.DeathController),
 		require(Controllers.CoopController),
 		require(Controllers.DragonController),
+		require(Controllers.CreatureAbilityController),
 	},
 	App = require(script.UI.App),
 })

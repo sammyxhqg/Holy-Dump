@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage.Shared
 local Theme = require(Shared.Theme)
 
 local AppStore = require(Shared.Client.Stores.AppStore)
+local CollectionBanners = require(ReplicatedStorage.Shared.UI.Screens.Collection.CollectionBanners)
 local CutsceneOverlay = require(Shared.UI.Screens.CutsceneOverlay)
 local CutsceneStore = require(Shared.Client.Stores.CutsceneStore)
 local ScaledScreen = require(Shared.UI.Components.ScaledScreen)
@@ -119,9 +120,14 @@ local function App()
 			Settings = e(SettingsMenu, {
 				Visible = modal == "Settings",
 				OnClose = closeSettings,
+				-- (die Einstellungen liegen hier über der Pause: weiterspielen schließt beides)
+				OnDismiss = LevelController.resume,
 			}),
 			Result = phase == "Results" and e(ResultScreen),
 			Toast = e(ToastLayer),
+			-- Sammlung: befreites Sternwesen, Ansagen für alle
+			Gained = e(CollectionBanners.GainedCard),
+			Announce = e(CollectionBanners.AnnounceBanner),
 		}),
 
 		SF_Overlay = e(ScaledScreen, {

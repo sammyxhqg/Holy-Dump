@@ -77,6 +77,8 @@ return function(Kit, Track)
 	t:ground("M")
 	t:steps(4, { Rise = 2.5, Zig = 4 })
 	t:checkpoint()
+	-- Gefangener Stern: Schattenkäfig auf einer Insel abseits des Wegs
+	t:cage("BannerLedgeIsle", "Flicker", 1)
 
 	-- 3: der Wächter am Übergang ------------------------------------------------------------
 	t:ground("L")

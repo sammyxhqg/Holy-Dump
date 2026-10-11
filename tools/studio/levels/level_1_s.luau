@@ -86,6 +86,8 @@ return function(Kit, Track)
 	t:ground("M")
 	t:movers(1, { Mode = "Lift", Span = 14, Period = 5 })
 	t:checkpoint()
+	-- Gefangener Stern: Schattenkäfig auf einer Insel abseits des Wegs
+	t:cage("DragonRoostIsle", "Crystal", 1)
 
 	-- 5: Wolkenmeer ------------------------------------------------------------------------------
 	t:turn(30)

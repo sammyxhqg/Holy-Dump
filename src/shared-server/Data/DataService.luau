@@ -38,6 +38,18 @@ if RunService:IsStudio() and Places.StudioMockData then
 	store = store.Mock
 end
 local profiles: { [Player]: Profile } = {}
+-- Wächter: laufen (und dürfen warten), bevor ein Spielstand freigegeben wird – z. B.
+-- bis ein gerade laufender Tausch gebucht ist (TradeService)
+local releaseGuards: { (player: Player) -> () } = {}
+
+local function runGuards(player: Player)
+	for _, guard in releaseGuards do
+		local ok, err = pcall(guard, player)
+		if not ok then
+			warn(`[DataService] Wächter vor der Freigabe von {player.Name}: {err}`)
+		end
+	end
+end
 
 -- Sicht der Daten für die Fortschritts-Regeln (Gameplay.Progress)
 local function snapshotOf(data: Schema.PlayerData): Progress.Snapshot
@@ -192,6 +204,10 @@ end
 -- an, während dieser Server es noch hält, und muss viele Sekunden warten
 -- (in der Lobby stand dann z. B. "Gesperrt", weil noch kein Fortschritt da war).
 function DataService.release(player: Player)
+	if not profiles[player] then
+		return
+	end
+	runGuards(player)
 	local profile = profiles[player]
 	if not profile then
 		return
@@ -212,6 +228,31 @@ function DataService.release(player: Player)
 	end
 end
 
+-- Vor jeder Freigabe eines Spielstands aufrufen lassen (darf warten)
+function DataService.addReleaseGuard(guard: (player: Player) -> ())
+	table.insert(releaseGuards, guard)
+end
+
+-- Sofort speichern und warten, bis der Stand geschrieben ist (nach einem Tausch).
+-- Liefert false, wenn das nicht innerhalb der Frist bestätigt wurde.
+function DataService.saveNow(player: Player): boolean
+	local profile = profiles[player]
+	if not profile then
+		return false
+	end
+	local saved = false
+	local connection = profile.OnAfterSave:Connect(function()
+		saved = true
+	end)
+	profile:Save()
+	local deadline = os.clock() + RELEASE_TIMEOUT
+	while not saved and profiles[player] == profile and os.clock() < deadline do
+		task.wait(0.05)
+	end
+	connection:Disconnect()
+	return saved
+end
+
 -- Lädt das Profil erneut (z. B. wenn ein Teleport fehlgeschlagen ist).
 function DataService.reload(player: Player)
 	if not profiles[player] and player.Parent == Players then
@@ -225,6 +266,9 @@ function DataService.start()
 	end
 	Players.PlayerAdded:Connect(loadProfile)
 	Players.PlayerRemoving:Connect(function(player)
+		if profiles[player] then
+			runGuards(player)
+		end
 		local profile = profiles[player]
 		if profile then
 			profiles[player] = nil

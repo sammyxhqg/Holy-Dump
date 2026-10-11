@@ -28,6 +28,8 @@ export type Props = {
 	OnClose: () -> (),
 	Width: number?,
 	Height: number?, -- Standard: Theme.Size.PanelMaxHeight
+	Scroll: boolean?, -- false: der Inhalt füllt das Panel selbst (kein Scrollen, kein Listen-Layout)
+	Sticky: boolean?, -- true: ein Tipp auf den Hintergrund schließt nicht (z. B. laufender Tausch)
 	children: any?,
 }
 
@@ -140,7 +142,7 @@ local function ModalContent(props: Props)
 			-- Übergroß, damit auch Topbar und Safe-Area-Ränder abgedunkelt werden
 			Size = UDim2.new(1, 600, 1, 600),
 			Position = UDim2.fromOffset(-300, -300),
-			[React.Event.Activated] = props.OnClose,
+			[React.Event.Activated] = if props.Sticky then nil else props.OnClose,
 		}),
 
 		Panel = e("CanvasGroup", {
@@ -168,7 +170,21 @@ local function ModalContent(props: Props)
 				OnActivated = props.OnClose,
 			}),
 
-			Body = e("ScrollingFrame", {
+			Fixed = props.Scroll == false and e("Frame", {
+				BackgroundTransparency = 1,
+				Size = UDim2.new(1, 0, 1, -(HEADER + 12)),
+				Position = UDim2.fromOffset(0, HEADER + 4),
+			}, {
+				Padding = e("UIPadding", {
+					PaddingLeft = UDim.new(0, Theme.Spacing.L),
+					PaddingRight = UDim.new(0, Theme.Spacing.L),
+					PaddingTop = UDim.new(0, Theme.Spacing.S),
+					PaddingBottom = UDim.new(0, Theme.Spacing.L),
+				}),
+				Content = e(React.Fragment, nil, props.children),
+			}),
+
+			Body = props.Scroll ~= false and e("ScrollingFrame", {
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
 				Size = UDim2.new(1, 0, 1, -(HEADER + 12)),

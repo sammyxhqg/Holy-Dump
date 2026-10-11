@@ -657,7 +657,12 @@ local function onCast(payload: { [string]: any })
 		return
 	end
 
-	AudioController.play(if shape == "Rope" then "Rope" else "Snap", if shape == "Rope" then 1 else 0.7)
+	if shape == "Cage" then
+		-- der Schattenkäfig zerspringt
+		AudioController.play("CageBreak")
+	else
+		AudioController.play(if shape == "Rope" then "Rope" else "Snap", if shape == "Rope" then 1 else 0.7)
+	end
 	AudioController.play("Sparkle")
 	local language = AppStore:get().language
 	local center = ConstellationShapes.centroid(positions)

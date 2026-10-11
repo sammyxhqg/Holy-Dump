@@ -14,10 +14,16 @@ local HudMenus = require(ReplicatedStorage.Shared.Config.HudMenus)
 local Store = require(ReplicatedStorage.Shared.Util.Store)
 
 local AppStore = require(ReplicatedStorage.Shared.Client.Stores.AppStore)
+local CapsuleMenu = require(ReplicatedStorage.Shared.UI.Screens.Collection.CapsuleMenu)
+local CapsuleOpening = require(ReplicatedStorage.Shared.UI.Screens.Collection.CapsuleOpening)
+local CatalogMenu = require(ReplicatedStorage.Shared.UI.Screens.Collection.CatalogMenu)
+local CollectionBanners = require(ReplicatedStorage.Shared.UI.Screens.Collection.CollectionBanners)
 local CreditsMenu = require(script.Parent.Screens.CreditsMenu)
 local CutsceneOverlay = require(ReplicatedStorage.Shared.UI.Screens.CutsceneOverlay)
 local CutsceneStore = require(ReplicatedStorage.Shared.Client.Stores.CutsceneStore)
 local FadeOverlay = require(ReplicatedStorage.Shared.UI.Screens.FadeOverlay)
+local ForgeMenu = require(ReplicatedStorage.Shared.UI.Screens.Collection.ForgeMenu)
+local InventoryMenu = require(ReplicatedStorage.Shared.UI.Screens.Collection.InventoryMenu)
 local LoadingLayer = require(ReplicatedStorage.Shared.UI.Screens.LoadingLayer)
 local LobbyHUD = require(script.Parent.Screens.Lobby.LobbyHUD)
 local MapHUD = require(script.Parent.Screens.Map.MapHUD)
@@ -34,6 +40,8 @@ local TitleBackdrop = require(script.Parent.Screens.Title.TitleBackdrop)
 local TitleScreen = require(script.Parent.Screens.Title.TitleScreen)
 local ToastLayer = require(ReplicatedStorage.Shared.UI.Screens.ToastLayer)
 local TouchControls = require(ReplicatedStorage.Shared.UI.Screens.TouchControls)
+local TradeMenu = require(script.Parent.Screens.Trade.TradeMenu)
+local TradeRequestCard = require(script.Parent.Screens.Trade.TradeRequestCard)
 local TransitionOverlay = require(script.Parent.Screens.TransitionOverlay)
 local UpdateScreen = require(script.Parent.Screens.UpdateScreen)
 local WorldLabels = require(script.Parent.Screens.Lobby.WorldLabels)
@@ -106,6 +114,8 @@ local function App()
 			Party = walking and e(PartyPanel, {
 				Top = if phase == "Map" then Theme.Spacing.M + 70 else Theme.Spacing.M,
 			}),
+			-- Tauschanfrage (im Trading-Menü steht sie in der Liste)
+			TradeRequest = walking and modal == nil and e(TradeRequestCard),
 		}),
 
 		SF_Menus = e(ScaledScreen, {
@@ -117,6 +127,7 @@ local function App()
 			Settings = e(SettingsMenu, {
 				Visible = modal == "Settings",
 				OnClose = closeModal,
+				OnDismiss = closeModal,
 			}),
 			Credits = e(CreditsMenu, {
 				Visible = modal == "Credits",
@@ -131,6 +142,15 @@ local function App()
 				OnClose = closeModal,
 			}),
 			PartyCards = walking and e(PartyCards),
+			-- Sammlung (Phase 5): Inventar, Katalog, Kapsel-Maschine, Sternschmiede, Trading-Platz
+			Inventory = e(InventoryMenu, { Visible = modal == "Creatures", OnClose = closeModal }),
+			Catalog = e(CatalogMenu, { Visible = modal == "Catalog", OnClose = closeModal }),
+			Capsules = e(CapsuleMenu.Menu, { Visible = modal == "Capsules", OnClose = closeModal }),
+			Forge = e(ForgeMenu, { Visible = modal == "Forge", OnClose = closeModal }),
+			Trade = e(TradeMenu, { Visible = modal == "Trade", OnClose = closeModal }),
+			Opening = e(CapsuleOpening),
+			Gained = e(CollectionBanners.GainedCard),
+			Announce = e(CollectionBanners.AnnounceBanner),
 			Toast = e(ToastLayer),
 			Placeholder = e(PlaceholderMenu, {
 				MenuId = if modal and placeholderIds[modal] then modal else nil,

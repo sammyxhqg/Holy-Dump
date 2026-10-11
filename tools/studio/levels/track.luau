@@ -665,6 +665,32 @@ end
 -- Geheimnisse (hängen am letzten Bodenstück)
 ---------------------------------------------------------------------------
 
+-- Gefangener Stern: Abzweig vom letzten Bodenstück über eine Stufe zur eigenen Insel
+-- mit dem Schattenkäfig (creatureId = Sternwesen, das hier befreit wird). side = 1 rechts,
+-- -1 links. Etwas Sternenstaub an der Kante verrät den Abzweig.
+function Track:cage(isle: string, creatureId: string, side: number?)
+	local last = self.last
+	assert(last, "Track:cage braucht ein Bodenstück direkt davor")
+	local theme = self.theme
+	local s = side or 1
+	local r = self:r() * s
+	local edge = last.center + r * last.half
+	local name = theme.Steps[1]
+	local half = extent(name)
+	local options = table.clone(theme.StepOptions or {})
+	options.RotY = self.heading + 30
+	local step = edge + r * (6 + half) + Vector3.new(0, 1.5, 0)
+	self.b:platform(name, step, options)
+	local center = step + r * (half + 6 + 7.5) + Vector3.new(0, 1.5, 0)
+	local float = theme.StepOptions ~= nil and theme.StepOptions.Float == true
+	self.b:cageIsle(isle, center, self.heading + s * 90, float)
+	self.b:starCage(center + r * 0.6, self.heading + s * 90, creatureId)
+	self.b:stardust(edge - r * 1.5 + Vector3.new(0, 2.5, 0))
+	self.b:stardust(edge + r * 2.5 + Vector3.new(0, 3, 0))
+	self.b:stardust(step + Vector3.new(0, 2.8, 0))
+	self.cages = (self.cages or 0) + 1
+end
+
 -- Kometenscherbe: "Side" über zwei Stufen zur Seite, "High" über die Sprunghilfe hinauf,
 -- "Low" versteckt unterhalb (Sprunghilfe zurück). side: -1 links, 1 rechts.
 function Track:shard(shardId: string, mode: string, side: number?)

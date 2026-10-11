@@ -14,6 +14,7 @@ local Theme = require(ReplicatedStorage.Shared.Theme)
 local SettingsStore = require(ReplicatedStorage.Shared.Client.Stores.SettingsStore)
 local Button = require(ReplicatedStorage.Shared.UI.Components.Button)
 local DevController = require(ReplicatedStorage.Shared.Client.Controllers.DevController)
+local FreecamController = require(ReplicatedStorage.Shared.Client.Controllers.FreecamController)
 local Icon = require(ReplicatedStorage.Shared.UI.Components.Icon)
 local Label = require(ReplicatedStorage.Shared.UI.Components.Label)
 local Modal = require(ReplicatedStorage.Shared.UI.Components.Modal)
@@ -193,6 +194,36 @@ local function ConfirmRow(props: {
 	})
 end
 
+-- Zeile mit einem Knopf, der sofort auslöst
+local function ActionRow(
+	props: { Label: string, ButtonText: string, LayoutOrder: number, OnActivated: () -> () }
+)
+	return e("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, Theme.Size.RowHeight),
+		LayoutOrder = props.LayoutOrder,
+	}, {
+		Name = e(Label, {
+			Text = props.Label,
+			Font = Theme.Fonts.BodyBold,
+			TextSize = Theme.TextSize.Body,
+			TextColor3 = Theme.Colors.Cream,
+			XAlignment = Enum.TextXAlignment.Left,
+			Wrapped = true,
+			Size = UDim2.fromScale(0.5, 1),
+		}),
+		Button = e(Button, {
+			Text = props.ButtonText,
+			Variant = "Secondary",
+			TextSize = Theme.TextSize.Small,
+			Size = UDim2.fromOffset(250, 54),
+			Position = UDim2.fromScale(1, 0.5),
+			AnchorPoint = Vector2.new(1, 0.5),
+			OnActivated = props.OnActivated,
+		}),
+	})
+end
+
 -- Ist der lokale Spieler Entwickler? (Attribut kommt vom Server, evtl. etwas später)
 local function useDeveloper(): boolean
 	local developer, setDeveloper = React.useState(DevController.isDeveloper())
@@ -208,7 +239,14 @@ local function useDeveloper(): boolean
 	return developer
 end
 
-local function SettingsMenu(props: { Visible: boolean, OnClose: () -> () })
+export type Props = {
+	Visible: boolean,
+	OnClose: () -> (),
+	-- Entwickler: alle Menüs schließen und zurück ins Spiel (danach startet die freie Kamera)
+	OnDismiss: (() -> ())?,
+}
+
+local function SettingsMenu(props: Props)
 	local t = useApp.useLocale()
 	local developer = useDeveloper()
 
@@ -249,6 +287,30 @@ local function SettingsMenu(props: { Visible: boolean, OnClose: () -> () })
 			LayoutOrder = order + 3,
 			OnConfirmed = DevController.restartLobbies,
 		})
+		-- Testmaterial für die Sammlung
+		for index, action in { "GrantStardust", "GrantCapsules", "GrantCreatures" } do
+			children["Row_Dev" .. action] = e(ActionRow, {
+				Label = t("settings.dev." .. action),
+				ButtonText = t("settings.dev.grant.button"),
+				LayoutOrder = order + 4 + index,
+				OnActivated = function()
+					DevController.grant(action)
+				end,
+			})
+		end
+		local dismiss = props.OnDismiss
+		if dismiss then
+			children.Row_DevFreecam = e(ActionRow, {
+				Label = t("settings.dev.freecam"),
+				ButtonText = t("settings.dev.freecam.button"),
+				LayoutOrder = order + 4,
+				OnActivated = function()
+					dismiss()
+					-- erst wenn das Menü zu ist: die freie Kamera startet nur ohne offenes Menü
+					task.defer(FreecamController.setActive, true)
+				end,
+			})
+		end
 	end
 
 	return e(Modal, {

@@ -25,6 +25,7 @@ Bootstrap.start({
 		require(Controllers.AreaController),
 		require(Controllers.PartyTagController),
 		require(Controllers.UpdateController),
+		require(Controllers.TradeController),
 	},
 	App = require(script.UI.App),
 })

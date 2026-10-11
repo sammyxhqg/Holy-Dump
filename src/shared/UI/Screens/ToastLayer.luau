@@ -61,7 +61,8 @@ local function ToastLayer()
 			return UDim2.new(0.5, 0, 0, Theme.Spacing.M + (value - 1) * (HEIGHT + 160))
 		end),
 		AnchorPoint = Vector2.new(0.5, 0),
-		ZIndex = Theme.ZIndex.Toast,
+		-- über den Menüs: Hinweise (z. B. Fehler beim Tauschen) müssen dort lesbar bleiben
+		ZIndex = Theme.ZIndex.Modal + 10,
 	}, {
 		Plaque = e(Plaque, { Radius = 32 }),
 		Text = e(Label, {

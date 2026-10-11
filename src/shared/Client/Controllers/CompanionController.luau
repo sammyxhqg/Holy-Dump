@@ -52,13 +52,15 @@ local hintSerial = 0
 -- Laterne in dunklen Leveln: { Reichweite, Helligkeit } oder nil (normales Leuchten)
 local lantern: { number }? = nil
 local LANTERN_DEFAULT = { 16, 1.6 }
+-- Sternwesen mit "Lantern" lassen das Licht weiter reichen (Anteil, 0.2 = +20 %)
+local lanternBoost = 0
 
 local function applyLantern(actor: Actor.Actor)
 	local root = actor.model.PrimaryPart
 	local light = root and root:FindFirstChildOfClass("PointLight")
 	if light then
 		local values = lantern or LANTERN_DEFAULT
-		light.Range = values[1]
+		light.Range = math.min(60, values[1] * (1 + lanternBoost))
 		light.Brightness = values[2]
 	end
 end
@@ -200,6 +202,14 @@ end
 -- Beim Sternbild-Zeichnen: Pip fliegt zum Zeichen-Punkt (nil = wieder folgen)
 function CompanionController.setDrawTarget(position: Vector3?)
 	drawTarget = position
+end
+
+-- Bonus der ausgerüsteten Sternwesen auf die Reichweite von Pips Licht
+function CompanionController.setLanternBoost(boost: number)
+	lanternBoost = math.max(0, boost)
+	if pip and not pip.destroyed then
+		applyLantern(pip)
+	end
 end
 
 -- Pips Licht verstärken (dunkle Level) oder mit nil wieder normal leuchten lassen

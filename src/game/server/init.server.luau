@@ -21,12 +21,16 @@ local order = {
 			require(SharedServer.Party.PartyService).start("Level")
 		end,
 	},
+	-- Sternwesen: Sammlung und Boni (Kapseln und Schmiede gibt es nur in der Sternwarte)
+	require(SharedServer.CreatureService),
 	-- vor LevelService, damit sie LevelLoaded/RunStarted von Anfang an mitbekommen
 	require(Services.SceneService),
 	require(Services.ConstellationService),
 	require(Services.EnemyService),
 	require(Services.BossService),
 	require(Services.LevelService),
+	-- Gefangene Sterne in den Leveln
+	require(Services.CageService),
 	-- Flug als Sternbild-Drache im Speziallevel (braucht Level, Gegner und Schilde)
 	require(Services.DragonService),
 }

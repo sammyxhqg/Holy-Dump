@@ -41,6 +41,17 @@ local PROPS = {
 	"FallenStar",
 }
 
+-- Vorlage (Model) mit diesem Namen suchen. Mesh-Teile heißen wie ihr Token und damit manchmal
+-- genauso wie ein Asset (z. B. "Pebble", "Crystal") – darum zählen hier nur Modelle.
+local function findModel(root: Instance, name: string): Model?
+	for _, item in root:GetDescendants() do
+		if item.Name == name and item:IsA("Model") then
+			return item
+		end
+	end
+	return nil
+end
+
 return function(): string
 	local library = ServerStorage:WaitForChild("StarfallAssets")
 	local folder = ReplicatedStorage:FindFirstChild("CutsceneProps")
@@ -51,8 +62,8 @@ return function(): string
 	end
 	local built, missing = {}, {}
 	for _, name in PROPS do
-		local template = library:FindFirstChild(name, true)
-		if not template or not template:IsA("Model") then
+		local template = findModel(library, name)
+		if not template then
 			table.insert(missing, name)
 			continue
 		end

@@ -29,6 +29,8 @@
 --   Swing          Model    Pivot (Vector3), Amplitude (Grad), Period, Phase – Pendel
 --   Wind           Part     Speed (Studs/s) – Windzone, schiebt entlang der LookVector;
 --                           optional Period, OnTime (0..1), Phase für Böen
+--   StarCage       Model    Schattenkäfig mit gefangenem Stern. Attribut Creature (Sternwesen-Id);
+--                           daneben zwei Sternpunkte mit Attribut Cage = true: verbinden öffnet ihn
 --   DragonGate     Part     Zone im Drachentor: wer hineingeht, wird zum Sternbild-Drachen
 --                           (Config.DragonFlight). GateId, To (Vector3: Landeplatz der
 --                           Strecke), optional Radius (seitliche Grenze) und Ceiling
@@ -67,6 +69,7 @@ return table.freeze({
 	Conveyor = "SF_Conveyor",
 	Swing = "SF_Swing",
 	Wind = "SF_Wind",
+	StarCage = "SF_StarCage",
 	DragonGate = "SF_DragonGate",
 	DragonLanding = "SF_DragonLanding",
 

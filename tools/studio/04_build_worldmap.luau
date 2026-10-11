@@ -13,6 +13,17 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
+-- Vorlage (Model) mit diesem Namen suchen. Mesh-Teile heißen wie ihr Token und damit manchmal
+-- genauso wie ein Asset (z. B. "Pebble", "Crystal") – darum zählen hier nur Modelle.
+local function findModel(root: Instance, name: string): Model?
+	for _, item in root:GetDescendants() do
+		if item.Name == name and item:IsA("Model") then
+			return item
+		end
+	end
+	return nil
+end
+
 return function(): string
 	local WorldMap = require(ReplicatedStorage.Shared.Config.WorldMap:Clone())
 	local AssetIds = require(ReplicatedStorage.Shared.Config.AssetIds:Clone())
@@ -37,7 +48,7 @@ return function(): string
 	end
 
 	local function asset(name: string, cframe: CFrame, parent: Instance, scale: number?): Model?
-		local template = library:FindFirstChild(name, true)
+		local template = findModel(library, name)
 		if not template then
 			warn("[WorldMap] Asset fehlt:", name)
 			return nil

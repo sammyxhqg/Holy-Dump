@@ -100,6 +100,17 @@ local SPECS: { [string]: Spec } = {
 	},
 }
 
+-- Vorlage (Model) mit diesem Namen suchen. Mesh-Teile heißen wie ihr Token und damit manchmal
+-- genauso wie ein Asset (z. B. "Pebble", "Crystal") – darum zählen hier nur Modelle.
+local function findModel(root: Instance, name: string): Model?
+	for _, item in root:GetDescendants() do
+		if item.Name == name and item:IsA("Model") then
+			return item
+		end
+	end
+	return nil
+end
+
 return function(): string
 	local AssetIds = require(ReplicatedStorage.Shared.Config.AssetIds:Clone())
 	local library = ServerStorage:WaitForChild("StarfallAssets")
@@ -113,7 +124,7 @@ return function(): string
 
 	local built = {}
 	for name, spec in SPECS do
-		local template = library:FindFirstChild(name, true)
+		local template = findModel(library, name)
 		if not template then
 			warn("[Characters] Mesh fehlt in StarfallAssets:", name)
 			continue

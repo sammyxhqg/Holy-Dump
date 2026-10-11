@@ -16,6 +16,7 @@ local Net = require(Shared.Net)
 local Signal = require(Shared.Util.Signal)
 local StarPoints = require(Shared.Gameplay.StarPoints)
 
+local CreatureService = require(game:GetService("ServerScriptService"):WaitForChild("Shared").CreatureService)
 local LevelService = require(script.Parent.LevelService)
 
 type Shield = { part: BasePart, center: Vector3, radius: number, owner: Player }
@@ -32,6 +33,8 @@ local RANGE_SLACK = 10
 
 local folder: Folder? = nil
 local cooldowns: { [Player]: { [string]: number } } = {}
+-- Schattenkäfig: wer die beiden Käfigsterne verbindet, öffnet ihn (CageService)
+local cageHandler: ((player: Player) -> boolean)? = nil
 local bridges: { [string]: { part: BasePart, owner: Player, token: number } } = {}
 local shields: { [Player]: Shield } = {}
 
@@ -255,13 +258,15 @@ local function makeRope(
 	return { From = pivot, To = target }
 end
 
-local function makeShield(player: Player, positions: { Vector3 }, duration: number)
+local function makeShield(player: Player, positions: { Vector3 }, duration: number, grow: number)
 	local config = Constellations.Shield
 	local center = ConstellationShapes.centroid(positions)
 	local radius = config.MinRadius
 	for _, p in positions do
 		radius = math.max(radius, (p - center).Magnitude + config.Padding)
 	end
+	-- Sternwesen können den Schild vergrößern
+	radius *= 1 + grow
 
 	local previous = shields[player]
 	if previous and previous.part.Parent then
@@ -312,8 +317,10 @@ local function findTargetRoot(instance: Instance): Instance?
 	return nil
 end
 
-local function shootArrow(player: Player, positions: { Vector3 })
+local function shootArrow(player: Player, positions: { Vector3 }, reach: number, pierce: number)
 	local config = Constellations.Arrow
+	local range = config.Range * (1 + reach)
+	local pierced = 0
 	local tip, direction = ConstellationShapes.arrowRay(positions)
 	local level = LevelService.getLevel()
 
@@ -327,10 +334,10 @@ local function shootArrow(player: Player, positions: { Vector3 })
 	end
 	params.FilterDescendantsInstances = exclude
 
-	local to = tip + direction * config.Range
+	local to = tip + direction * range
 	local hitTarget: Instance? = nil
 	local origin = tip
-	local remaining = config.Range
+	local remaining = range
 	-- Durch nicht-Ziele (Deko, Gras) hindurch bis zum ersten Ziel oder festen Boden
 	for _ = 1, 8 do
 		local result = workspace:Spherecast(origin, config.Radius, direction * remaining, params)
@@ -343,7 +350,14 @@ local function shootArrow(player: Player, positions: { Vector3 })
 		if target then
 			hitTarget = target
 			to = result.Position
-			break
+			if pierced >= pierce then
+				break
+			end
+			-- durchschlagen: dieses Ziel treffen und weiterfliegen
+			pierced += 1
+			ConstellationService.Hit:Fire(target, player)
+			hitTarget = nil
+			table.insert(exclude, target)
 		end
 		if result.Instance.CanCollide and result.Instance.Transparency < 0.5 then
 			to = result.Position
@@ -362,7 +376,7 @@ local function shootArrow(player: Player, positions: { Vector3 })
 	if hitTarget then
 		ConstellationService.Hit:Fire(hitTarget, player)
 	end
-	return { From = tip, To = to, Hit = hitTarget ~= nil }
+	return { From = tip, To = to, Hit = hitTarget ~= nil or pierced > 0 }
 end
 
 ---------------------------------------------------------------------------
@@ -421,6 +435,24 @@ local function onDraw(player: Player, raw: unknown)
 		Caster = player.UserId,
 		Points = ids,
 	}
+	-- Käfigsterne: ihre Verbindung ist keine Brücke, sondern sprengt den Schattenkäfig
+	local cageStars = 0
+	for _, instance in instances do
+		if instance and instance:GetAttribute("Cage") == true then
+			cageStars += 1
+		end
+	end
+	if cageStars > 0 then
+		local handler = cageHandler
+		payload.Shape = if cageStars == #positions
+				and #positions == 2
+				and handler
+				and handler(player)
+			then "Cage"
+			else "Fizzle"
+		broadcast(payload)
+		return
+	end
 	if not match then
 		payload.Shape = "Fizzle"
 		broadcast(payload)
@@ -439,8 +471,15 @@ local function onDraw(player: Player, raw: unknown)
 	end
 	playerCooldowns[shape.Id] = now + shape.Cooldown
 
+	-- Boni der ausgerüsteten Sternwesen: Formen halten länger, Schild größer, Schuss weiter
+	local bonus = CreatureService.bonuses(player)
+	local extra = if shape.Id == "Bridge"
+		then bonus.BridgeTime or 0
+		elseif shape.Id == "Shield" then bonus.ShieldTime or 0
+		else 0
+	local duration = shape.Duration * (1 + extra)
 	payload.Shape = shape.Id
-	payload.Duration = shape.Duration
+	payload.Duration = duration
 	local first, second = instances[1], instances[2]
 	if
 		shape.Id == "Bridge"
@@ -451,21 +490,23 @@ local function onDraw(player: Player, raw: unknown)
 	then
 		-- zwei Seilsterne: Sternenseil statt Brücke
 		local rope = Constellations.ById.Rope
-		local data = makeRope(player, first, second, rope.Duration)
+		local ropeDuration = rope.Duration * (1 + (bonus.RopeTime or 0))
+		local data = makeRope(player, first, second, ropeDuration)
 		if not data then
 			payload.Shape = "Fizzle"
 			broadcast(payload)
 			return
 		end
 		payload.Shape = "Rope"
-		payload.Duration = rope.Duration
+		payload.Duration = ropeDuration
 		payload.Data = data
 	elseif shape.Id == "Bridge" then
-		payload.Data = makeBridge(player, list, positions, shape.Duration)
+		payload.Data = makeBridge(player, list, positions, duration)
 	elseif shape.Id == "Shield" then
-		payload.Data = makeShield(player, positions, shape.Duration)
+		payload.Data = makeShield(player, positions, duration, bonus.ShieldSize or 0)
 	elseif shape.Id == "Arrow" then
-		payload.Data = shootArrow(player, positions)
+		payload.Data =
+			shootArrow(player, positions, bonus.ArrowRange or 0, math.floor(bonus.ArrowPierce or 0))
 	end
 	broadcast(payload)
 end
@@ -490,6 +531,10 @@ end
 
 -- Weitere Schutz-Quellen (Schutzdreieck der Freunde, Schild des Drachen)
 local shieldChecks: { (position: Vector3) -> boolean } = {}
+
+function ConstellationService.setCageHandler(handler: (player: Player) -> boolean)
+	cageHandler = handler
+end
 
 function ConstellationService.addShieldCheck(check: (position: Vector3) -> boolean)
 	table.insert(shieldChecks, check)

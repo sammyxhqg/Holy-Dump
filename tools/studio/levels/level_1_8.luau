@@ -118,6 +118,8 @@ return function(Kit, Track)
 	t:stairsUp()
 	t:fallers(4, { Rise = 1 })
 	t:checkpoint()
+	-- Gefangener Stern: Schattenkäfig auf einer Insel abseits des Wegs
+	t:cage("StarWellIsle", "Snooze", -1)
 
 	-- 6: Splitter-Fähren ----------------------------------------------------------------------------
 	t:movers(2, { Mode = "Along", Span = 22, Period = 6 })

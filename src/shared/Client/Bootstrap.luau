@@ -49,9 +49,14 @@ function Bootstrap.start(options: Options)
 	require(Controllers.ShootingStarController).start()
 	require(Controllers.DevController).start()
 	require(Controllers.PartyController).start()
+	-- Sternwesen: eigene Sammlung und die Begleiter aller Spieler
+	require(Controllers.CreatureController).start()
+	require(Controllers.FollowerController).start()
 	-- Controller / Konsole: Menü-Auswahl und Vibration
 	require(Controllers.FocusController).start()
 	require(Controllers.HapticsController).start()
+	-- Entwickler: freie Kamera (Umschalt + F)
+	require(Controllers.FreecamController).start()
 
 	for _, controller in options.Controllers do
 		controller.start()

@@ -31,9 +31,9 @@ export type Layer = {
 local CloudSea = {
 	-- Mesh-Assets (assets/blender/build_clouds.py, hochgeladen über den Studio-Import)
 	Meshes = {
-		A = 72650634314083, -- runde Quellwolke
-		B = 130711196876116, -- lange Bank
-		C = 87018290967384, -- kleiner Bausch
+		A = 138037864992288, -- runde Quellwolke
+		B = 70659611178998, -- lange Bank
+		C = 86899301190200, -- kleiner Bausch
 	},
 	Wind = Vector3.new(2.6, 0, 1.1), -- Drift in Studs/s
 	Bob = 1.1, -- sanftes Heben und Senken (Studs)

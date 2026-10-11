@@ -96,6 +96,8 @@ return function(Kit, Track)
 	t:crossfire({ Interval = 3.0 })
 	t:bridge(46, "M", { Rise = 8 })
 	t:checkpoint()
+	-- Gefangener Stern: Schattenkäfig auf einer Insel abseits des Wegs
+	t:cage("ShadowShrineIsle", "Shell", 1)
 
 	-- 6: Wände und Wächter ----------------------------------------------------------------------
 	t:barrier()

@@ -85,6 +85,8 @@ return function(Kit, Track)
 	t:updraftUp(28, "M")
 	t:steps(5, { Zig = 4 })
 	t:checkpoint()
+	-- Gefangener Stern: Schattenkäfig auf einer Insel abseits des Wegs
+	t:cage("SeedBasketIsle", "Sprout", 1)
 
 	-- 6: zwei Pusteblumen hintereinander --------------------------------------------------------
 	t:ground("S")

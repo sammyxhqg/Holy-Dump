@@ -5,7 +5,7 @@
 --
 -- Nutzung (Studio-MCP, Edit-Mode):
 --   local Importer = require(<dieses Modul>)
---   Importer.import(require(<MeshData>.IslandMain))  --> { [Teilname] = assetId }
+--   Importer.import(<Mesh-Daten eines Assets>)  --> { [Teilname] = assetId }
 --   Importer.import(data, knownIds)  -- knownIds: schon hochgeladene Teile wiederverwenden
 --                                       (z. B. Lobby-Bäume im Gameplay-Place)
 
@@ -139,21 +139,16 @@ local WORLD_ASSETS = {
 
 -- Diese Assets sind reine Deko (keine Kollision, keine Schatten bei Kleinkram)
 local NO_COLLISION_ASSETS = {
-	IslandMain = true,
 	IslandSmall = true,
 	IslandTiny = true,
-	TelescopeTurret = true,
-	TelescopeTube = true,
 	StarFlower = true,
 	DecoStar = true,
 	Bush = true,
 	CrystalCluster = true,
 	Mushroom = true,
 	StarLamp = true,
-	Paths = true,
 }
-local SMALL_ASSETS =
-	{ StarFlower = true, Mushroom = true, StarLamp = true, CrystalCluster = true, Paths = true }
+local SMALL_ASSETS = { StarFlower = true, Mushroom = true, StarLamp = true, CrystalCluster = true }
 -- Tokens, die nie kollidieren (Laub, Leuchtflächen, Stoff)
 local NO_COLLISION_TOKENS = {
 	Leaf = true,
@@ -167,6 +162,10 @@ local NO_COLLISION_TOKENS = {
 	PortalRift = true,
 	Petal = true,
 	Spots = true,
+	-- Äste in der Krone, Moospolster, Pilzlamellen (Lobby-Natur): nichts, woran man hängen bleiben soll
+	LobbyBranch = true,
+	LobbyMoss = true,
+	LobbyGill = true,
 }
 
 local Importer = {}
@@ -221,6 +220,17 @@ local function style(
 		if own.transparency then
 			meshPart.Transparency = own.transparency
 		end
+		-- eigenes Material: MaterialVariant aus MaterialService (10_build_materials.luau).
+		-- Fehlt die Variante, zeigt Roblox das Grundmaterial.
+		if own.material then
+			local ok, material = pcall(function()
+				return (Enum.Material :: any)[own.material]
+			end)
+			if ok and material then
+				meshPart.Material = material
+				meshPart.MaterialVariant = own.variant or ""
+			end
+		end
 	end
 	meshPart.Anchored = true
 	local collide = not NO_COLLISION_ASSETS[assetName]
@@ -243,10 +253,12 @@ function Importer.import(data, knownIds: { [string]: number }?): { [string]: num
 		library.Name = "StarfallAssets"
 		library.Parent = ServerStorage
 	end
-	-- alte Vorlage gleichen Namens ersetzen, egal in welchem Ordner sie liegt
-	local old = library:FindFirstChild(data.asset, true)
-	if old then
-		old:Destroy()
+	-- alte Vorlagen gleichen Namens ersetzen, egal in welchem Ordner sie liegen. Nur Modelle:
+	-- Mesh-Teile heißen wie ihr Token und damit manchmal genauso wie ein Asset ("Pebble").
+	for _, item in library:GetDescendants() do
+		if item.Name == data.asset and item:IsA("Model") then
+			item:Destroy()
+		end
 	end
 	-- Zielordner aus assets/catalog.json (kommt mit den Mesh-Daten), z. B.
 	-- "World1/Level_1-3/Nature"

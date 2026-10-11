@@ -110,6 +110,46 @@ local Sounds: { [string]: SoundDef } = {
 	-- kurzes Motiv beim Scheitern (bis zum Upload: tiefer Hinweiston)
 	Death = { Id = ownOr("gs_death", own("ui_notice")), Group = "Sfx", Volume = 0.7 },
 	Blink = { Id = ownOr("gs_blink", own("sparkle")), Group = "Sfx", Volume = 0.35 },
+	-- Sammlung (Phase 5): eigene Sounds (tools/gen_collection_sounds.py), bis zum Upload mit Ersatz
+	CapsuleShake = { Id = ownOr("cl_capsule_shake", own("sf_snap")), Group = "Sfx", Volume = 0.55 },
+	CapsuleOpen = { Id = ownOr("cl_capsule_open", own("transition_whoosh")), Group = "Sfx", Volume = 0.7 },
+	Reveal = { Id = ownOr("cl_reveal", own("sparkle")), Group = "Sfx", Volume = 0.7 },
+	RevealRare = { Id = ownOr("cl_reveal_rare", own("sf_fanfare")), Group = "Sfx", Volume = 0.75 },
+	RevealNova = { Id = ownOr("cl_reveal_nova", own("sf_fanfare")), Group = "Sfx", Volume = 0.9 },
+	ForgeHammer = { Id = ownOr("cl_forge_hammer", own("sf_land")), Group = "Sfx", Volume = 0.75 },
+	ForgeDone = { Id = ownOr("cl_forge_done", own("sf_fanfare")), Group = "Sfx", Volume = 0.8 },
+	CageBreak = {
+		Id = ownOr("cl_cage_break", ownOr("cs_shatter", own("sf_snap"))),
+		Group = "Sfx",
+		Volume = 0.8,
+	},
+	TradeRequest = { Id = ownOr("cl_trade_request", own("ui_notice")), Group = "Sfx", Volume = 0.6 },
+	TradeDone = { Id = ownOr("cl_trade_done", own("sf_fanfare")), Group = "Sfx", Volume = 0.75 },
+	CreatureChirp = {
+		Id = ownOr("cl_chirp", own("sparkle")),
+		Group = "Sfx",
+		Volume = 0.3,
+		PlaybackSpeed = 1.3,
+	},
+	-- Rufe der legendären Sternwesen (Config.Creatures, Voice)
+	CreaturePhoenix = {
+		Id = ownOr("cl_voice_phoenix", own("sparkle")),
+		Group = "Sfx",
+		Volume = 0.4,
+		PlaybackSpeed = 0.8,
+	},
+	CreaturePolaris = {
+		Id = ownOr("cl_voice_polaris", own("sparkle")),
+		Group = "Sfx",
+		Volume = 0.4,
+		PlaybackSpeed = 1.5,
+	},
+	CreatureWhale = {
+		Id = ownOr("cl_voice_whale", own("sparkle")),
+		Group = "Sfx",
+		Volume = 0.45,
+		PlaybackSpeed = 0.55,
+	},
 	-- Koop (Phase 4): eigene Sounds, bis zum Upload mit Ersatzklängen
 	DragonForm = {
 		Id = ownOr("gs_dragon_form", ownOr("gs_roar", own("sf_fanfare"))),

@@ -21,6 +21,13 @@ local order = {
 			require(SharedServer.Party.PartyService).start("Lobby")
 		end,
 	},
+	-- Sternwesen: Sammlung, Kapseln, Schmiede (hier in der Sternwarte) und Tauschen
+	{
+		start = function()
+			require(SharedServer.CreatureService).start({ Shop = true })
+		end,
+	},
+	require(Services.TradeService),
 	-- vor PlayerService: legt beim Beitritt fest, wo der Spieler spawnt
 	require(Services.MapService),
 	require(Services.PlayerService),

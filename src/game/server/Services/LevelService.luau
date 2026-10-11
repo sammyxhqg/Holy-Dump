@@ -23,6 +23,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Capsules = require(Shared.Config.Capsules)
 local Coop = require(Shared.Config.Coop)
 local DragonFlight = require(Shared.Config.DragonFlight)
 local LevelTags = require(Shared.Config.LevelTags)
@@ -34,6 +35,7 @@ local Ragdoll = require(Shared.Gameplay.Ragdoll)
 local Signal = require(Shared.Util.Signal)
 
 local SharedServer = ServerScriptService:WaitForChild("Shared")
+local CreatureService = require(SharedServer.CreatureService)
 local DataService = require(SharedServer.Data.DataService)
 local PartyService = require(SharedServer.Party.PartyService)
 local Travel = require(SharedServer.Travel)
@@ -117,12 +119,15 @@ local function count(): number
 	return n
 end
 
-local function nearCharacter(player: Player, part: BasePart): boolean
+local function nearCharacter(player: Player, part: BasePart, magnet: boolean?): boolean
 	local root = rootOf(player)
 	if not root then
 		return false
 	end
-	local reach = LevelTags.TouchTolerance + part.Size.Magnitude / 2
+	-- (Sternwesen mit Magnet ziehen Sternenstaub von weiter her an)
+	local reach = LevelTags.TouchTolerance
+		+ part.Size.Magnitude / 2
+		+ (if magnet then CreatureService.bonus(player, "Magnet") else 0)
 	return (root.Position - part.Position).Magnitude <= reach
 end
 
@@ -309,6 +314,11 @@ local function spawnPlayer(player: Player, cframe: CFrame, extra: { [string]: an
 	end
 	setBubble(player, false)
 	placeCharacter(player, cframe)
+	-- Sternwesen können eine Schonfrist nach dem Wiedereinstieg geben
+	local guard = CreatureService.bonus(player, "RespawnGuard")
+	if session and guard > 0 then
+		session.shieldUntil = math.max(session.shieldUntil or 0, os.clock() + guard)
+	end
 	-- Der Client besitzt die Physik seiner Figur: er setzt Position, Blickrichtung
 	-- und Geschwindigkeit selbst (sonst fällt er mit altem Schwung weiter)
 	local payload: { [string]: any } = { Type = "Respawn", Spawn = cframe }
@@ -566,7 +576,7 @@ local function onCollect(player: Player, id: unknown)
 		return
 	end
 	local part = findPickup(id)
-	if not part or not nearCharacter(player, part) then
+	if not part or not nearCharacter(player, part, CollectionService:HasTag(part, LevelTags.Stardust)) then
 		return
 	end
 
@@ -637,6 +647,40 @@ local function nextLevelId(id: string): string?
 	return nil
 end
 
+-- Zusätzlicher Sternenstaub am Levelende: gemeinsam im Ziel und durch Sternwesen
+local function stardustBonus(player: Player, session: Session, coop: boolean): number
+	local share = (if coop then Coop.StardustBonus else 0) + CreatureService.bonus(player, "StardustBonus")
+	return math.floor(session.stardust * share + 0.5)
+end
+
+-- Einmalige Belohnungen nach einem geschafften Level: eine Kapsel für alle Scherben,
+-- nach dem Bosskampf ein festes Sternwesen und eine besondere Kapsel
+local function grantRewards(player: Player, id: string)
+	local def = Levels.ById[id]
+	local data = DataService.get(player)
+	local progress = data and data.Levels[id]
+	if not def or not progress then
+		return
+	end
+	local found = 0
+	for _, has in progress.Shards do
+		found += if has then 1 else 0
+	end
+	if def.Kind ~= "Boss" and def.Shards > 0 and found >= def.Shards then
+		CreatureService.once(player, "Shards:" .. id, function()
+			return CreatureService.grantCapsule(player, Capsules.Rewards.LevelComplete100, 1, "Shards:" .. id)
+		end)
+	end
+	if def.Kind == "Boss" then
+		CreatureService.once(player, "BossStar:" .. id, function()
+			return CreatureService.grant(player, Capsules.Rewards.BossCreature, "Reward", id) ~= nil
+		end)
+		CreatureService.once(player, "BossCapsule:" .. id, function()
+			return CreatureService.grantCapsule(player, Capsules.Rewards.BossVictory, 1, "Boss:" .. id)
+		end)
+	end
+end
+
 -- Auszeichnungen für das gemeinsame Ergebnis: wer hat was am meisten gemacht?
 local function awards(): { [Player]: { string } }
 	local result: { [Player]: { string } } = {}
@@ -697,7 +741,7 @@ local function finish(secretExit: boolean)
 	local members = {}
 	for player, session in sessions do
 		session.finished = true
-		local bonus = if coop then math.floor(session.stardust * Coop.StardustBonus + 0.5) else 0
+		local bonus = stardustBonus(player, session, coop)
 		table.insert(members, {
 			UserId = player.UserId,
 			Name = player.DisplayName,
@@ -720,7 +764,7 @@ local function finish(secretExit: boolean)
 		if session.bubble or session.dying then
 			spawnPlayer(player, spread(current.checkpoint, player))
 		end
-		local bonus = if coop then math.floor(session.stardust * Coop.StardustBonus + 0.5) else 0
+		local bonus = stardustBonus(player, session, coop)
 		local result = {
 			Type = "Result",
 			LevelId = id,
@@ -772,6 +816,7 @@ local function finish(secretExit: boolean)
 			end
 		end)
 		send(player, result)
+		grantRewards(player, id)
 	end
 	LevelService.Finished:Fire(id, coop)
 end
@@ -1068,6 +1113,10 @@ end
 function LevelService.isBubbled(player: Player): boolean
 	local session = sessions[player]
 	return session ~= nil and (session.bubble == true or session.dying == true)
+end
+
+function LevelService.getLevelId(): string?
+	return levelId
 end
 
 function LevelService.getLevel(): Model?

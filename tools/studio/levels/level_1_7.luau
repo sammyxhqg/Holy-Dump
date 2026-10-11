@@ -94,6 +94,8 @@ return function(Kit, Track)
 	t:movers(1, { Mode = "Lift", Span = 16, Period = 6 })
 	decks(4)
 	t:checkpoint()
+	-- Gefangener Stern: Schattenkäfig auf einer Insel abseits des Wegs
+	t:cage("KiteDeckIsle", "Scarf", -1)
 
 	-- 4: gegen und mit dem Wind ----------------------------------------------------------------
 	t:tailwind(4, { Gap = 19 })

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 
+local useApp = require(ReplicatedStorage.Shared.UI.Hooks.useApp)
 local useViewport = require(ReplicatedStorage.Shared.UI.Hooks.useViewport)
 
 local e = React.createElement
@@ -20,13 +21,17 @@ export type Props = {
 
 local function ScaledScreen(props: Props)
 	local scale = useViewport.useUIScale()
+	-- freie Kamera der Entwickler: keine UI im Bild
+	local hidden = useApp.useAppState(function(state)
+		return state.uiHidden
+	end)
 	return e("ScreenGui", {
 		DisplayOrder = props.DisplayOrder,
 		ScreenInsets = props.Insets,
 		IgnoreGuiInset = props.Insets == Enum.ScreenInsets.None,
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		Enabled = if props.Enabled == nil then true else props.Enabled,
+		Enabled = not hidden and (if props.Enabled == nil then true else props.Enabled),
 	}, {
 		Canvas = e("Frame", {
 			BackgroundTransparency = 1,

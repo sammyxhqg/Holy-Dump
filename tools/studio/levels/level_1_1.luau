@@ -73,6 +73,8 @@ return function(Kit, Track)
 	t:steps(4)
 	t:sweeper(70)
 	t:checkpoint()
+	-- Gefangener Stern: Schattenkäfig auf einer Insel abseits des Wegs
+	t:cage("TwinBloomIsle", "Twinkle", -1)
 
 	-- 4: Pollenstrom hinauf, bröckelnde und blinkende Blätter ---------------------------
 	t:ground("S")

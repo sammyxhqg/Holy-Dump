@@ -50,10 +50,32 @@ local Areas: { AreaDef } = {
 		Id = "Trading",
 		NameKey = "area.trading.name",
 		HintKey = "area.trading.hint",
-		Status = "ComingSoon",
+		Status = "Open",
+		Opens = "Trade",
 		Accent = "Mint",
 		Icon = "Trade",
 		PromptRadius = 18,
+	},
+	-- Sammlung (Phase 5): Kapsel-Maschine und Sternschmiede am Südweg
+	{
+		Id = "Capsules",
+		NameKey = "area.capsules.name",
+		HintKey = "area.capsules.hint",
+		Status = "Open",
+		Opens = "Capsules",
+		Accent = "Cyan",
+		Icon = "Creature",
+		PromptRadius = 12,
+	},
+	{
+		Id = "Forge",
+		NameKey = "area.forge.name",
+		HintKey = "area.forge.hint",
+		Status = "Open",
+		Opens = "Forge",
+		Accent = "Coral",
+		Icon = "Fire",
+		PromptRadius = 12,
 	},
 }
 

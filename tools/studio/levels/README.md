@@ -27,6 +27,9 @@ Zuordnung in `assets/catalog.json`).
 - **Gefahren:** `thorns`, `thornFence`, `sweeper`, `hazard`, `wind` (Zone, optional als Böen).
 - **Sternbilder:** `starPoint` (Brücke, Schild, Pfeil), `ropeStar` (zwei davon = Sternenseil).
 - **Schatten:** `enemy`, `spitter`, `archer` (zielt, kündigt an), `barrier`.
+- **Gefangene Sterne:** `cageIsle` + `starCage(boden, rotY, "<Sternwesen-Id>")` – Schattenkäfig
+  mit zwei violetten Käfigsternen; wer sie verbindet, befreit das Sternwesen (einmal pro
+  Spielstand, `CageService`). Im Streckenbau: `t:cage("<Insel-Asset>", "<Sternwesen-Id>", seite)`.
 - **Ablauf:** `start`, `checkpoint`, `goal`, `secretGoal`, `stardust`, `dustLine/Arc/Ring`,
   `shard`, `messageTrail`.
 - **Stimmung:** `deco`, `scatter`, `scatterBox`, `lamp` (Deko mit Licht), `light`, `fireflies`,
@@ -107,6 +110,28 @@ Himmel, Licht und Musik eines Levels stehen in `Config.LevelLooks` (`Sky`) und
 6. Zum Testen `StudioTestLevel` in `src/shared/Config/Places.luau` setzen
    (`StudioMockData = true` schont den echten Spielstand, `StudioMockComplete = true`
    beginnt mit allem geschafft).
+
+## Neues Sternwesen / neue Kapsel anlegen
+
+Sternwesen (Begleiter) und Kapseln sind reine Daten:
+
+1. `src/shared/Config/Creatures.luau`: Eintrag in `List` (Id, Seltenheit, Fähigkeiten, `Source`
+   für den Hinweis im Sternenkatalog).
+2. Modell gleichen Namens in `assets/blender/build_creatures.py` bauen, exportieren, im
+   Katalog (`assets/catalog.json`, Pfad `Characters/Creatures`) eintragen, in **beiden** Places
+   importieren und `tools/studio/08_build_creatures.luau` ausführen (legt die Modelle nach
+   `ReplicatedStorage.Creatures`).
+3. Texte: `creature.<Id>.name` und `creature.<Id>.desc` in `Locale/de.luau` und `en.luau`.
+4. Quelle festlegen: in eine Kapsel legen (`src/shared/Config/Capsules.luau`, `Pool` oder
+   `Featured`) oder als gefangenen Stern in ein Level (`t:cage(...)`, siehe oben).
+
+Neue Kapsel: Eintrag in `Capsules.List` (Preis, Gewichte je Seltenheit, `Pool`, optional
+`Featured` mit fester Chance und `From`/`Until` für Saison-Kapseln) plus `capsule.<Id>.name`.
+Die angezeigten Chancen rechnet `CapsuleCore.odds` aus genau diesen Daten – es gibt keine
+zweite Stelle, die man nachziehen müsste. Meilensteine des Katalogs: `Config.Trading.Milestones`.
+
+Die Geräte der Sternwarte (Kapsel-Maschine, Sternschmiede, Trading-Platz) stellt
+`tools/studio/09_build_collection.luau` im Lobby-Place auf.
 
 ## Neue Cutscene anlegen
 

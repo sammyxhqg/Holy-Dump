@@ -1,13 +1,13 @@
 --!strict
 -- Menü-Buttons im Lobby-HUD. Jeder Eintrag öffnet einen Screen über seine Id.
--- Phase 1: alle außer Settings sind Platzhalter-Screens.
+-- "Placeholder" sind Menüs, die erst in späteren Phasen gefüllt werden.
 
 export type HudMenu = {
 	Id: string,
 	LabelKey: string,
 	Icon: string, -- Schlüssel in Config.Icons
 	Accent: string, -- Schlüssel in Theme.Colors
-	Screen: "Settings" | "Memories" | "Placeholder",
+	Screen: "Settings" | "Memories" | "Creatures" | "Catalog" | "Placeholder",
 	KeyCode: Enum.KeyCode?, -- PC-Shortcut
 }
 
@@ -17,15 +17,15 @@ local Menus: { HudMenu } = {
 		LabelKey = "hud.creatures",
 		Icon = "Creature",
 		Accent = "Pink",
-		Screen = "Placeholder",
+		Screen = "Creatures",
 		KeyCode = Enum.KeyCode.C,
 	},
 	{
-		Id = "Inventory",
-		LabelKey = "hud.inventory",
+		Id = "Catalog",
+		LabelKey = "hud.catalog",
 		Icon = "Bag",
 		Accent = "Cyan",
-		Screen = "Placeholder",
+		Screen = "Catalog",
 		KeyCode = Enum.KeyCode.B,
 	},
 	{

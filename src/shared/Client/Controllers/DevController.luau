@@ -27,6 +27,13 @@ function DevController.resetData()
 	end
 end
 
+-- Testmaterial für die Sammlung: "GrantStardust", "GrantCapsules" oder "GrantCreatures"
+function DevController.grant(action: string)
+	if DevController.isDeveloper() then
+		Net.event(Net.Events.DevAction):FireServer(action)
+	end
+end
+
 -- Alle Lobby-Server sofort neu starten (nach dem Veröffentlichen eines Updates)
 function DevController.restartLobbies()
 	if DevController.isDeveloper() then
@@ -38,6 +45,8 @@ function DevController.start()
 	Net.event(Net.Events.DevResult).OnClientEvent:Connect(function(action, ok)
 		if action == "RestartLobbies" then
 			ToastController.show(if ok then "dev.restart.done" else "dev.restart.failed")
+		elseif action == "Grant" then
+			ToastController.show(if ok then "dev.grant.done" else "dev.grant.failed")
 		elseif action == "ResetData" then
 			ToastController.show(if ok then "dev.reset.done" else "dev.reset.failed")
 			if ok then

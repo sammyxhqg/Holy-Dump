@@ -95,6 +95,8 @@ return function(Kit, Track)
 	t:ground("L")
 	t:rope(50, "M")
 	t:checkpoint("L")
+	-- Gefangener Stern: Schattenkäfig auf einer Insel abseits des Wegs
+	t:cage("HangingNestIsle", "Acorn", -1)
 
 	-- 6: bröckelnde Nadeln -------------------------------------------------------------------------
 	t:fallers(5, { Rise = 1 })

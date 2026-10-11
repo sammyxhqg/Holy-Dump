@@ -39,6 +39,13 @@ local Events = table.freeze({
 	BossAction = "BossAction", -- C->S: Bosskampf (IntroDone)
 
 	-- Koop (Phase 4)
+	-- Sternwesen (Phase 5)
+	CreatureAction = "CreatureAction", -- C->S: Equip | Unequip | Lock | Open (Kapsel) | Forge | Claim | Sync
+	CreatureState = "CreatureState", -- S->C: Sammlung (State), Opened, Forged, Gained, Claimed, Error
+	TradeAction = "TradeAction", -- C->S: Allow | Request | Accept | Decline | Offer | Ready | Confirm | Cancel
+	TradeState = "TradeState", -- S->C: Request, RequestGone, Session, Closed, Error
+	Announce = "Announce", -- S->C: Banner für alle (z. B. jemand hat eine Supernova gefunden)
+	CageAction = "CageAction", -- C->S: gefangenen Stern befreien (Level)
 	DragonAction = "DragonAction", -- C->S: Flug als Sternbild-Drache (Fire Ursprung Richtung | Shield)
 	CutsceneVote = "CutsceneVote", -- C->S: Cutscene überspringen (Stimme) | Done
 	CutsceneSync = "CutsceneSync", -- S->C: Cutscene für alle starten / Abstimmung / überspringen
@@ -58,6 +65,9 @@ local Limits: { [string]: { Rate: number, Burst: number } } = {
 	PartyAction = { Rate = 3, Burst = 8 },
 	CutsceneVote = { Rate = 2, Burst = 6 },
 	DragonAction = { Rate = 4, Burst = 8 },
+	CreatureAction = { Rate = 4, Burst = 10 },
+	TradeAction = { Rate = 5, Burst = 12 },
+	CageAction = { Rate = 1, Burst = 3 },
 	DevAction = { Rate = 1, Burst = 3 },
 }
 

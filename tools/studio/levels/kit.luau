@@ -48,6 +48,14 @@ function Kit.new(levelId: string, options: { [string]: any }?)
 	local self = setmetatable({}, Kit)
 	self.levelId = levelId
 	self.library = ServerStorage:WaitForChild("StarfallAssets")
+	-- Vorlagen nach Namen. Nur Modelle: Mesh-Teile heißen wie ihr Token und damit manchmal
+	-- genauso wie ein Asset (z. B. "Pebble", "Crystal").
+	self.templates = {}
+	for _, item in self.library:GetDescendants() do
+		if item:IsA("Model") and not self.templates[item.Name] then
+			self.templates[item.Name] = item
+		end
+	end
 	self.model = Instance.new("Model")
 	self.model.Name = levelId
 	self.model:SetAttribute("VoidHeight", (options and options.VoidHeight) or -60)
@@ -72,7 +80,7 @@ end
 
 -- Asset klonen und an cframe setzen (Pivot = Blender-Ursprung)
 function Kit:asset(name: string, cframe: CFrame, parent: Instance?, scale: number?): Model
-	local template = self.library:FindFirstChild(name, true)
+	local template = self.templates[name]
 	assert(template, `Asset fehlt in ServerStorage.StarfallAssets: {name}`)
 	local model = template:Clone()
 	if scale and scale ~= 1 then
@@ -464,7 +472,7 @@ end
 function Kit:lilyPad(position: Vector3, offset: Vector3, period: number?, phase: number?)
 	local holder = Instance.new("Model")
 	holder.Name = "LilyPad"
-	local s, cf = flatCylinder(position + Vector3.new(0, 0.2, 0), 4.8, 1.2)
+	local s, cf = flatCylinder(position, 4.8, 1.2)
 	local collider = self:collider(Enum.PartType.Cylinder, s, cf, holder)
 	holder.PrimaryPart = collider
 	local visual = self:asset("LilyPad", CFrame.new(position) * rot(math.random(0, 359)), holder)
@@ -578,7 +586,7 @@ function Kit:blinkLeaf(position: Vector3, period: number, phase: number, onTime:
 	local holder = Instance.new("Model")
 	holder.Name = "BlinkLeaf"
 	local frame = CFrame.new(position) * rot(rotY)
-	self:collider(Enum.PartType.Block, Vector3.new(8.6, 0.8, 5.8), frame * CFrame.new(0, -0.3, 0), holder)
+	self:collider(Enum.PartType.Block, Vector3.new(8.6, 0.8, 5.8), frame * CFrame.new(0, -0.4, 0), holder)
 	local visual = self:asset("BlinkLeaf", frame, holder)
 	for _, part in visual:GetDescendants() do
 		if part:IsA("BasePart") then
@@ -1678,6 +1686,85 @@ function Kit:scatterBox(
 			random:NextNumber(minScale or 0.8, maxScale or 1.25)
 		)
 	end
+end
+
+---------------------------------------------------------------------------
+-- Gefangene Sterne (Sternwesen, Config.Creatures): Schattenkäfig auf eigener Insel
+---------------------------------------------------------------------------
+
+-- Insel eines Käfigs (begehbar: Radius 7.5 um center, Oberkante bei center.Y). Jedes Level
+-- hat seine eigene (assets/blender/build_friends.py, Bibliothek World1/Friends).
+function Kit:cageIsle(name: string, center: Vector3, rotY: number?, float: boolean?)
+	local model = self:asset(name, CFrame.new(center) * rot(rotY), self.folders.Ground)
+	local size, cframe = flatCylinder(center, 7.5, 3)
+	self:collider(Enum.PartType.Cylinder, size, cframe)
+	if float then
+		self:floatGlow(model, 6)
+	else
+		self:support(center - Vector3.new(0, 8, 0), 3.2)
+	end
+	self:count("CageIsle")
+end
+
+-- Schattenkäfig mit einem gefangenen Stern (creatureId = Id in Config.Creatures). ground =
+-- Boden unter dem Käfig, das Schloss zeigt in Richtung rotY. Links und rechts stehen zwei
+-- Käfigsterne: wer sie verbindet, sprengt den Käfig (CageService).
+function Kit:starCage(ground: Vector3, rotY: number?, creatureId: string)
+	local frame = CFrame.new(ground) * rot(rotY)
+	local model = self:asset("ShadowCage", frame, self.folders.Gameplay)
+	local size, cframe = flatCylinder(ground + Vector3.new(0, 5.4, 0), 2.5, 5.4)
+	local wall = self:collider(Enum.PartType.Cylinder, size, cframe, model)
+	wall.Name = "CageWall"
+	-- der gefangene Stern schwebt in der Mitte
+	local captive = self:asset(creatureId, frame * CFrame.new(0, 2.7, 0), model, 0.85)
+	captive.Name = "Captive"
+	local glow = Instance.new("Part")
+	glow.Name = "CageLight"
+	glow.Size = Vector3.one
+	glow.CFrame = frame * CFrame.new(0, 2.7, 0)
+	glow.Anchored = true
+	glow.CanCollide = false
+	glow.CanQuery = false
+	glow.CanTouch = false
+	glow.Transparency = 1
+	glow.Parent = model
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 226, 150)
+	light.Brightness = 1.1
+	light.Range = 14
+	light.Parent = glow
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = AssetIds.Images.fx_sparkle or AssetIds.Images.fx_star or ""
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 236, 170))
+	sparks.LightEmission = 1
+	sparks.LightInfluence = 0
+	sparks.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.3, 0.6),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	sparks.Transparency = NumberSequence.new(0.1, 1)
+	sparks.Lifetime = NumberRange.new(0.8, 1.4)
+	sparks.Speed = NumberRange.new(1, 3)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Rate = 9
+	sparks.Parent = glow
+	tag(sparks, "SF_Particle")
+	tag(model, "SF_StarCage", { Creature = creatureId })
+
+	-- zwei Käfigsterne (violett statt golden: sie tragen kein Sternbild, sie öffnen den Käfig)
+	local ids = { "CageA", "CageB" }
+	for index, side in { -1, 1 } do
+		local position = (frame * CFrame.new(side * 5.2, 5.0, 1.2)).Position
+		self:starPoint(position, ids[index], ids[3 - index])
+		local star = self.model:FindFirstChild("StarPoint_" .. ids[index], true)
+		if star and star:IsA("BasePart") then
+			star:SetAttribute("Cage", true)
+			star.Color = Color3.fromRGB(214, 170, 255)
+		end
+	end
+	self:teach("CageA", "Cage", ids)
+	self:count("StarCage")
 end
 
 ---------------------------------------------------------------------------

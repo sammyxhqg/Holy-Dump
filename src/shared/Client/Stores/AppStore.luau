@@ -30,6 +30,8 @@ export type AppState = {
 	-- Letzte Eingabeart für Hinweise und Gamepad-Auswahl
 	input: "Touch" | "Keyboard" | "Gamepad",
 	travel: Travel?,
+	-- die gesamte UI ist ausgeblendet (freie Kamera der Entwickler)
+	uiHidden: boolean,
 }
 
 local AppStore = Store.new({
@@ -42,6 +44,7 @@ local AppStore = Store.new({
 	quality = "High",
 	input = "Keyboard",
 	travel = nil,
+	uiHidden = false,
 } :: AppState)
 
 return AppStore

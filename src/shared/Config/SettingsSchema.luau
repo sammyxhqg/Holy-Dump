@@ -85,6 +85,14 @@ local Settings: { SettingDef } = {
 		LabelKey = "settings.vibration",
 		Default = true,
 	},
+	-- Tauschanfragen anderer Spieler annehmen (Config.Trading.SettingId)
+	{
+		Id = "TradeRequests",
+		Kind = "Toggle",
+		Category = "Controls",
+		LabelKey = "settings.tradeRequests",
+		Default = true,
+	},
 	{
 		Id = "Language",
 		Kind = "Choice",

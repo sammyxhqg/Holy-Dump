@@ -3,6 +3,13 @@
 -- Neue Felder kommen in die Vorlage (ProfileStore ergänzt fehlende Felder
 -- automatisch per Reconcile). Strukturänderungen bekommen eine Migration.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CreatureCore = require(Shared.Gameplay.CreatureCore)
+local Creatures = require(Shared.Config.Creatures)
+local TradeCore = require(Shared.Gameplay.TradeCore)
+
 export type LevelProgress = {
 	Completed: boolean,
 	Shards: { [string]: boolean }, -- Scherben-Id -> eingesammelt
@@ -36,9 +43,31 @@ export type PlayerData = {
 		Deaths: number,
 	},
 	Coop: CoopStats,
+
+	-- Phase 5: Sternwesen (Regeln in Shared.Gameplay.CreatureCore / TradeCore)
+	Creatures: { [string]: CreatureCore.Creature }, -- eindeutige Id (UUID) -> Sternwesen
+	Equipped: { string }, -- drei Plätze mit Sternwesen-Ids, "" = leer
+	InventorySlots: number,
+	Catalog: {
+		Seen: { [string]: boolean }, -- Art -> schon einmal besessen
+		Nova: { [string]: boolean }, -- Art -> als Supernova besessen
+		Claimed: { [string]: boolean }, -- Meilenstein -> Belohnung abgeholt
+	},
+	Capsules: { [string]: number }, -- Kapsel-Id -> ungeöffnete Kapseln im Besitz
+	Cages: { [string]: boolean }, -- Level-Id -> gefangener Stern befreit
+	Rewards: { [string]: boolean }, -- einmalige Belohnungen (Schlüssel -> vergeben)
+	Titles: { [string]: boolean }, -- freigeschaltete Titel
+	AppliedTrades: { [string]: number }, -- Tausch-Id -> Zeitpunkt (schon gebucht)
+	Trades: { TradeCore.HistoryEntry }, -- letzte Tausche, jüngster zuerst
+	PlayTime: number, -- Sekunden im Spiel (Tauschen erst ab einer Mindestspielzeit)
+	Collection: {
+		Capsules: number, -- geöffnete Kapseln
+		Trades: number,
+		Forges: number, -- Verschmelzungen
+	},
 }
 
-local VERSION = 4
+local VERSION = 5
 
 local Template: PlayerData = {
 	Version = VERSION,
@@ -59,6 +88,18 @@ local Template: PlayerData = {
 		Rescues = 0,
 		Dragons = 0,
 	},
+	Creatures = {},
+	Equipped = { "", "", "" },
+	InventorySlots = Creatures.InventorySlots,
+	Catalog = { Seen = {}, Nova = {}, Claimed = {} },
+	Capsules = {},
+	Cages = {},
+	Rewards = {},
+	Titles = {},
+	AppliedTrades = {},
+	Trades = {},
+	PlayTime = 0,
+	Collection = { Capsules = 0, Trades = 0, Forges = 0 },
 }
 
 -- Migrationen[n] hebt Daten von Version n auf n + 1.
@@ -108,6 +149,36 @@ local Migrations: { [number]: (data: any) -> () } = {
 		end
 	end,
 }
+
+-- 4 -> 5 (Phase 5): Sternwesen, Kapseln, Katalog, Tausch-Verlauf. Die neuen Tabellen legt
+-- Reconcile aus der Vorlage an; hier nur absichern, falls ein Feld den falschen Typ hat.
+Migrations[4] = function(data)
+	for _, key in { "Creatures", "Capsules", "Cages", "Rewards", "Titles", "AppliedTrades", "Trades" } do
+		if type(data[key]) ~= "table" then
+			data[key] = {}
+		end
+	end
+	if type(data.Equipped) ~= "table" then
+		data.Equipped = { "", "", "" }
+	end
+	if type(data.Catalog) ~= "table" then
+		data.Catalog = { Seen = {}, Nova = {}, Claimed = {} }
+	end
+	for _, key in { "Seen", "Nova", "Claimed" } do
+		if type(data.Catalog[key]) ~= "table" then
+			data.Catalog[key] = {}
+		end
+	end
+	if type(data.InventorySlots) ~= "number" then
+		data.InventorySlots = Creatures.InventorySlots
+	end
+	if type(data.PlayTime) ~= "number" then
+		data.PlayTime = 0
+	end
+	if type(data.Collection) ~= "table" then
+		data.Collection = { Capsules = 0, Trades = 0, Forges = 0 }
+	end
+end
 
 local Schema = {}
 
