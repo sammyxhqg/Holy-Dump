@@ -16,8 +16,9 @@ local Events = table.freeze({
 	TravelFailed = "TravelFailed", -- S->C: Teleport ging schief (Grund)
 	CutsceneSeen = "CutsceneSeen", -- C->S: Cutscene wurde angesehen (id)
 	MapAction = "MapAction", -- C->S: Weltkarte (Enter | Leave | AtNode id | Revealed id)
-	DevAction = "DevAction", -- C->S: Entwickler-Werkzeug (ResetData), Server prüft die Berechtigung
-	DevResult = "DevResult", -- S->C: Ergebnis eines Entwickler-Werkzeugs (Aktion, ok)
+	DevAction = "DevAction", -- C->S: Entwickler-Werkzeug (ResetData, Gift, Message ...), Server prüft die Berechtigung
+	DevResult = "DevResult", -- S->C: Ergebnis eines Entwickler-Werkzeugs (Aktion, ok) | Received (Menge)
+	DevMessage = "DevMessage", -- S->C: Nachricht eines Entwicklers an alle (UserId, Name, Display, Text)
 	ServerUpdate = "ServerUpdate", -- S->C: Lobby startet nach einem Update neu (Restart | Go | Return | Failed)
 
 	-- Party (Phase 4)

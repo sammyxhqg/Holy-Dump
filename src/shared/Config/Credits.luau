@@ -8,8 +8,8 @@ export type CreditEntry = {
 }
 
 local Credits: { CreditEntry } = {
-	{ RoleKey = "credits.role.creator", Names = { "SammyxHQG" } },
-	{ RoleKey = "credits.role.design", Names = { "SammyxHQG" } },
+	{ RoleKey = "credits.role.creator", Names = { "SammyxHQ" } },
+	{ RoleKey = "credits.role.design", Names = { "SammyxHQ" } },
 	{ RoleKey = "credits.role.tech", Names = { "Rojo", "React-Lua (jsdotlua)", "Blender" } },
 	{ RoleKey = "credits.role.thanks", NameKeys = { "credits.thanks.players" } },
 }

@@ -36,6 +36,8 @@ local OBSERVATORY = Vector3.new(0, PLATEAU_HEIGHT, 0)
 local OBS_ROOF = 20 -- Oberkante des Tambours über dem Plateau: hier sitzt die Kuppel
 local WARM = Color3.fromHex("#FFC56B")
 
+local ANIMATED_TAGS = { "SF_Bob", "SF_Spin", "SF_Sway", "SF_Telescope" }
+
 local Dresser = {}
 
 local rng: Random
@@ -910,6 +912,22 @@ local function buildAmbientParticles(parent: Instance)
 	})
 end
 
+-- Modelle, die der Client bewegt (WorldAnimationController), als Einheit streamen: sonst
+-- kommen ihre Teile einzeln an, während die Animation schon läuft, und stehen versetzt
+-- (das Teleskop zerfiel so in Rohr hier, Ringe und Linse dort).
+local function streamAsUnits(parent: Instance)
+	for _, model in parent:GetDescendants() do
+		if model:IsA("Model") then
+			for _, tag in ANIMATED_TAGS do
+				if CollectionService:HasTag(model, tag) then
+					model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+					break
+				end
+			end
+		end
+	end
+end
+
 function Dresser.build(seed: number?)
 	rng = Random.new(seed or 2026)
 	lampCount = 0
@@ -931,6 +949,7 @@ function Dresser.build(seed: number?)
 	buildMiniIslands(root)
 	buildSkyStars(root)
 	buildAmbientParticles(root)
+	streamAsUnits(root)
 
 	root.Parent = lobby
 	return Dresser.stats()

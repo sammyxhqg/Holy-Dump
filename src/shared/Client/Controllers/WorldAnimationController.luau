@@ -6,6 +6,12 @@
 --   SF_Sway      – wiegt sich im Wind     (SwayAngle in Grad, SwaySpeed)
 --   SF_Twinkle   – funkelt (Licht/Neon)   (TwinkleSpeed)
 --   SF_Telescope – Model mit Kind-Models "Turret" und "Tube", schwenkt langsam
+--
+-- Streaming (Lobby): Die Teile eines Modells können später ankommen als das Modell selbst.
+-- Sie stehen dann in der Ausgangslage (der Server bewegt nichts), während das Modell hier
+-- schon bewegt ist – ohne Korrektur blieben sie für immer versetzt. Darum nimmt
+-- adoptLate() solche Nachzügler in die aktuelle Lage mit. Die Bau-Skripte stellen bewegte
+-- Modelle zusätzlich auf ModelStreamingMode.Atomic (alle Teile kommen zusammen an).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,6 +24,7 @@ type Entry = {
 	instance: PVInstance,
 	base: CFrame,
 	seed: number,
+	late: RBXScriptConnection?,
 }
 
 type TelescopeEntry = {
@@ -27,6 +34,7 @@ type TelescopeEntry = {
 	turretBase: CFrame,
 	tubeOffset: CFrame,
 	seed: number,
+	late: { RBXScriptConnection },
 }
 
 type TwinkleEntry = {
@@ -54,13 +62,26 @@ local function seedFor(instance: Instance): number
 	return (position.X * 0.137 + position.Z * 0.071) % (math.pi * 2)
 end
 
+-- Teile, die erst nach dem Anmelden in owner ankommen (Streaming), aus der Ausgangslage
+-- (base = Pivot beim Anmelden) in die aktuelle Lage des Modells setzen. except: Teile
+-- darunter gehören einem eigenen, anders bewegten Modell.
+local function adoptLate(owner: Model, base: CFrame, except: Instance?): RBXScriptConnection
+	return owner.DescendantAdded:Connect(function(part: Instance)
+		if part:IsA("BasePart") and not (except and part:IsDescendantOf(except)) then
+			part.CFrame = owner:GetPivot() * base:ToObjectSpace(part.CFrame)
+		end
+	end)
+end
+
 local function track(tag: string, registry: { [Instance]: Entry })
 	local function add(instance: Instance)
 		if instance:IsA("PVInstance") then
+			local base = instance:GetPivot()
 			registry[instance] = {
 				instance = instance,
-				base = instance:GetPivot(),
+				base = base,
 				seed = seedFor(instance),
+				late = if instance:IsA("Model") then adoptLate(instance, base) else nil,
 			}
 		end
 	end
@@ -69,6 +90,10 @@ local function track(tag: string, registry: { [Instance]: Entry })
 	end
 	CollectionService:GetInstanceAddedSignal(tag):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(instance)
+		local entry = registry[instance]
+		if entry and entry.late then
+			entry.late:Disconnect()
+		end
 		registry[instance] = nil
 	end)
 end
@@ -112,13 +137,16 @@ local function trackTelescopes()
 			return
 		end
 		local turretBase = turret:GetPivot()
+		local tubeBase = tube:GetPivot()
 		telescopes[instance] = {
 			model = instance,
 			turret = turret,
 			tube = tube,
 			turretBase = turretBase,
-			tubeOffset = turretBase:ToObjectSpace(tube:GetPivot()),
+			tubeOffset = turretBase:ToObjectSpace(tubeBase),
 			seed = math.random() * 10,
+			-- Kuppel und Rohr schwenken verschieden: jedes nimmt seine eigenen Nachzügler mit
+			late = { adoptLate(turret, turretBase, tube), adoptLate(tube, tubeBase) },
 		}
 	end
 	for _, instance in CollectionService:GetTagged("SF_Telescope") do
@@ -126,6 +154,12 @@ local function trackTelescopes()
 	end
 	CollectionService:GetInstanceAddedSignal("SF_Telescope"):Connect(add)
 	CollectionService:GetInstanceRemovedSignal("SF_Telescope"):Connect(function(instance)
+		local entry = telescopes[instance]
+		if entry then
+			for _, connection in entry.late do
+				connection:Disconnect()
+			end
+		end
 		telescopes[instance] = nil
 	end)
 end

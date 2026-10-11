@@ -2,7 +2,9 @@
 -- Einstellungen, vollständig aus Config.SettingsSchema aufgebaut.
 -- Änderungen greifen sofort (Controller hören auf den SettingsStore).
 -- Entwickler (Config.Developers) sehen unten zusätzlich den Abschnitt
--- "Entwickler" mit Werkzeugen wie "Spielstand zurücksetzen".
+-- "Entwickler" mit Werkzeugen wie "Spielstand zurücksetzen", "Geschenke verteilen" und
+-- "Nachricht an alle" (eigene Panels, Screens/DevGiftMenu und DevMessageMenu – sie ersetzen
+-- die Einstellungen, solange sie offen sind).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,11 +14,11 @@ local SettingsSchema = require(ReplicatedStorage.Shared.Config.SettingsSchema)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 
 local SettingsStore = require(ReplicatedStorage.Shared.Client.Stores.SettingsStore)
-local Button = require(ReplicatedStorage.Shared.UI.Components.Button)
 local DevController = require(ReplicatedStorage.Shared.Client.Controllers.DevController)
+local DevGiftMenu = require(script.Parent.DevGiftMenu)
+local DevMessageMenu = require(script.Parent.DevMessageMenu)
 local FreecamController = require(ReplicatedStorage.Shared.Client.Controllers.FreecamController)
-local Icon = require(ReplicatedStorage.Shared.UI.Components.Icon)
-local Label = require(ReplicatedStorage.Shared.UI.Components.Label)
+local MenuRows = require(ReplicatedStorage.Shared.UI.Components.MenuRows)
 local Modal = require(ReplicatedStorage.Shared.UI.Components.Modal)
 local Selector = require(ReplicatedStorage.Shared.UI.Components.Selector)
 local Slider = require(ReplicatedStorage.Shared.UI.Components.Slider)
@@ -24,6 +26,10 @@ local Toggle = require(ReplicatedStorage.Shared.UI.Components.Toggle)
 local useApp = require(ReplicatedStorage.Shared.UI.Hooks.useApp)
 
 local e = React.createElement
+
+local SectionHeader = MenuRows.SectionHeader
+local ConfirmRow = MenuRows.ConfirmRow
+local ActionRow = MenuRows.ActionRow
 
 local function Control(props: { Def: SettingsSchema.SettingDef, Value: any, T: (string) -> string })
 	local def = props.Def
@@ -64,163 +70,8 @@ local function Row(props: { Def: SettingsSchema.SettingDef, LayoutOrder: number 
 	local t = useApp.useLocale()
 	local value = useApp.useSetting(props.Def.Id)
 
-	return e("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, Theme.Size.RowHeight),
-		LayoutOrder = props.LayoutOrder,
-	}, {
-		Line = e("Frame", {
-			BackgroundColor3 = Theme.Colors.Brass,
-			BackgroundTransparency = 0.85,
-			BorderSizePixel = 0,
-			Size = UDim2.new(1, 0, 0, 1),
-			Position = UDim2.fromScale(0, 1),
-			AnchorPoint = Vector2.new(0, 1),
-		}),
-		Name = e(Label, {
-			Text = t(props.Def.LabelKey),
-			Font = Theme.Fonts.BodyBold,
-			TextSize = Theme.TextSize.Body,
-			TextColor3 = Theme.Colors.Cream,
-			XAlignment = Enum.TextXAlignment.Left,
-			Wrapped = true,
-			Size = UDim2.new(0.42, 0, 1, 0),
-		}),
-		Control = e("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(0.58, 0, 1, 0),
-			Position = UDim2.fromScale(1, 0),
-			AnchorPoint = Vector2.new(1, 0),
-		}, {
-			Layout = e("UIListLayout", {
-				HorizontalAlignment = Enum.HorizontalAlignment.Right,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-			}),
-			Widget = e(Control, { Def = props.Def, Value = value, T = t }),
-		}),
-	})
-end
-
--- Abschnitts-Überschrift: kleiner Stern, Titel in Messing, auslaufende Linie
-local function SectionHeader(props: { Text: string, First: boolean, LayoutOrder: number })
-	return e("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, if props.First then 26 else 44),
-		LayoutOrder = props.LayoutOrder,
-	}, {
-		Row = e("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 22),
-			Position = UDim2.fromScale(0, 1),
-			AnchorPoint = Vector2.new(0, 1),
-		}, {
-			Layout = e("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-				SortOrder = Enum.SortOrder.LayoutOrder,
-				Padding = UDim.new(0, Theme.Spacing.S),
-			}),
-			Star = e(Icon, { Name = "Star", Size = UDim2.fromOffset(16, 16), LayoutOrder = 1 }),
-			Text = e(Label, {
-				Text = string.upper(props.Text),
-				Font = Theme.Fonts.Display,
-				TextSize = Theme.TextSize.Small,
-				TextColor3 = Theme.Colors.Brass,
-				AutomaticSize = Enum.AutomaticSize.X,
-				Size = UDim2.fromScale(0, 1),
-				LayoutOrder = 2,
-			}),
-			Line = e("Frame", {
-				BackgroundColor3 = Theme.Colors.Brass,
-				BackgroundTransparency = 0.6,
-				BorderSizePixel = 0,
-				Size = UDim2.new(0.6, 0, 0, 1),
-				LayoutOrder = 3,
-			}),
-		}),
-	})
-end
-
--- Zeile mit einem Knopf, der erst beim zweiten Drücken auslöst (Sicherheitsfrage)
-local function ConfirmRow(props: {
-	Label: string,
-	ButtonText: string,
-	ConfirmText: string,
-	LayoutOrder: number,
-	OnConfirmed: () -> (),
-})
-	local armed, setArmed = React.useState(false)
-	-- nach ein paar Sekunden ohne zweites Drücken wieder entschärfen
-	React.useEffect(function()
-		if not armed then
-			return
-		end
-		local thread = task.delay(4, setArmed, false)
-		return function()
-			task.cancel(thread)
-		end
-	end, { armed })
-
-	return e("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, Theme.Size.RowHeight),
-		LayoutOrder = props.LayoutOrder,
-	}, {
-		Name = e(Label, {
-			Text = props.Label,
-			Font = Theme.Fonts.BodyBold,
-			TextSize = Theme.TextSize.Body,
-			TextColor3 = Theme.Colors.Cream,
-			XAlignment = Enum.TextXAlignment.Left,
-			Wrapped = true,
-			Size = UDim2.fromScale(0.5, 1),
-		}),
-		Button = e(Button, {
-			Text = if armed then props.ConfirmText else props.ButtonText,
-			Variant = if armed then "Primary" else "Secondary",
-			TextSize = Theme.TextSize.Small,
-			Size = UDim2.fromOffset(250, 54),
-			Position = UDim2.fromScale(1, 0.5),
-			AnchorPoint = Vector2.new(1, 0.5),
-			OnActivated = function()
-				if armed then
-					setArmed(false)
-					props.OnConfirmed()
-				else
-					setArmed(true)
-				end
-			end,
-		}),
-	})
-end
-
--- Zeile mit einem Knopf, der sofort auslöst
-local function ActionRow(
-	props: { Label: string, ButtonText: string, LayoutOrder: number, OnActivated: () -> () }
-)
-	return e("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, Theme.Size.RowHeight),
-		LayoutOrder = props.LayoutOrder,
-	}, {
-		Name = e(Label, {
-			Text = props.Label,
-			Font = Theme.Fonts.BodyBold,
-			TextSize = Theme.TextSize.Body,
-			TextColor3 = Theme.Colors.Cream,
-			XAlignment = Enum.TextXAlignment.Left,
-			Wrapped = true,
-			Size = UDim2.fromScale(0.5, 1),
-		}),
-		Button = e(Button, {
-			Text = props.ButtonText,
-			Variant = "Secondary",
-			TextSize = Theme.TextSize.Small,
-			Size = UDim2.fromOffset(250, 54),
-			Position = UDim2.fromScale(1, 0.5),
-			AnchorPoint = Vector2.new(1, 0.5),
-			OnActivated = props.OnActivated,
-		}),
+	return e(MenuRows.ControlRow, { Label = t(props.Def.LabelKey), LayoutOrder = props.LayoutOrder }, {
+		Widget = e(Control, { Def = props.Def, Value = value, T = t }),
 	})
 end
 
@@ -249,6 +100,13 @@ export type Props = {
 local function SettingsMenu(props: Props)
 	local t = useApp.useLocale()
 	local developer = useDeveloper()
+	-- Entwickler: ein Werkzeug-Panel ("Gifts" | "Message") liegt anstelle der Einstellungen
+	local panel, setPanel = React.useState(nil :: string?)
+	React.useEffect(function()
+		if not props.Visible then
+			setPanel(nil)
+		end
+	end, { props.Visible })
 
 	local children = {}
 	local order = 0
@@ -298,6 +156,22 @@ local function SettingsMenu(props: Props)
 				end,
 			})
 		end
+		children.Row_DevGift = e(ActionRow, {
+			Label = t("settings.dev.gift"),
+			ButtonText = t("settings.dev.gift.button"),
+			LayoutOrder = order + 8,
+			OnActivated = function()
+				setPanel("Gifts")
+			end,
+		})
+		children.Row_DevMessage = e(ActionRow, {
+			Label = t("settings.dev.message"),
+			ButtonText = t("settings.dev.message.button"),
+			LayoutOrder = order + 9,
+			OnActivated = function()
+				setPanel("Message")
+			end,
+		})
 		local dismiss = props.OnDismiss
 		if dismiss then
 			children.Row_DevFreecam = e(ActionRow, {
@@ -313,12 +187,27 @@ local function SettingsMenu(props: Props)
 		end
 	end
 
-	return e(Modal, {
-		Visible = props.Visible,
-		Title = t("settings.title"),
-		Accent = Theme.Colors.Star,
-		OnClose = props.OnClose,
-	}, children)
+	local open = if developer then panel else nil
+	local function back()
+		setPanel(nil)
+	end
+	return e(React.Fragment, nil, {
+		Settings = e(Modal, {
+			Visible = props.Visible and open == nil,
+			Title = t("settings.title"),
+			Accent = Theme.Colors.Star,
+			OnClose = props.OnClose,
+		}, children),
+		-- schließen führt zurück in die Einstellungen
+		Gifts = developer and e(DevGiftMenu, {
+			Visible = props.Visible and open == "Gifts",
+			OnClose = back,
+		}),
+		Message = developer and e(DevMessageMenu, {
+			Visible = props.Visible and open == "Message",
+			OnClose = back,
+		}),
+	})
 end
 
 return SettingsMenu

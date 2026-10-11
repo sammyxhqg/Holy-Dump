@@ -19,6 +19,7 @@ local CutsceneOverlay = require(Shared.UI.Screens.CutsceneOverlay)
 local CutsceneStore = require(Shared.Client.Stores.CutsceneStore)
 local ScaledScreen = require(Shared.UI.Components.ScaledScreen)
 local LoadingLayer = require(Shared.UI.Screens.LoadingLayer)
+local DevMessageBanner = require(Shared.UI.Screens.DevMessageBanner)
 local SettingsMenu = require(Shared.UI.Screens.SettingsMenu)
 local ToastLayer = require(Shared.UI.Screens.ToastLayer)
 local useApp = require(Shared.UI.Hooks.useApp)
@@ -125,6 +126,7 @@ local function App()
 			}),
 			Result = phase == "Results" and e(ResultScreen),
 			Toast = e(ToastLayer),
+			DevMessage = e(DevMessageBanner.Banner),
 			-- Sammlung: befreites Sternwesen, Ansagen für alle
 			Gained = e(CollectionBanners.GainedCard),
 			Announce = e(CollectionBanners.AnnounceBanner),

@@ -35,6 +35,7 @@ local PartyPanel = require(script.Parent.Screens.Party.PartyPanel)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 local PlaceholderMenu = require(script.Parent.Screens.PlaceholderMenu)
 local ScaledScreen = require(ReplicatedStorage.Shared.UI.Components.ScaledScreen)
+local DevMessageBanner = require(ReplicatedStorage.Shared.UI.Screens.DevMessageBanner)
 local SettingsMenu = require(ReplicatedStorage.Shared.UI.Screens.SettingsMenu)
 local TitleBackdrop = require(script.Parent.Screens.Title.TitleBackdrop)
 local TitleScreen = require(script.Parent.Screens.Title.TitleScreen)
@@ -152,6 +153,7 @@ local function App()
 			Gained = e(CollectionBanners.GainedCard),
 			Announce = e(CollectionBanners.AnnounceBanner),
 			Toast = e(ToastLayer),
+			DevMessage = e(DevMessageBanner.Banner),
 			Placeholder = e(PlaceholderMenu, {
 				MenuId = if modal and placeholderIds[modal] then modal else nil,
 				Visible = modal ~= nil and placeholderIds[modal] == true,
