@@ -43,7 +43,8 @@ export type CreatureDef = {
 	Rarity: Rarity,
 	Abilities: { Ability },
 	-- Wo man es bekommt (für den Hinweis im Sternenkatalog): "Capsule", "Level:<Id>",
-	-- "Boss", "Season:<Kapsel>" oder "Unknown"
+	-- "Boss", "Season:<Kapsel>", "Rift" (nur aus Riss-Kapseln), "RiftGuardian" (Belohnung
+	-- eines Riss-Wächters) oder "Unknown". Alles mit "Rift…" steckt in keiner normalen Kapsel.
 	Source: string,
 	-- Besonderheiten der Darstellung (FollowerController)
 	Trick: string?, -- eigene Animation ab Episch: "Flip" | "Spin" | "Loop" | "Bounce" | "Dash"
@@ -181,6 +182,41 @@ local List: { CreatureDef } = {
 		Source = "Season:Halloween",
 		Trick = "Bounce",
 		Aura = rgb(255, 150, 50),
+	}),
+
+	-- Himmelsrisse (Phase 6): nur aus Riss-Kapseln und von Riss-Wächtern -------------------------
+	creature({ Id = "Wisp", Rarity = "Common", Abilities = one("Lantern", 0.18), Source = "Rift" }),
+	creature({ Id = "Prism", Rarity = "Rare", Abilities = one("ShieldTime", 0.25), Source = "Rift" }),
+	creature({ Id = "Shardling", Rarity = "Rare", Abilities = one("ArrowRange", 0.22), Source = "Rift" }),
+	creature({
+		Id = "Nebula",
+		Rarity = "Epic",
+		Abilities = one("BridgeTime", 0.38),
+		Source = "Rift",
+		Trick = "Spin",
+	}),
+	creature({
+		Id = "Riftling",
+		Rarity = "Epic",
+		Abilities = one("StardustBonus", 0.1),
+		Source = "Rift",
+		Trick = "Flip",
+	}),
+	creature({
+		Id = "Wardling",
+		Rarity = "Epic",
+		Abilities = { { Type = "ShieldSize", Value = 0.22 }, { Type = "RespawnGuard", Value = 1 } },
+		Source = "RiftGuardian",
+		Trick = "Bounce",
+	}),
+	creature({
+		Id = "Eclipse",
+		Rarity = "Legendary",
+		Abilities = { { Type = "Magnet", Value = 14 }, { Type = "StardustBonus", Value = 0.12 } },
+		Source = "RiftGuardian",
+		Trick = "Loop",
+		Aura = rgb(190, 130, 255),
+		Scale = 1.15,
 	}),
 
 	-- Schwarze Sterne: vorbereitet, noch nirgends erhältlich ------------------------------------

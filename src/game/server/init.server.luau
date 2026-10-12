@@ -28,9 +28,14 @@ local order = {
 	require(Services.ConstellationService),
 	require(Services.EnemyService),
 	require(Services.BossService),
+	-- Himmelsrisse: melden sich beim LevelService an, bevor er die ersten Spieler aufnimmt
+	require(Services.RiftService),
 	require(Services.LevelService),
 	-- Gefangene Sterne in den Leveln
 	require(Services.CageService),
+	-- Himmelsrisse: eigene Gegner und die Riss-Wächter
+	require(Services.RiftEnemyService),
+	require(Services.RiftGuardianService),
 	-- Flug als Sternbild-Drache im Speziallevel (braucht Level, Gegner und Schilde)
 	require(Services.DragonService),
 }

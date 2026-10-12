@@ -15,6 +15,18 @@ return table.freeze({
 	StudioStartOnMap = false,
 	StudioMapLevel = "1-1",
 
+	-- Studio-Testmodus für Himmelsrisse: mit Enabled lädt der Gameplay-Place statt des
+	-- Story-Levels direkt einen Riss. Modifiers und Chunks überschreiben, was der Seed ergäbe
+	-- (nil = aus dem Seed); Daily = der Tages-Riss von heute.
+	StudioRift = table.freeze({
+		Enabled = false,
+		Tier = 3,
+		Seed = 12345,
+		Daily = false,
+		Modifiers = nil :: { string }?, -- z. B. { "LowGravity", "StarRain" }
+		Chunks = nil :: { string }?, -- z. B. { "M_Start", "M_Rope", "M_End" }
+	}),
+
 	-- Im Studio mit einem leeren Wegwerf-Spielstand testen (nichts wird
 	-- gespeichert, der echte Spielstand bleibt unberührt).
 	StudioMockData = false,

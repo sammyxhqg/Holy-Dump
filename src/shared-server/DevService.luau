@@ -31,6 +31,7 @@ local Net = require(Shared.Net)
 local Updates = require(Shared.Config.Updates)
 
 local DataService = require(script.Parent.Data.DataService)
+local Schema = require(script.Parent.Data.Schema)
 
 local ACTION_COOLDOWN = 3
 
@@ -454,6 +455,31 @@ function DevService.start()
 			task.spawn(onGift, player, payload)
 		elseif action == "Message" then
 			task.spawn(onMessage, player, payload)
+		elseif action == "ResetRifts" then
+			-- eigenen Riss-Fortschritt und die eigene Insel auf den Anfang (zum Testen)
+			local ok = DataService.update(player, function(data: any)
+				local fresh = Schema.fresh()
+				data.Rifts = fresh.Rifts
+				data.Island = fresh.Island
+			end)
+			AuditLog.write(player.UserId, "DevResetRifts", {})
+			DataService.ProfileReset:Fire(player, DataService.get(player))
+			Net.event(Net.Events.DevResult):FireClient(player, "Grant", ok)
+		elseif action == "IslandSkip" then
+			-- Zeit simulieren: die Insel tut so, als wären acht Stunden vergangen
+			local ok = DataService.update(player, function(data: any)
+				data.Island.Since -= 8 * 3600
+			end)
+			DataService.ProfileReset:Fire(player, DataService.get(player))
+			Net.event(Net.Events.DevResult):FireClient(player, "Grant", ok)
+		elseif action == "GrantSplinters" then
+			local ok = DataService.update(player, function(data: any)
+				data.Rifts.Splinters += 3
+				data.Rifts.Unlocked = 10
+			end)
+			AuditLog.write(player.UserId, "DevGrant", { Splinters = 3, RiftTiers = 10 })
+			CreatureService.sync(player)
+			Net.event(Net.Events.DevResult):FireClient(player, "Grant", ok)
 		elseif action == "RestartLobbies" then
 			-- erreicht jeden laufenden Lobby-Server (auch diesen, wenn es einer ist)
 			local ok = pcall(function()

@@ -19,6 +19,10 @@ local cache: { [string]: Odds } = {}
 
 -- Ist die Kapsel gerade erhältlich? date = { month =, day = } (os.date("!*t") des Servers)
 function CapsuleCore.available(capsule: Capsules.CapsuleDef, date: { month: number, day: number }): boolean
+	-- Belohnungs-Kapseln (Himmelsrisse) gibt es nie zu kaufen: nur öffnen, wenn man eine hat
+	if capsule.RewardOnly then
+		return false
+	end
 	local from, to = capsule.From, capsule.Until
 	if not from or not to then
 		return true

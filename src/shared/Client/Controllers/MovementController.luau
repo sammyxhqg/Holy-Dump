@@ -93,6 +93,8 @@ local squash = 0
 local squashVelocity = 0
 local flip = 0
 
+local gravityScale = 1
+
 local function jumpVelocity(height: number): number
 	return math.sqrt(2 * Movement.Gravity * height)
 end
@@ -348,7 +350,7 @@ local function updateVertical(dt: number)
 			vy = math.min(vy, jumpVelocity(Movement.MinJumpHeight))
 		end
 
-		local gravity = Movement.Gravity
+		local gravity = Movement.Gravity * gravityScale
 		if vy < 0 then
 			gravity *= if gliding then Movement.DandelionGlideGravity else Movement.FallGravityMultiplier
 		elseif math.abs(vy) < Movement.ApexHangThreshold and InputController.isHeld("Jump") then
@@ -519,6 +521,12 @@ function MovementController.setAbilities(partial: { [string]: boolean })
 	for key, value in partial do
 		(abilities :: any)[key] = value
 	end
+end
+
+-- Schwerkraft der Spielfigur skalieren (Himmelsriss "Halbe Schwerkraft"): 1 = normal.
+-- Der Absprung bleibt gleich stark, Sprünge tragen also höher und weiter.
+function MovementController.setGravityScale(scale: number)
+	gravityScale = math.clamp(scale, 0.2, 2)
 end
 
 -- Windzone: jeden Frame aufrufen, solange der Spieler im Wind steht

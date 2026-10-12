@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config.Party)
+local RiftCore = require(ReplicatedStorage.Shared.Gameplay.RiftCore)
 local Levels = require(Shared.Config.Levels)
 local Theme = require(Shared.Theme)
 
@@ -137,6 +138,10 @@ local function RejoinCard(props: { Offer: PartyStore.RejoinOffer, Index: number 
 	local def = offer.LevelId and Levels.ById[offer.LevelId]
 	local where = if offer.Where == "Level" and def
 		then fill(t("party.rejoin.level"), t(def.NameKey))
+		elseif offer.Where == "Level" and RiftCore.isRift(offer.LevelId) then fill(
+			t("party.rejoin.level"),
+			t("area.rift.name")
+		)
 		else t("party.rejoin.lobby")
 	return e(Card, { Index = props.Index }, {
 		Title = e(Label, {
@@ -180,6 +185,13 @@ local function ReadyCard(props: { Party: any })
 	local me = Players.LocalPlayer.UserId
 	local leading = party.Leader == me
 	local def = Levels.ById[party.Selected]
+	-- der Leiter kann auch einen Himmelsriss wählen (Kennung statt Level-Id)
+	local rift = RiftCore.parse(party.Selected)
+	local riftName = if rift
+		then t("area.rift.name") .. " · " .. (if rift.Daily
+			then t("rift.daily")
+			else string.format(t("rift.tier"), rift.Tier))
+		else ""
 
 	local mine = false
 	local avatars: { [string]: any } = {
@@ -227,7 +239,7 @@ local function ReadyCard(props: { Party: any })
 			Position = UDim2.fromOffset(24, 14),
 		}),
 		Level = e(Label, {
-			Text = if def then t(def.NameKey) else "",
+			Text = if def then t(def.NameKey) else riftName,
 			Font = Theme.Fonts.Title,
 			TextSize = Theme.TextSize.H3,
 			TextColor3 = Theme.Colors.Brass,

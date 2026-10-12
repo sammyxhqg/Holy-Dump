@@ -7,11 +7,20 @@ export type HudMenu = {
 	LabelKey: string,
 	Icon: string, -- Schlüssel in Config.Icons
 	Accent: string, -- Schlüssel in Theme.Colors
-	Screen: "Settings" | "Memories" | "Creatures" | "Catalog" | "Placeholder",
+	-- "Island" öffnet kein Menü: der Knopf bringt direkt zur eigenen Himmelsinsel
+	Screen: "Settings" | "Memories" | "Creatures" | "Catalog" | "Placeholder" | "Island",
 	KeyCode: Enum.KeyCode?, -- PC-Shortcut
 }
 
 local Menus: { HudMenu } = {
+	{
+		Id = "Island",
+		LabelKey = "hud.island",
+		Icon = "Island",
+		Accent = "Mint",
+		Screen = "Island",
+		KeyCode = Enum.KeyCode.I,
+	},
 	{
 		Id = "Creatures",
 		LabelKey = "hud.creatures",

@@ -48,6 +48,13 @@ local Events = table.freeze({
 	Announce = "Announce", -- S->C: Banner für alle (z. B. jemand hat eine Supernova gefunden)
 	CageAction = "CageAction", -- C->S: gefangenen Stern befreien (Level)
 	DragonAction = "DragonAction", -- C->S: Flug als Sternbild-Drache (Fire Ursprung Richtung | Shield)
+	-- Himmelsrisse und Himmelsinsel (Phase 6)
+	RiftAction = "RiftAction", -- C->S (Lobby): Open | Start Stufe | StartDaily | Board Solo/Party
+	RiftState = "RiftState", -- S->C (Lobby): State, Board, RankReward, Error
+	GuardianState = "GuardianState", -- S->C (Level): Kampf gegen einen Riss-Wächter (Angriffe, Treffer)
+	GuardianAction = "GuardianAction", -- C->S (Level): IntroDone
+	IslandAction = "IslandAction", -- C->S (Lobby): Visit | Leave | Collect | Pedestal | Place | Move | Remove | Upgrade | Like | Board
+	IslandState = "IslandState", -- S->C (Lobby): State, Island, Collected, Board, Error
 	CutsceneVote = "CutsceneVote", -- C->S: Cutscene überspringen (Stimme) | Done
 	CutsceneSync = "CutsceneSync", -- S->C: Cutscene für alle starten / Abstimmung / überspringen
 })
@@ -70,6 +77,9 @@ local Limits: { [string]: { Rate: number, Burst: number } } = {
 	TradeAction = { Rate = 5, Burst = 12 },
 	CageAction = { Rate = 1, Burst = 3 },
 	DevAction = { Rate = 1, Burst = 3 },
+	RiftAction = { Rate = 2, Burst = 5 },
+	GuardianAction = { Rate = 1, Burst = 3 },
+	IslandAction = { Rate = 6, Burst = 14 }, -- Bauen: mehrere Objekte kurz hintereinander
 }
 
 local Net = {}

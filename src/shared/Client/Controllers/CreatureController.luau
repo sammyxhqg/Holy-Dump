@@ -24,6 +24,8 @@ export type CreatureState = {
 	trades: { TradeCore.HistoryEntry },
 	tradeUnlocked: boolean,
 	tradeAfter: number, -- Sekunden Spielzeit, die bis zum Tauschen noch fehlen
+	splinters: number, -- Riss-Splitter (Zutat für die Sternschmiede)
+	displayed: { [string]: string }, -- Sockel-Nummer -> Sternwesen auf der Himmelsinsel
 }
 
 export type OpenResult = { Uuid: string, Kind: string, Nova: boolean, New: boolean }
@@ -81,8 +83,9 @@ function CreatureController.open(capsuleId: string, amount: number, pay: "Stardu
 	act("Open", capsuleId, amount, pay)
 end
 
-function CreatureController.forge(uuids: { string })
-	act("Forge", uuids)
+-- splinter: einen Riss-Splitter einsetzen (höhere Supernova-Chance)
+function CreatureController.forge(uuids: { string }, splinter: boolean?)
+	act("Forge", uuids, splinter == true)
 end
 
 function CreatureController.claim(milestoneId: string)
@@ -110,6 +113,8 @@ local function onState(payload: { [string]: any })
 			trades = if type(payload.Trades) == "table" then payload.Trades else {},
 			tradeUnlocked = payload.TradeUnlocked == true,
 			tradeAfter = if type(payload.TradeAfter) == "number" then payload.TradeAfter else 0,
+			splinters = if type(payload.Splinters) == "number" then payload.Splinters else 0,
+			displayed = if type(payload.Displayed) == "table" then payload.Displayed else {},
 		})
 	elseif kind == "Opened" and type(payload.Results) == "table" then
 		CreatureController.Opened:Fire(payload.Capsule, payload.Results)

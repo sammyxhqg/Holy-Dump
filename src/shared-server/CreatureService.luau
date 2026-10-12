@@ -23,6 +23,7 @@ local CapsuleCore = require(Shared.Gameplay.CapsuleCore)
 local CreatureCore = require(Shared.Gameplay.CreatureCore)
 local Creatures = require(Shared.Config.Creatures)
 local Net = require(Shared.Net)
+local Rifts = require(Shared.Config.Rifts)
 local Signal = require(Shared.Util.Signal)
 local TradeCore = require(Shared.Gameplay.TradeCore)
 local Trading = require(Shared.Config.Trading)
@@ -104,6 +105,9 @@ function CreatureService.sync(player: Player)
 		Capsules = data.Capsules,
 		Titles = data.Titles,
 		Trades = data.Trades,
+		-- Himmelsrisse und Himmelsinsel: Splitter für die Schmiede, ausgestellte Sternwesen
+		Splinters = data.Rifts.Splinters,
+		Displayed = data.Island.Pedestals,
 		TradeUnlocked = CreatureService.tradeUnlocked(data),
 		TradeAfter = math.max(0, Trading.MinPlayTime - data.PlayTime),
 	})
@@ -305,9 +309,14 @@ local function openCapsules(
 	CreatureService.sync(player)
 end
 
-local function forge(player: Player, data: Schema.PlayerData, uuids: unknown)
+local function forge(player: Player, data: Schema.PlayerData, uuids: unknown, splinter: unknown)
 	if not shop then
 		return
+	end
+	-- ein Riss-Splitter als Zutat hebt die Supernova-Chance (nur, wenn einer da ist)
+	local useSplinter = splinter == true
+	if useSplinter and data.Rifts.Splinters < 1 then
+		return fail(player, "forge.error.splinter")
 	end
 	if type(uuids) ~= "table" then
 		return fail(player, "forge.error.invalid")
@@ -329,9 +338,19 @@ local function forge(player: Player, data: Schema.PlayerData, uuids: unknown)
 	local newUuid = newId()
 	local result: CreatureCore.Creature? = nil
 	DataService.update(player, function(current)
-		result = CreatureCore.forge(current, list, newUuid, os.time(), random:NextNumber())
+		result = CreatureCore.forge(
+			current,
+			list,
+			newUuid,
+			os.time(),
+			random:NextNumber(),
+			if useSplinter then Rifts.SplinterNovaChance else nil
+		)
 		if result then
 			current.Collection.Forges += 1
+			if useSplinter then
+				current.Rifts.Splinters -= 1
+			end
 		end
 	end)
 	local made = result
@@ -344,6 +363,7 @@ local function forge(player: Player, data: Schema.PlayerData, uuids: unknown)
 		Kind = made.Kind,
 		Level = made.Level,
 		Nova = made.Nova,
+		Splinter = useSplinter,
 	})
 	if made.Nova then
 		announce(player, made.Kind, true)
@@ -389,12 +409,15 @@ local function onAction(player: Player, action: unknown, a: unknown, b: unknown,
 	end
 	if action == "Equip" and type(a) == "string" then
 		local slot = if type(b) == "number" then b else nil
-		local changed = false
+		local changed, reason = false, nil :: string?
 		DataService.update(player, function(current)
-			changed = CreatureCore.equip(current, a, slot)
+			changed, reason = CreatureCore.equip(current, a, slot)
 		end)
 		if changed then
 			CreatureService.sync(player)
+		elseif reason == "Displayed" then
+			-- steht auf der Himmelsinsel: erst vom Sockel nehmen
+			fail(player, "creature.error.displayed")
 		end
 	elseif action == "Unequip" and type(a) == "string" then
 		local changed = false
@@ -419,7 +442,7 @@ local function onAction(player: Player, action: unknown, a: unknown, b: unknown,
 	elseif action == "Open" then
 		openCapsules(player, data, a, b, c)
 	elseif action == "Forge" then
-		forge(player, data, a)
+		forge(player, data, a, b)
 	elseif action == "Claim" then
 		claim(player, data, a)
 	elseif action == "Sync" then

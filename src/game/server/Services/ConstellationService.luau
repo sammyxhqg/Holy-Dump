@@ -477,7 +477,11 @@ local function onDraw(player: Player, raw: unknown)
 		then bonus.BridgeTime or 0
 		elseif shape.Id == "Shield" then bonus.ShieldTime or 0
 		else 0
-	local duration = shape.Duration * (1 + extra)
+	-- Himmelsriss "Gläserne Sternbilder": alles hält nur einen Teil der Zeit
+	local level = workspace:FindFirstChild("Level")
+	local glass = level and level:GetAttribute("ConstellationTime")
+	local timeFactor = if type(glass) == "number" then glass else 1
+	local duration = shape.Duration * (1 + extra) * timeFactor
 	payload.Shape = shape.Id
 	payload.Duration = duration
 	local first, second = instances[1], instances[2]
@@ -490,7 +494,7 @@ local function onDraw(player: Player, raw: unknown)
 	then
 		-- zwei Seilsterne: Sternenseil statt Brücke
 		local rope = Constellations.ById.Rope
-		local ropeDuration = rope.Duration * (1 + (bonus.RopeTime or 0))
+		local ropeDuration = rope.Duration * (1 + (bonus.RopeTime or 0)) * timeFactor
 		local data = makeRope(player, first, second, ropeDuration)
 		if not data then
 			payload.Shape = "Fizzle"

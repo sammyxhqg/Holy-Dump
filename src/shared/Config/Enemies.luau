@@ -27,6 +27,19 @@ return table.freeze({
 		OrbSpeed = 62,
 		MuzzleHeight = 1.0,
 	}),
+	-- Himmelsrisse: Rissgeist – gleitet durch alles hindurch auf den nächsten Spieler zu
+	RiftWisp = table.freeze({
+		Range = 46, -- so nah muss jemand an seinem Platz sein, damit er losgleitet
+		Speed = 8.5, -- langsamer als Gehen: weglaufen geht, stehen bleiben nicht
+		HitRadius = 3.2,
+	}),
+	-- Himmelsrisse: Sternenfresser – verschluckt Sternpunkte, wenn man zu lange braucht
+	RiftEater = table.freeze({
+		Range = 44, -- Revier: hier läuft seine Geduld ab
+		Reach = 34, -- Sternpunkte in diesem Umkreis verschluckt er
+		Patience = 13, -- Sekunden, bis er zuschnappt
+		FullTime = 7, -- so lange bleiben die Sternpunkte verschwunden
+	}),
 	-- Server-Prüfung: so weit darf ein gemeldeter Treffer entfernt sein
 	ReportTolerance = 16,
 	Colors = table.freeze({

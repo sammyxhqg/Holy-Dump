@@ -172,6 +172,7 @@ local function Menu(props: Props)
 			Name = t("capsule." .. entry.Id .. ".name"),
 			Info = if CapsuleCore.available(entry, date)
 				then string.format(t("capsule.price"), entry.Price.Stardust or 0)
+				elseif entry.RewardOnly then t("capsule.rewardOnly")
 				else t("capsule.soldOut"),
 			Owned = if count > 0 then string.format(t("capsule.owned"), count) else nil,
 			Active = entry == capsule,

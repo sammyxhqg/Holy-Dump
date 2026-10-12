@@ -34,6 +34,9 @@ Bootstrap.start({
 		require(Controllers.CoopController),
 		require(Controllers.DragonController),
 		require(Controllers.CreatureAbilityController),
+		require(Controllers.RiftController),
+		require(Controllers.RiftEnemyController),
+		require(Controllers.RiftGuardianController),
 	},
 	App = require(script.UI.App),
 })

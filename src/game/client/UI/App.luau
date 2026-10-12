@@ -21,6 +21,7 @@ local ScaledScreen = require(Shared.UI.Components.ScaledScreen)
 local LoadingLayer = require(Shared.UI.Screens.LoadingLayer)
 local DevMessageBanner = require(Shared.UI.Screens.DevMessageBanner)
 local SettingsMenu = require(Shared.UI.Screens.SettingsMenu)
+local GuardianBar = require(script.Parent.Screens.GuardianBar)
 local ToastLayer = require(Shared.UI.Screens.ToastLayer)
 local useApp = require(Shared.UI.Hooks.useApp)
 local useMotion = require(Shared.UI.Hooks.useMotion)
@@ -106,6 +107,7 @@ local function App()
 		}, {
 			Hud = playing and e(LevelHUD),
 			Boss = playing and e(BossBar),
+			Guardian = playing and e(GuardianBar),
 			Tutorial = playing and e(TutorialCard),
 			Coop = playing and e(CoopHUD),
 			Dragon = playing and e(DragonCard),

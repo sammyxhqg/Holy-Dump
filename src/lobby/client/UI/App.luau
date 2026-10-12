@@ -34,6 +34,10 @@ local PartyCards = require(script.Parent.Screens.Party.PartyCards)
 local PartyPanel = require(script.Parent.Screens.Party.PartyPanel)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 local PlaceholderMenu = require(script.Parent.Screens.PlaceholderMenu)
+local RiftMenu = require(script.Parent.Screens.Rift.RiftMenu)
+local IslandHUD = require(script.Parent.Screens.Island.IslandHUD)
+local PedestalMenu = require(script.Parent.Screens.Island.PedestalMenu)
+local VisitMenu = require(script.Parent.Screens.Island.VisitMenu)
 local ScaledScreen = require(ReplicatedStorage.Shared.UI.Components.ScaledScreen)
 local DevMessageBanner = require(ReplicatedStorage.Shared.UI.Screens.DevMessageBanner)
 local SettingsMenu = require(ReplicatedStorage.Shared.UI.Screens.SettingsMenu)
@@ -110,6 +114,8 @@ local function App()
 			Enabled = (phase == "Lobby" or phase == "Map") and not cutscene,
 		}, {
 			Hud = phase == "Lobby" and e(LobbyHUD),
+			-- Himmelsinsel: eigene Leiste, solange man auf einer Insel steht
+			Island = phase == "Lobby" and e(IslandHUD),
 			Map = phase == "Map" and e(MapHUD),
 			-- Party-Leiste links (auf der Karte unter dem Weltnamen)
 			Party = walking and e(PartyPanel, {
@@ -149,6 +155,10 @@ local function App()
 			Capsules = e(CapsuleMenu.Menu, { Visible = modal == "Capsules", OnClose = closeModal }),
 			Forge = e(ForgeMenu, { Visible = modal == "Forge", OnClose = closeModal }),
 			Trade = e(TradeMenu, { Visible = modal == "Trade", OnClose = closeModal }),
+			-- Himmelsrisse (Phase 6): Stufenwahl, Tages-Riss, Bestenliste
+			Rift = e(RiftMenu, { Visible = modal == "Rift", OnClose = closeModal }),
+			IslePedestal = e(PedestalMenu, { Visible = modal == "IslePedestal", OnClose = closeModal }),
+			IsleVisit = e(VisitMenu, { Visible = modal == "IsleVisit", OnClose = closeModal }),
 			Opening = e(CapsuleOpening),
 			Gained = e(CollectionBanners.GainedCard),
 			Announce = e(CollectionBanners.AnnounceBanner),

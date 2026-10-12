@@ -22,6 +22,7 @@ local AudioController = require(Shared.Client.Controllers.AudioController)
 local LevelTags = require(Shared.Config.LevelTags)
 local Net = require(Shared.Net)
 local Ragdoll = require(Shared.Gameplay.Ragdoll)
+local RiftCore = require(Shared.Gameplay.RiftCore)
 local Signal = require(Shared.Util.Signal)
 local Store = require(Shared.Util.Store)
 
@@ -331,7 +332,8 @@ local function onLevelState(payload: { [string]: any })
 		local levelDef = Levels.ById[payload.LevelId]
 		AudioController.setPhaseMusic(
 			{ "Playing", "Paused" },
-			(levelDef and levelDef.Music) or "LevelTheme",
+			(levelDef and levelDef.Music)
+				or (if RiftCore.isRift(payload.LevelId) then "RiftTheme" else "LevelTheme"),
 			1.2
 		)
 		LevelController.Store:set({
@@ -492,6 +494,14 @@ end
 function LevelController.toLobby()
 	TravelController.begin({ Destination = "Lobby" }, function()
 		Net.event(Net.Events.LevelAction):FireServer("Lobby")
+	end)
+end
+
+-- Himmelsriss gleich nochmal: der Server lädt hier einen neuen Riss derselben Stufe
+function LevelController.again()
+	local levelId = LevelController.Store:get().levelId
+	TravelController.begin({ Destination = "Level", LevelId = levelId }, function()
+		Net.event(Net.Events.LevelAction):FireServer("Again")
 	end)
 end
 

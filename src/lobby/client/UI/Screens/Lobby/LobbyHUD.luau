@@ -12,6 +12,7 @@ local Store = require(ReplicatedStorage.Shared.Util.Store)
 
 local AppStore = require(ReplicatedStorage.Shared.Client.Stores.AppStore)
 local AreaCard = require(script.Parent.AreaCard)
+local IslandController = require(script.Parent.Parent.Parent.Parent.Controllers.IslandController)
 local IconButton = require(ReplicatedStorage.Shared.UI.Components.IconButton)
 local PadHint = require(ReplicatedStorage.Shared.UI.Components.PadHint)
 local StardustCounter = require(ReplicatedStorage.Shared.UI.Components.StardustCounter)
@@ -21,6 +22,15 @@ local useMotion = require(ReplicatedStorage.Shared.UI.Hooks.useMotion)
 local e = React.createElement
 
 local function toggleMenu(id: string)
+	-- "Meine Insel" ist kein Menü: hin zur eigenen Himmelsinsel (oder von dort zurück)
+	if id == "Island" then
+		if IslandController.onOwnIsland() then
+			IslandController.leave()
+		else
+			IslandController.visitOwn()
+		end
+		return
+	end
 	local current = AppStore:get().modal
 	AppStore:set({ modal = if current == id then Store.None else id })
 end
@@ -75,9 +85,9 @@ local function LobbyHUD()
 	}, {
 		TopRight = e("Frame", {
 			BackgroundTransparency = 1,
-			Size = UDim2.fromOffset(520, 220),
+			Size = UDim2.fromOffset(640, 220),
 			Position = shown:map(function(value: number)
-				return UDim2.new(1, -Theme.Spacing.M + (1 - value) * 560, 0, Theme.Spacing.M)
+				return UDim2.new(1, -Theme.Spacing.M + (1 - value) * 680, 0, Theme.Spacing.M)
 			end),
 			AnchorPoint = Vector2.new(1, 0),
 		}, {
@@ -97,7 +107,7 @@ local function LobbyHUD()
 					FillDirection = Enum.FillDirection.Horizontal,
 					SortOrder = Enum.SortOrder.LayoutOrder,
 					HorizontalAlignment = Enum.HorizontalAlignment.Right,
-					Padding = UDim.new(0, Theme.Spacing.L),
+					Padding = UDim.new(0, Theme.Spacing.M),
 				}),
 				Buttons = e(React.Fragment, nil, buttons),
 			}),

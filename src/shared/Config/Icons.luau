@@ -47,4 +47,12 @@ return table.freeze({
 	Fire = icon("icon_fire", "✹"),
 	Shield = icon("icon_shield", "◈"),
 	Dragon = icon("icon_dragon", "✦"),
+	-- Himmelsrisse und Himmelsinsel (Phase 6)
+	Feather = icon("icon_feather", "~"),
+	Moon = icon("icon_moon", "☾"),
+	Crack = icon("icon_crack", "/"),
+	Wind = icon("icon_wind", "≈"),
+	Heart = icon("icon_heart", "♥"),
+	Hammer = icon("icon_hammer", "T"),
+	Island = icon("icon_island", "◓"),
 }) :: { [string]: IconDef }

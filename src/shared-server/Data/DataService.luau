@@ -177,6 +177,19 @@ function DataService.snapshot(data: Schema.PlayerData): Progress.Snapshot
 	return snapshotOf(data)
 end
 
+-- Gespeicherten Stand eines Spielers nur lesen – er muss nicht online sein, und sein Profil
+-- wird dabei nicht gesperrt (für den Besuch der Insel eines Freundes). Wartet auf den
+-- DataStore; liefert nil, wenn es nichts gibt oder das Lesen scheitert.
+function DataService.peek(userId: number): Schema.PlayerData?
+	local ok, profile = pcall(function()
+		return store:GetAsync(KEY_PREFIX .. userId)
+	end)
+	if ok and profile and type(profile.Data) == "table" then
+		return profile.Data
+	end
+	return nil
+end
+
 function DataService.isUnlocked(data: Schema.PlayerData, levelId: string): boolean
 	local def = Levels.ById[levelId]
 	return def ~= nil and Progress.isUnlocked(snapshotOf(data), levelId)

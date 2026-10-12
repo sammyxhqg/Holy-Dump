@@ -10,7 +10,7 @@
 local Config = require(script.Parent.Parent.Config.Creatures)
 local Trading = require(script.Parent.Parent.Config.Trading)
 
-export type Origin = "Capsule" | "Level" | "Trade" | "Forge" | "Reward" | "Dev"
+export type Origin = "Capsule" | "Level" | "Trade" | "Forge" | "Reward" | "Dev" | "Rift"
 
 export type Creature = {
 	Kind: string, -- Id in Config.Creatures
@@ -31,6 +31,8 @@ export type Collection = {
 		Nova: { [string]: boolean }, -- Kind -> als Supernova besessen
 		Claimed: { [string]: boolean }, -- Meilenstein-Id -> Belohnung abgeholt
 	},
+	-- Himmelsinsel (Phase 6): Sockel-Nummer -> ausgestelltes Sternwesen
+	Island: { Pedestals: { [string]: string } }?,
 }
 
 local CreatureCore = {}
@@ -49,6 +51,19 @@ end
 
 function CreatureCore.isEquipped(data: Collection, uuid: string): boolean
 	return table.find(data.Equipped, uuid) ~= nil
+end
+
+-- Steht dieses Sternwesen auf einem Sockel der Himmelsinsel?
+function CreatureCore.isDisplayed(data: Collection, uuid: string): boolean
+	local island = data.Island
+	if island then
+		for _, displayed in island.Pedestals do
+			if displayed == uuid then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- Neues Sternwesen in die Sammlung legen (der Server prüft vorher den Platz)
@@ -92,6 +107,13 @@ function CreatureCore.take(data: Collection, uuid: string): Creature?
 			data.Equipped[slot] = ""
 		end
 	end
+	if data.Island then
+		for slot, displayed in data.Island.Pedestals do
+			if displayed == uuid then
+				data.Island.Pedestals[slot] = nil
+			end
+		end
+	end
 	return creature
 end
 
@@ -100,6 +122,9 @@ end
 function CreatureCore.equip(data: Collection, uuid: string, slot: number?): (boolean, string?)
 	if not data.Creatures[uuid] then
 		return false, "Missing"
+	end
+	if CreatureCore.isDisplayed(data, uuid) then
+		return false, "Displayed"
 	end
 	local target = slot
 	if not target then
@@ -152,6 +177,9 @@ function CreatureCore.canGive(data: Collection, uuid: string): (boolean, string?
 		return false, "Missing"
 	elseif creature.Locked then
 		return false, "Locked"
+	elseif CreatureCore.isDisplayed(data, uuid) then
+		-- steht auf der Himmelsinsel: erst vom Sockel nehmen
+		return false, "Displayed"
 	end
 	return true, nil
 end
@@ -256,12 +284,14 @@ end
 
 -- Verschmelzen: die Zutaten verschwinden, ein Wesen der nächsten Stufe entsteht. novaRoll
 -- ist eine Zufallszahl 0..1 vom Server. War eine Zutat schon Supernova, bleibt sie es.
+-- novaChance: abweichende Supernova-Chance (mit einem Riss-Splitter als Zutat).
 function CreatureCore.forge(
 	data: Collection,
 	uuids: { string },
 	newUuid: string,
 	now: number,
-	novaRoll: number
+	novaRoll: number,
+	novaChance: number?
 ): (Creature?, string?)
 	local ok, reason, kind, level = CreatureCore.forgeCheck(data, uuids)
 	if not ok or not kind or not level then
@@ -270,7 +300,7 @@ function CreatureCore.forge(
 	if data.Creatures[newUuid] then
 		return nil, "Id"
 	end
-	local nova = novaRoll < Trading.Forge.NovaChance
+	local nova = novaRoll < (novaChance or Trading.Forge.NovaChance)
 	local equipSlot: number? = nil
 	for _, uuid in uuids do
 		local slot = table.find(data.Equipped, uuid)

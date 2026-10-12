@@ -21,13 +21,17 @@ local PlayerService = {}
 
 local lastSpawnRequest: { [Player]: number } = {}
 
--- Andere Services (Weltkarte) können den Spawnpunkt eines Spielers bestimmen.
--- Liefert der Resolver nil, gilt der normale Lobby-Spawn.
-local spawnResolver: ((player: Player) -> CFrame?)? = nil
+-- Andere Services (Weltkarte, Riss-Portal, Himmelsinsel) können den Spawnpunkt eines
+-- Spielers bestimmen: der erste Resolver, der etwas liefert, gewinnt. Liefern alle nil,
+-- gilt der normale Lobby-Spawn.
+local spawnResolvers: { (player: Player) -> CFrame? } = {}
 
-function PlayerService.setSpawnResolver(resolver: (player: Player) -> CFrame?)
-	spawnResolver = resolver
+function PlayerService.addSpawnResolver(resolver: (player: Player) -> CFrame?)
+	table.insert(spawnResolvers, resolver)
 end
+
+-- (alter Name, von der Weltkarte benutzt)
+PlayerService.setSpawnResolver = PlayerService.addSpawnResolver
 
 local function getLobbySpawn(): CFrame?
 	local spawns = CollectionService:GetTagged(LobbyConfig.SpawnTag)
@@ -42,8 +46,13 @@ local function getLobbySpawn(): CFrame?
 end
 
 local function getSpawnCFrame(player: Player): CFrame?
-	local custom = spawnResolver and spawnResolver(player)
-	return custom or getLobbySpawn()
+	for _, resolver in spawnResolvers do
+		local custom = resolver(player)
+		if custom then
+			return custom
+		end
+	end
+	return getLobbySpawn()
 end
 
 -- Normaler Lobby-Spawn (z. B. für die Rückkehr von der Weltkarte)

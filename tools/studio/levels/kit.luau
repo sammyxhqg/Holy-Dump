@@ -1156,6 +1156,19 @@ local PLATFORMS: { [string]: { Radius: number?, Size: Vector3?, Thickness: numbe
 	-- Geheimlevel
 	CloudPlatformS = { Radius = 4.6, Thickness = 2 },
 	CloudPlatformL = { Radius = 8.4, Thickness = 2.4 },
+	-- Himmelsrisse: Zwischenhimmel (assets/blender/build_between.py)
+	GlassStep = { Radius = 3.0, Thickness = 1.2 },
+	ShardStep = { Radius = 2.6, Thickness = 3 },
+	StarTile = { Radius = 3.6, Thickness = 1 },
+	PrismBlock = { Size = Vector3.new(6, 1, 6) },
+	OrbitDisc = { Radius = 4.4, Thickness = 1.2 },
+	FractureSlab = { Size = Vector3.new(7, 0.8, 5.4) },
+	PhaseTile = { Size = Vector3.new(8.2, 0.8, 5.6) },
+	RingWheel = { Radius = 6.4, Thickness = 1.2 },
+	GlassBridge = { Size = Vector3.new(5, 0.8, 24) },
+	WardenArena = { Radius = 34, Thickness = 6 },
+	DevourerArena = { Radius = 34, Thickness = 6 },
+	NovaBud = { Radius = 2.3, Thickness = 1.2 }, -- Sprunghilfe: die leuchtende Kuppel
 }
 
 Kit.PLATFORMS = PLATFORMS

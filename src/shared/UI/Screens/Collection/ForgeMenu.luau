@@ -30,6 +30,7 @@ local e = React.createElement
 
 local SIDE = 360
 local CELL = Vector2.new(92, 92)
+local Rifts = require(ReplicatedStorage.Shared.Config.Rifts)
 local NEED = Trading.Forge.Need
 local NOVA = Color3.fromRGB(255, 236, 160)
 
@@ -196,6 +197,8 @@ local function ForgeMenu(props: Props)
 	)
 	local selected, setSelected = React.useState(nil :: string?)
 	local busy, setBusy = React.useState(false)
+	local useSplinter, setUseSplinter = React.useState(false)
+	local splinters = state.splinters or 0
 	local made, setMade = React.useState(nil :: Made?)
 
 	local list = React.useMemo(function()
@@ -280,7 +283,13 @@ local function ForgeMenu(props: Props)
 			notes,
 			if keepsNova
 				then t("forge.novaKept")
-				else string.format(t("forge.nova"), Common.percent(Trading.Forge.NovaChance, language))
+				else string.format(
+					t("forge.nova"),
+					Common.percent(
+						if useSplinter then Rifts.SplinterNovaChance else Trading.Forge.NovaChance,
+						language
+					)
+				)
 		)
 		if takesSlot then
 			table.insert(notes, t("forge.takesSlot"))
@@ -433,6 +442,21 @@ local function ForgeMenu(props: Props)
 				Size = UDim2.new(1, -28, 1, -348),
 				Position = UDim2.fromOffset(14, 272),
 			}),
+			-- Riss-Splitter einsetzen (nur sichtbar, wenn einer da ist)
+			Splinter = group and splinters > 0 and e("Frame", {
+				BackgroundTransparency = 1,
+				Size = UDim2.new(1, -28, 0, 38),
+				Position = UDim2.new(0, 14, 1, -118),
+			}, {
+				Chip = e(Common.Chip, {
+					Text = string.format(t("forge.splinter"), splinters),
+					Active = useSplinter,
+					Color = Theme.Colors.Violet,
+					OnActivated = function()
+						setUseSplinter(not useSplinter)
+					end,
+				}),
+			}),
 			Forge = group and e(Button, {
 				Text = if busy then t("forge.working") else t("forge.button"),
 				Icon = "Fire",
@@ -444,7 +468,8 @@ local function ForgeMenu(props: Props)
 				Sound = "ForgeHammer",
 				OnActivated = function()
 					setBusy(true)
-					CreatureController.forge(chosen)
+					CreatureController.forge(chosen, useSplinter and splinters > 0)
+					setUseSplinter(false)
 					-- falls keine Antwort kommt, bleibt der Knopf nicht für immer gesperrt
 					task.delay(4, function()
 						setBusy(false)

@@ -23,6 +23,8 @@ export type CapsuleDef = {
 	Rarities: { [string]: number }, -- Seltenheit -> Gewicht
 	Pool: { string }, -- Sternwesen-Ids, die in dieser Kapsel stecken können
 	Featured: { [string]: number }?, -- Sternwesen-Id -> feste Chance (0..1)
+	-- Nur als Belohnung (z. B. aus Himmelsrissen): nicht für Sternenstaub zu kaufen
+	RewardOnly: boolean?,
 	-- Saison: nur in diesem Zeitraum erhältlich (Monat, Tag – jedes Jahr)
 	From: { number }?,
 	Until: { number }?,
@@ -32,7 +34,13 @@ export type CapsuleDef = {
 local function standard(exclude: { [string]: boolean }?): { string }
 	local pool = {}
 	for _, def in Creatures.List do
-		if def.Rarity ~= "Season" and def.Rarity ~= "BlackStar" and not (exclude and exclude[def.Id]) then
+		if
+			def.Rarity ~= "Season"
+			and def.Rarity ~= "BlackStar"
+			-- Sternwesen aus den Himmelsrissen stecken nur in Riss-Kapseln
+			and string.sub(def.Source, 1, 4) ~= "Rift"
+			and not (exclude and exclude[def.Id])
+		then
 			table.insert(pool, def.Id)
 		end
 	end
@@ -73,10 +81,22 @@ local List: { CapsuleDef } = {
 			"Polaris",
 		},
 	},
+	-- Zwischenhimmel-Kapsel: Belohnung aus den Himmelsrissen (nicht zu kaufen). Nur hier
+	-- stecken die Sternwesen des Zwischenhimmels; die der Riss-Wächter sind sehr selten dabei.
+	{
+		Id = "Between",
+		Order = 3,
+		Price = {},
+		Accent = "Violet",
+		RewardOnly = true,
+		Rarities = { Common = 46, Rare = 38, Epic = 15, Legendary = 1 },
+		Pool = { "Wisp", "Prism", "Shardling", "Nebula", "Riftling", "Dewdrop", "Zip", "Bubble", "Comet" },
+		Featured = { Wardling = 0.02, Eclipse = 0.004 },
+	},
 	-- Halloween-Kapsel: nur im Oktober, mit dem Kürbis-Stern
 	{
 		Id = "Halloween",
-		Order = 3,
+		Order = 4,
 		Price = { Stardust = 250 },
 		Accent = "Coral",
 		Rarities = { Common = 55, Rare = 32, Epic = 11, Legendary = 2 },

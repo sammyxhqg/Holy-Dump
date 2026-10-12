@@ -12,10 +12,12 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Levels = require(Shared.Config.Levels)
 local Net = require(Shared.Net)
+local RiftCore = require(Shared.Gameplay.RiftCore)
 
 local SharedServer = ServerScriptService:WaitForChild("Shared")
 local DataService = require(SharedServer.Data.DataService)
 local PartyService = require(SharedServer.Party.PartyService)
+local RiftRules = require(SharedServer.RiftRules)
 local Travel = require(SharedServer.Travel)
 
 local REQUEST_COOLDOWN = 3
@@ -33,6 +35,11 @@ local function check(player: Player, levelId: string): string?
 	local data = DataService.waitFor(player, 20)
 	if not data then
 		return "travel.error.data"
+	end
+	-- Himmelsrisse (vom Riss-Portal gewählt) haben ihre eigene Regel
+	if RiftCore.isRift(levelId) then
+		local ok, reason = RiftRules.canPlay(data, levelId, os.time(), false)
+		return if ok then nil else (reason or "rift.error.unknown")
 	end
 	if not DataService.isUnlocked(data, levelId) then
 		return "travel.error.locked"

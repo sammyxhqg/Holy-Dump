@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CreatureCore = require(Shared.Gameplay.CreatureCore)
 local Creatures = require(Shared.Config.Creatures)
+local IslandCore = require(Shared.Gameplay.IslandCore)
 local TradeCore = require(Shared.Gameplay.TradeCore)
 
 export type LevelProgress = {
@@ -65,9 +66,31 @@ export type PlayerData = {
 		Trades: number,
 		Forges: number, -- Verschmelzungen
 	},
+
+	-- Phase 6: Himmelsrisse (Regeln in Shared.Gameplay.RiftCore)
+	Rifts: RiftData,
+	-- Phase 6: Himmelsinsel (Regeln in Shared.Gameplay.IslandCore)
+	Island: IslandCore.Island,
 }
 
-local VERSION = 5
+export type RiftData = {
+	Unlocked: number, -- höchste spielbare Stufe
+	Cleared: { [string]: number }, -- Stufe (als Text) -> wie oft geschafft
+	Best: { [string]: number }, -- Stufe (als Text) -> beste gültige Zeit in Sekunden
+	Runs: number, -- geschaffte Risse insgesamt
+	Flawless: number, -- davon ohne Scheitern
+	Guardians: number, -- besiegte Riss-Wächter
+	Splinters: number, -- Riss-Splitter im Besitz (Zutat für die Sternschmiede)
+	Daily: {
+		Day: number, -- Tag der letzten Teilnahme am Tages-Riss (0 = nie)
+		Time: number?, -- beste eigene Zeit an diesem Tag
+		Party: boolean?, -- ... in der Party-Wertung
+		Rewarded: boolean, -- Teilnahme-Belohnung dieses Tages abgeholt
+		RankDay: number, -- für diesen Tag ist die Platzierung schon belohnt
+	},
+}
+
+local VERSION = 6
 
 local Template: PlayerData = {
 	Version = VERSION,
@@ -100,6 +123,18 @@ local Template: PlayerData = {
 	Trades = {},
 	PlayTime = 0,
 	Collection = { Capsules = 0, Trades = 0, Forges = 0 },
+	Rifts = {
+		Unlocked = 1,
+		Cleared = {},
+		Best = {},
+		Runs = 0,
+		Flawless = 0,
+		Guardians = 0,
+		Splinters = 0,
+		Daily = { Day = 0, Time = nil, Party = nil, Rewarded = false, RankDay = 0 },
+	},
+	-- Since = 0: der Ertrag läuft erst, wenn das erste Sternwesen auf einem Sockel steht
+	Island = IslandCore.fresh(0),
 }
 
 -- Migrationen[n] hebt Daten von Version n auf n + 1.
@@ -180,6 +215,50 @@ Migrations[4] = function(data)
 	end
 end
 
+-- 5 -> 6 (Phase 6): Himmelsrisse und Himmelsinsel. Die neuen Tabellen legt Reconcile aus
+-- der Vorlage an; hier nur absichern, falls ein Feld den falschen Typ hat.
+Migrations[5] = function(data)
+	if type(data.Rifts) ~= "table" then
+		data.Rifts = nil -- Reconcile hat es schon angelegt, sonst kommt es aus der Vorlage
+	else
+		local rifts = data.Rifts
+		for _, key in { "Cleared", "Best" } do
+			if type(rifts[key]) ~= "table" then
+				rifts[key] = {}
+			end
+		end
+		for _, key in { "Runs", "Flawless", "Guardians", "Splinters" } do
+			if type(rifts[key]) ~= "number" then
+				rifts[key] = 0
+			end
+		end
+		if type(rifts.Unlocked) ~= "number" or rifts.Unlocked < 1 then
+			rifts.Unlocked = 1
+		end
+		if type(rifts.Daily) ~= "table" then
+			rifts.Daily = { Day = 0, Rewarded = false, RankDay = 0 }
+		end
+	end
+	if type(data.Island) == "table" then
+		local island = data.Island
+		for _, key in { "Deco", "Pedestals" } do
+			if type(island[key]) ~= "table" then
+				island[key] = {}
+			end
+		end
+		if type(island.Liked) ~= "table" or type(island.Liked.Ids) ~= "table" then
+			island.Liked = { Day = 0, Ids = {} }
+		end
+		for key, fallback in { Level = 1, NextId = 1, Since = 0, Stored = 0, Likes = 0 } do
+			if type(island[key]) ~= "number" then
+				island[key] = fallback
+			end
+		end
+	else
+		data.Island = nil
+	end
+end
+
 local Schema = {}
 
 Schema.Version = VERSION
@@ -214,6 +293,12 @@ function Schema.migrate(data: any)
 			step(data)
 		end
 		version += 1
+	end
+	-- hat eine Migration ein kaputtes Feld verworfen, kommt es frisch aus der Vorlage
+	for key, value in Template :: any do
+		if data[key] == nil then
+			data[key] = deepCopy(value)
+		end
 	end
 	data.Version = VERSION
 end

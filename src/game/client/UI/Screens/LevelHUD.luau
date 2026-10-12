@@ -18,6 +18,8 @@ local StardustCounter = require(Shared.UI.Components.StardustCounter)
 local useApp = require(Shared.UI.Hooks.useApp)
 local useStore = require(Shared.UI.Hooks.useStore)
 
+local RiftController = require(script.Parent.Parent.Parent.Controllers.RiftController)
+local RiftHUD = require(script.Parent.RiftHUD)
 local LevelController = require(script.Parent.Parent.Parent.Controllers.LevelController)
 
 local e = React.createElement
@@ -147,6 +149,9 @@ local function LevelHUD()
 	local stardust = useStore(LevelController.Store, function(state)
 		return state.stardust
 	end)
+	local rift = useStore(RiftController.Store, function(state)
+		return state.active
+	end)
 
 	return e("Frame", {
 		BackgroundTransparency = 1,
@@ -180,7 +185,9 @@ local function LevelHUD()
 					Padding = UDim.new(0, Theme.Spacing.S),
 				}),
 				Stardust = e(StardustCounter, { Value = stardust, LayoutOrder = 1 }),
-				Shards = e(Shards),
+				-- im Himmelsriss gibt es keine Scherben: dort stehen Stufe und Modifikatoren
+				Shards = not rift and e(Shards),
+				Rift = rift and e(RiftHUD.Hud, { LayoutOrder = 2 }),
 			}),
 		}),
 	})

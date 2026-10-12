@@ -146,7 +146,16 @@ local function SettingsMenu(props: Props)
 			OnConfirmed = DevController.restartLobbies,
 		})
 		-- Testmaterial für die Sammlung
-		for index, action in { "GrantStardust", "GrantCapsules", "GrantCreatures" } do
+		for index, action in
+			{
+				"GrantStardust",
+				"GrantCapsules",
+				"GrantCreatures",
+				"GrantSplinters",
+				"IslandSkip",
+				"ResetRifts",
+			}
+		do
 			children["Row_Dev" .. action] = e(ActionRow, {
 				Label = t("settings.dev." .. action),
 				ButtonText = t("settings.dev.grant.button"),
@@ -159,7 +168,7 @@ local function SettingsMenu(props: Props)
 		children.Row_DevGift = e(ActionRow, {
 			Label = t("settings.dev.gift"),
 			ButtonText = t("settings.dev.gift.button"),
-			LayoutOrder = order + 8,
+			LayoutOrder = order + 12,
 			OnActivated = function()
 				setPanel("Gifts")
 			end,
@@ -167,7 +176,7 @@ local function SettingsMenu(props: Props)
 		children.Row_DevMessage = e(ActionRow, {
 			Label = t("settings.dev.message"),
 			ButtonText = t("settings.dev.message.button"),
-			LayoutOrder = order + 9,
+			LayoutOrder = order + 13,
 			OnActivated = function()
 				setPanel("Message")
 			end,

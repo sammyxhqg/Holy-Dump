@@ -14,6 +14,10 @@
 --   * erreicht einer das Ziel, ist das Level für alle geschafft; das Ergebnis zeigt
 --     die Beiträge aller
 -- Pro Spieler gibt es daneben eine Session (eigener Sternenstaub, Tode, Rettungen).
+--
+-- Sonderläufe (Himmelsrisse): Level-Kennungen, die nicht in Config.Levels stehen, kann ein
+-- anderer Service übernehmen (setSpecial) – er baut das Level, entscheidet über den Zugang
+-- und wertet den Abschluss. Der Ablauf dazwischen ist derselbe.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -75,9 +79,33 @@ type Run = {
 local DEATH_DELAY = 1.5
 local DEATH_DELAY_VOID = 1.2
 
+-- Ein Service, der Sonderläufe übernimmt (siehe oben)
+export type Special = {
+	owns: (id: string) -> boolean,
+	-- baut das Level-Model (noch nicht in der Welt); nil = geht nicht
+	build: (id: string) -> Model?,
+	allowed: (player: Player, data: any, id: string, withParty: boolean) -> boolean,
+	-- wertet den Abschluss, speichert und liefert je Spieler Zusatzfelder fürs Ergebnis
+	finish: (
+		context: {
+			Id: string,
+			Time: number,
+			Coop: boolean,
+			Checkpoint: number,
+			Sessions: { [Player]: any },
+		}
+	) -> { [Player]: { [string]: any } },
+	-- "Nochmal": Kennung des nächsten Laufs
+	again: (id: string) -> string?,
+	-- Studio-Test: diese Kennung statt Places.StudioTestLevel laden (nil = normal)
+	studio: () -> string?,
+}
+
 local LevelService = {}
 
 LevelService.LevelLoaded = Signal.new() :: Signal.Signal<Model>
+-- Die Gruppe hat einen Checkpoint erreicht (Spieler, Nummer)
+LevelService.CheckpointReached = Signal.new() :: Signal.Signal<Player, number>
 LevelService.PlayerRespawned = Signal.new() :: Signal.Signal<Player>
 -- Neuer Lauf (Start oder Neustart): andere Services setzen ihren Zustand zurück
 LevelService.RunStarted = Signal.new() :: Signal.Signal<Player>
@@ -91,6 +119,11 @@ local level: Model? = nil
 local startCFrame = CFrame.new(0, 10, 0)
 local sessions: { [Player]: Session } = {}
 local run: Run? = nil
+local special: Special? = nil
+
+local function isSpecial(id: string?): boolean
+	return id ~= nil and special ~= nil and special.owns(id)
+end
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -180,13 +213,24 @@ local function spread(cframe: CFrame, player: Player): CFrame
 end
 
 local function loadLevel(id: string): boolean
-	local folder = ServerStorage:FindFirstChild("Levels")
-	local template = folder and folder:FindFirstChild(id)
-	if not template or not template:IsA("Model") then
-		warn(`[LevelService] Level-Model fehlt: ServerStorage.Levels.{id}`)
-		return false
+	local clone: Model
+	if special and special.owns(id) then
+		local built = special.build(id)
+		if not built then
+			warn(`[LevelService] Sonderlauf lässt sich nicht bauen: {id}`)
+			return false
+		end
+		clone = built
+		startCFrame = CFrame.new(0, 10, 0)
+	else
+		local folder = ServerStorage:FindFirstChild("Levels")
+		local template = folder and folder:FindFirstChild(id)
+		if not template or not template:IsA("Model") then
+			warn(`[LevelService] Level-Model fehlt: ServerStorage.Levels.{id}`)
+			return false
+		end
+		clone = template:Clone()
 	end
-	local clone = template:Clone()
 	clone.Name = "Level"
 	clone:SetAttribute("LevelId", id)
 
@@ -617,12 +661,17 @@ local function onCheckpoint(player: Player, order: unknown)
 	if type(order) ~= "number" or order <= current.checkpointOrder then
 		return
 	end
+	-- Läufe mit gewerteter Zeit (Himmelsrisse): Checkpoints zählen nur der Reihe nach
+	if level and level:GetAttribute("StrictCheckpoints") == true and order ~= current.checkpointOrder + 1 then
+		return
+	end
 	for _, part in CollectionService:GetTagged(LevelTags.Checkpoint) do
 		if part:IsA("BasePart") and inLevel(part) and part:GetAttribute("Order") == order then
 			if nearCharacter(player, part) then
 				current.checkpointOrder = order
 				current.checkpoint = standCFrame(part.CFrame)
 				sendAll({ Type = "Checkpoint", Order = order, By = player.UserId })
+				LevelService.CheckpointReached:Fire(player, order)
 			end
 			return
 		end
@@ -758,6 +807,57 @@ local function finish(secretExit: boolean)
 	table.sort(members, function(a, b)
 		return a.Slot < b.Slot
 	end)
+
+	-- Sonderlauf: der zuständige Service wertet und speichert seinen Teil, hier nur das,
+	-- was jedes Level bucht (gesammelter Sternenstaub, Statistik)
+	local owner = special
+	if owner and owner.owns(id) then
+		local extras = owner.finish({
+			Id = id,
+			Time = time,
+			Coop = coop,
+			Checkpoint = current.checkpointOrder,
+			Sessions = sessions,
+		})
+		for player, session in sessions do
+			if session.bubble or session.dying then
+				spawnPlayer(player, spread(current.checkpoint, player))
+			end
+			local bonus = stardustBonus(player, session, coop)
+			local result: { [string]: any } = {
+				Type = "Result",
+				LevelId = id,
+				Time = time,
+				BestTime = time,
+				NewBest = false,
+				Stardust = session.stardust,
+				Bonus = bonus,
+				Shards = {},
+				ShardsTotal = 0,
+				Message = false,
+				Deaths = session.deaths,
+				SecretExit = false,
+				Unlocked = {},
+				Coop = coop,
+				Players = members,
+				Leader = PartyService.isLeader(player),
+				PlayAfter = false,
+			}
+			for key, value in extras[player] or {} do
+				result[key] = value
+			end
+			DataService.update(player, function(data)
+				data.Stardust += session.stardust + bonus
+				data.Stats.Deaths += session.deaths
+				if coop then
+					data.Coop.Levels += 1
+				end
+			end)
+			send(player, result)
+		end
+		LevelService.Finished:Fire(id, coop)
+		return
+	end
 
 	for player, session in sessions do
 		-- wer noch in der Blase hängt, steht fürs Ergebnis wieder auf den Beinen
@@ -948,6 +1048,24 @@ local function onAction(player: Player, action: unknown)
 		else
 			Travel.toLevel(player, nextId)
 		end
+	elseif action == "Again" and levelId and special and special.owns(levelId) then
+		-- Sonderlauf gleich nochmal (neuer Riss derselben Stufe): die Gruppe bleibt hier
+		if not session or not current or not current.finished or not (alone or leader) then
+			return
+		end
+		local nextId = special.again(levelId)
+		if not nextId then
+			return
+		end
+		for other in sessions do
+			if other ~= player then
+				send(other, { Type = "GroupTravel", Destination = "Level", LevelId = nextId })
+			end
+		end
+		unloadLevel()
+		if loadLevel(nextId) then
+			startRun()
+		end
 	elseif action == "Lobby" then
 		if alone or leader then
 			groupToLobby(player)
@@ -969,7 +1087,7 @@ end
 local function resolveLevelFor(player: Player): string?
 	if RunService:IsStudio() then
 		local arrival = Travel.arrivalData(player)
-		return arrival and arrival.LevelId or Places.StudioTestLevel
+		return arrival and arrival.LevelId or (special and special.studio()) or Places.StudioTestLevel
 	end
 	local arrival = Travel.arrivalData(player)
 	return arrival and arrival.LevelId
@@ -978,7 +1096,7 @@ end
 local function onPlayerAdded(player: Player)
 	local id = resolveLevelFor(player)
 	-- In Studio dürfen auch reine Test-Level (ohne Config-Eintrag) geladen werden
-	if not id or (not Levels.ById[id] and not RunService:IsStudio()) then
+	if not id or (not Levels.ById[id] and not isSpecial(id) and not RunService:IsStudio()) then
 		Travel.toLobby(player)
 		return
 	end
@@ -995,7 +1113,13 @@ local function onPlayerAdded(player: Player)
 	-- In einer Party zählt, was der Leiter freigeschaltet hat: die Lobby hat das vor
 	-- dem Start geprüft und das Level in der Party vermerkt.
 	local withParty = party ~= nil and PartyService.isStored(party) and party.LevelId == id
-	if not RunService:IsStudio() and not withParty and not DataService.isUnlocked(data, id) then
+	local open: boolean
+	if special and special.owns(id) then
+		open = special.allowed(player, data, id, withParty)
+	else
+		open = withParty or DataService.isUnlocked(data, id)
+	end
+	if not RunService:IsStudio() and not open then
 		Travel.toLobby(player)
 		return
 	end
@@ -1125,6 +1249,11 @@ end
 
 function LevelService.getSession(player: Player): Session?
 	return sessions[player]
+end
+
+-- Sonderläufe (Himmelsrisse) anmelden – vor start()
+function LevelService.setSpecial(value: Special)
+	special = value
 end
 
 function LevelService.start()

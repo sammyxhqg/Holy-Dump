@@ -32,6 +32,10 @@ local order = {
 	require(Services.MapService),
 	require(Services.PlayerService),
 	require(Services.LevelSelectService),
+	-- Himmelsriss-Portal: Stufenwahl, Tages-Riss, Leaderboard
+	require(Services.RiftPortalService),
+	-- Himmelsinseln: besuchen, Sockel, Bauen, Einsammeln, Likes
+	require(Services.IslandService),
 	-- Neustart nach einem Update (nur hier in der Lobby, nie in laufenden Leveln)
 	require(Services.UpdateService),
 }

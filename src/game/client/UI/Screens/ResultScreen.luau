@@ -23,6 +23,7 @@ local useViewport = require(Shared.UI.Hooks.useViewport)
 
 local LevelController = require(script.Parent.Parent.Parent.Controllers.LevelController)
 local PartyController = require(Shared.Client.Controllers.PartyController)
+local RiftResult = require(script.Parent.RiftResult)
 local TeamResults = require(script.Parent.TeamResults)
 
 local e = React.createElement
@@ -191,7 +192,8 @@ local function ResultScreen()
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
 	}, {
-		Celebration = not showPanel and e(Celebration, { Title = t("result.title") }),
+		Celebration = not showPanel
+			and e(Celebration, { Title = t(if state.Rift then "rift.result.title" else "result.title") }),
 		Backdrop = e("Frame", {
 			BackgroundColor3 = Theme.Colors.NightDeep,
 			BackgroundTransparency = progress:map(function(v: number)
@@ -214,127 +216,134 @@ local function ResultScreen()
 				end),
 			}),
 			Plaque = e(Plaque, { Ornament = true }),
-			Content = e("Frame", {
-				BackgroundTransparency = 1,
-				Size = UDim2.new(1, -Theme.Spacing.XL * 2, 1, -Theme.Spacing.L * 2),
-				Position = UDim2.fromScale(0.5, 0.5),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-			}, {
-				Layout = e("UIListLayout", {
-					SortOrder = Enum.SortOrder.LayoutOrder,
-					HorizontalAlignment = Enum.HorizontalAlignment.Center,
-					Padding = UDim.new(0, Theme.Spacing.XS),
-				}),
-				Title = e(Label, {
-					Text = t("result.title"),
-					Font = Theme.Fonts.Title,
-					TextSize = Theme.TextSize.H2,
-					TextColor3 = Theme.Colors.Brass,
-					Size = UDim2.new(1, 0, 0, 42),
-					LayoutOrder = 1,
-				}),
-				Level = e(Label, {
-					Text = t("level." .. tostring(state.LevelId) .. ".name"),
-					Font = Theme.Fonts.Display,
-					TextSize = Theme.TextSize.Body,
-					TextColor3 = Theme.Colors.CreamMuted,
-					Size = UDim2.new(1, 0, 0, 28),
-					LayoutOrder = 2,
-				}),
-				Time = e(Row, { Label = t("result.time"), LayoutOrder = 3 }, {
-					New = state.NewBest
-						and e(Badge, { Text = t("result.newBest"), TextSize = 13, LayoutOrder = 1 }),
-					Value = e(Label, {
-						Text = Format.time(state.Time),
-						Font = Theme.Fonts.Display,
-						TextSize = Theme.TextSize.H3,
-						AutomaticSize = Enum.AutomaticSize.X,
-						Size = UDim2.fromScale(0, 1),
-						LayoutOrder = 2,
+			-- Himmelsriss: eigene Zeilen (Belohnungen, Auszeichnungen, "Nochmal")
+			Content = state.Rift and e(RiftResult, { State = state, Leading = leading, Coop = coop })
+				or e("Frame", {
+					BackgroundTransparency = 1,
+					Size = UDim2.new(1, -Theme.Spacing.XL * 2, 1, -Theme.Spacing.L * 2),
+					Position = UDim2.fromScale(0.5, 0.5),
+					AnchorPoint = Vector2.new(0.5, 0.5),
+				}, {
+					Layout = e("UIListLayout", {
+						SortOrder = Enum.SortOrder.LayoutOrder,
+						HorizontalAlignment = Enum.HorizontalAlignment.Center,
+						Padding = UDim.new(0, Theme.Spacing.XS),
 					}),
-				}),
-				Best = e(Row, { Label = t("result.best"), LayoutOrder = 4 }, {
-					Value = e(Label, {
-						Text = Format.time(state.BestTime or state.Time),
+					Title = e(Label, {
+						Text = t("result.title"),
+						Font = Theme.Fonts.Title,
+						TextSize = Theme.TextSize.H2,
+						TextColor3 = Theme.Colors.Brass,
+						Size = UDim2.new(1, 0, 0, 42),
+						LayoutOrder = 1,
+					}),
+					Level = e(Label, {
+						Text = t("level." .. tostring(state.LevelId) .. ".name"),
 						Font = Theme.Fonts.Display,
 						TextSize = Theme.TextSize.Body,
 						TextColor3 = Theme.Colors.CreamMuted,
-						AutomaticSize = Enum.AutomaticSize.X,
-						Size = UDim2.fromScale(0, 1),
-					}),
-				}),
-				Stardust = e(Row, { Label = t("result.stardust"), LayoutOrder = 5 }, {
-					Icon = e(Icon, { Name = "Stardust", Size = UDim2.fromOffset(28, 28), LayoutOrder = 1 }),
-					Value = e(Label, {
-						Text = if (state.Bonus or 0) > 0
-							then string.format(t("coop.result.bonus"), state.Stardust, state.Bonus)
-							else "+" .. tostring(state.Stardust),
-						Font = Theme.Fonts.Display,
-						TextSize = Theme.TextSize.H3,
-						TextColor3 = Theme.Colors.Star,
-						AutomaticSize = Enum.AutomaticSize.X,
-						Size = UDim2.fromScale(0, 1),
+						Size = UDim2.new(1, 0, 0, 28),
 						LayoutOrder = 2,
 					}),
-				}),
-				Shards = e(Row, { Label = t("result.shards"), LayoutOrder = 6 }, shardIcons),
-				Message = e(Label, {
-					Text = if not hasMessage
-						then ""
-						elseif state.Message and state.MessageKey then "“" .. t(state.MessageKey) .. "”"
-						else t("result.messageMissing"),
-					Font = Theme.Fonts.BodyBold,
-					TextSize = Theme.TextSize.Small,
-					TextColor3 = if state.Message then Theme.Colors.StarPale else Theme.Colors.CreamMuted,
-					Wrapped = true,
-					Size = UDim2.new(1, 0, 0, 62),
-					LayoutOrder = 7,
-				}),
-				Buttons = e("Frame", {
-					BackgroundTransparency = 1,
-					Size = UDim2.new(1, 0, 0, 70),
-					LayoutOrder = 8,
-				}, {
-					Layout = e("UIListLayout", {
-						FillDirection = Enum.FillDirection.Horizontal,
-						HorizontalAlignment = Enum.HorizontalAlignment.Center,
-						VerticalAlignment = Enum.VerticalAlignment.Center,
-						SortOrder = Enum.SortOrder.LayoutOrder,
-						Padding = UDim.new(0, Theme.Spacing.S),
+					Time = e(Row, { Label = t("result.time"), LayoutOrder = 3 }, {
+						New = state.NewBest
+							and e(Badge, { Text = t("result.newBest"), TextSize = 13, LayoutOrder = 1 }),
+						Value = e(Label, {
+							Text = Format.time(state.Time),
+							Font = Theme.Fonts.Display,
+							TextSize = Theme.TextSize.H3,
+							AutomaticSize = Enum.AutomaticSize.X,
+							Size = UDim2.fromScale(0, 1),
+							LayoutOrder = 2,
+						}),
 					}),
-					Waiting = not leading and e(Label, {
-						Text = t("coop.result.waiting"),
+					Best = e(Row, { Label = t("result.best"), LayoutOrder = 4 }, {
+						Value = e(Label, {
+							Text = Format.time(state.BestTime or state.Time),
+							Font = Theme.Fonts.Display,
+							TextSize = Theme.TextSize.Body,
+							TextColor3 = Theme.Colors.CreamMuted,
+							AutomaticSize = Enum.AutomaticSize.X,
+							Size = UDim2.fromScale(0, 1),
+						}),
+					}),
+					Stardust = e(Row, { Label = t("result.stardust"), LayoutOrder = 5 }, {
+						Icon = e(
+							Icon,
+							{ Name = "Stardust", Size = UDim2.fromOffset(28, 28), LayoutOrder = 1 }
+						),
+						Value = e(Label, {
+							Text = if (state.Bonus or 0) > 0
+								then string.format(t("coop.result.bonus"), state.Stardust, state.Bonus)
+								else "+" .. tostring(state.Stardust),
+							Font = Theme.Fonts.Display,
+							TextSize = Theme.TextSize.H3,
+							TextColor3 = Theme.Colors.Star,
+							AutomaticSize = Enum.AutomaticSize.X,
+							Size = UDim2.fromScale(0, 1),
+							LayoutOrder = 2,
+						}),
+					}),
+					Shards = e(Row, { Label = t("result.shards"), LayoutOrder = 6 }, shardIcons),
+					Message = e(Label, {
+						Text = if not hasMessage
+							then ""
+							elseif state.Message and state.MessageKey then "“"
+								.. t(state.MessageKey)
+								.. "”"
+							else t("result.messageMissing"),
 						Font = Theme.Fonts.BodyBold,
-						TextSize = Theme.TextSize.Tiny,
-						TextColor3 = Theme.Colors.CreamMuted,
+						TextSize = Theme.TextSize.Small,
+						TextColor3 = if state.Message then Theme.Colors.StarPale else Theme.Colors.CreamMuted,
 						Wrapped = true,
-						Size = UDim2.fromOffset(210, 58),
-						LayoutOrder = 1,
+						Size = UDim2.new(1, 0, 0, 62),
+						LayoutOrder = 7,
 					}),
-					Retry = leading and e(Button, {
-						Text = t("result.retry"),
-						Icon = "Restart",
-						Variant = "Secondary",
-						Size = UDim2.fromOffset(160, 58),
-						TextSize = Theme.TextSize.Small,
-						LayoutOrder = 1,
-						OnActivated = LevelController.restart,
-					}),
-					-- Zurück zur Weltkarte: dort öffnet sich der Weg zum nächsten Level
-					Map = e(Button, {
-						Text = if coop and not leading
-							then t("coop.result.leaveAlone")
-							else t("result.lobby"),
-						Icon = "Map",
-						Variant = "Primary",
-						Size = UDim2.fromOffset(200, 58),
-						TextSize = Theme.TextSize.Small,
-						LayoutOrder = 2,
-						AutoSelect = true,
-						OnActivated = LevelController.toLobby,
+					Buttons = e("Frame", {
+						BackgroundTransparency = 1,
+						Size = UDim2.new(1, 0, 0, 70),
+						LayoutOrder = 8,
+					}, {
+						Layout = e("UIListLayout", {
+							FillDirection = Enum.FillDirection.Horizontal,
+							HorizontalAlignment = Enum.HorizontalAlignment.Center,
+							VerticalAlignment = Enum.VerticalAlignment.Center,
+							SortOrder = Enum.SortOrder.LayoutOrder,
+							Padding = UDim.new(0, Theme.Spacing.S),
+						}),
+						Waiting = not leading and e(Label, {
+							Text = t("coop.result.waiting"),
+							Font = Theme.Fonts.BodyBold,
+							TextSize = Theme.TextSize.Tiny,
+							TextColor3 = Theme.Colors.CreamMuted,
+							Wrapped = true,
+							Size = UDim2.fromOffset(210, 58),
+							LayoutOrder = 1,
+						}),
+						Retry = leading and e(Button, {
+							Text = t("result.retry"),
+							Icon = "Restart",
+							Variant = "Secondary",
+							Size = UDim2.fromOffset(160, 58),
+							TextSize = Theme.TextSize.Small,
+							LayoutOrder = 1,
+							OnActivated = LevelController.restart,
+						}),
+						-- Zurück zur Weltkarte: dort öffnet sich der Weg zum nächsten Level
+						Map = e(Button, {
+							Text = if coop and not leading
+								then t("coop.result.leaveAlone")
+								else t("result.lobby"),
+							Icon = "Map",
+							Variant = "Primary",
+							Size = UDim2.fromOffset(200, 58),
+							TextSize = Theme.TextSize.Small,
+							LayoutOrder = 2,
+							AutoSelect = true,
+							OnActivated = LevelController.toLobby,
+						}),
 					}),
 				}),
-			}),
 		}),
 		Team = showPanel and coop and e("Frame", {
 			BackgroundTransparency = 1,

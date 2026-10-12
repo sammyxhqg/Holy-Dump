@@ -32,6 +32,8 @@ local AREAS = {
 	Rift = { Angle = -140, Distance = 84, Radius = 15, Color = Color3.fromHex("#B48CFF") },
 }
 
+-- Tafel der beliebtesten Himmelsinseln: auf der Wiese neben dem Ankunftsplatz
+local ISLE_BOARD = Vector3.new(23, 0, 99)
 local OBSERVATORY = Vector3.new(0, PLATEAU_HEIGHT, 0)
 local OBS_ROOF = 20 -- Oberkante des Tambours über dem Plateau: hier sitzt die Kuppel
 local WARM = Color3.fromHex("#FFC56B")
@@ -185,6 +187,9 @@ local function isFree(p: Vector3, margin: number): boolean
 		if toSegment(flat, Vector3.new(0, 0, market.Z), market) < 4 + margin then
 			return false
 		end
+	end
+	if (flat - ISLE_BOARD).Magnitude < 8 + margin then
+		return false
 	end
 	for _, area in AREAS do
 		local center = polar(area.Angle, area.Distance)
@@ -462,8 +467,268 @@ local function portalParticles(parent: Part, color: Color3, rate: number)
 	})
 end
 
+-- Bestenliste auf einer Tafel: oben ein Symbol, darunter fünf Zeilen "Line1" .. "Line5".
+-- Den Text füllt der Server (RiftPortalService bzw. IslandService finden die Tafel am Tag).
+-- Die Schrift liegt auf einer unsichtbaren Platte knapp vor der Tafel.
+local function boardGui(
+	model: Model,
+	cframe: CFrame,
+	size: Vector2,
+	tag: string,
+	iconName: string,
+	accent: Color3
+)
+	local panel = anchorPart("Panel", cframe, Vector3.new(size.X, size.Y, 0.05), model)
+	CollectionService:AddTag(panel, tag)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Board"
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.Brightness = 1.3
+	gui.MaxDistance = 140
+	gui.Parent = panel
+
+	-- Symbol aus dem Icon-Katalog (Config.AssetIds, Name "icon_<name>")
+	local ok, assetIds = pcall(function()
+		return (require :: any)(game:GetService("ReplicatedStorage").Shared.Config.AssetIds:Clone())
+	end)
+	local image = ok and assetIds.Images and assetIds.Images["icon_" .. string.lower(iconName)]
+	local head = Instance.new("ImageLabel")
+	head.Name = "Icon"
+	head.BackgroundTransparency = 1
+	head.AnchorPoint = Vector2.new(0.5, 0)
+	head.Position = UDim2.fromScale(0.5, 0.04)
+	head.Size = UDim2.fromScale(0.16, 0.16)
+	head.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	head.ImageColor3 = accent
+	head.Image = image or ""
+	head.Parent = gui
+
+	local rule = Instance.new("Frame")
+	rule.Name = "Rule"
+	rule.BorderSizePixel = 0
+	rule.BackgroundColor3 = accent
+	rule.BackgroundTransparency = 0.35
+	rule.AnchorPoint = Vector2.new(0.5, 0)
+	rule.Position = UDim2.fromScale(0.5, 0.225)
+	rule.Size = UDim2.new(0.82, 0, 0, 3)
+	rule.Parent = gui
+
+	for rank = 1, 5 do
+		local line = Instance.new("TextLabel")
+		line.Name = "Line" .. rank
+		line.BackgroundTransparency = 1
+		line.Position = UDim2.fromScale(0.09, 0.26 + (rank - 1) * 0.14)
+		line.Size = UDim2.fromScale(0.82, 0.13)
+		line.FontFace = Font.new(
+			"rbxasset://fonts/families/BuilderSans.json",
+			if rank == 1 then Enum.FontWeight.ExtraBold else Enum.FontWeight.Bold
+		)
+		line.TextScaled = true
+		line.TextXAlignment = Enum.TextXAlignment.Left
+		line.TextColor3 = if rank == 1 then accent else Color3.fromHex("#EDE9FF")
+		line.TextTransparency = if rank <= 3 then 0 else 0.2
+		line.Text = rank .. ".  –"
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = 34
+		limit.Parent = line
+		line.Parent = gui
+	end
+end
+
+-- Der Riss selbst: ein gezackter, flackernder Spalt im Torbogen. Aus kurzen leuchtenden
+-- Stücken gebaut (heller Kern, breiter Schein dahinter), mit Seitenästen. cframe = Boden-
+-- mitte des Tors, die Vorderseite zeigt nach +Z.
+local function riftTear(parent: Instance, cframe: CFrame, bottom: number, top: number, color: Color3)
+	local random = Random.new(6)
+	local core = Color3.fromHex("#F1E6FF")
+	local group = folder("Tear", parent)
+
+	local function shard(
+		a: Vector2,
+		b: Vector2,
+		width: number,
+		thickness: number,
+		depth: number,
+		tint: Color3,
+		alpha: number
+	): Part
+		local middle = (a + b) / 2
+		local delta = b - a
+		local part = Instance.new("Part")
+		part.Name = "Shard"
+		part.Material = Enum.Material.Neon
+		part.Color = tint
+		part.Transparency = alpha
+		part.Size = Vector3.new(width, delta.Magnitude + width * 0.5, thickness)
+		part.CFrame = cframe
+			* CFrame.new(middle.X, middle.Y, depth)
+			* CFrame.Angles(0, 0, -math.atan2(delta.X, delta.Y))
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Parent = group
+		return part
+	end
+
+	-- Hauptspalt: Zickzack von unten nach oben, in der Mitte am breitesten
+	local points = {}
+	local steps = 9
+	for index = 0, steps do
+		local t = index / steps
+		local side = if index % 2 == 0 then -1 else 1
+		local reach = if index == 0 or index == steps then 0 else random:NextNumber(0.5, 1.5)
+		table.insert(points, Vector2.new(side * reach, bottom + (top - bottom) * t))
+	end
+	for index = 1, steps do
+		local t = (index - 0.5) / steps
+		local width = 0.16 + 0.5 * math.sin(t * math.pi)
+		local a, b = points[index], points[index + 1]
+		-- der Kern ist so tief wie breit: auch von der Seite ist der Spalt zu sehen
+		local bright = shard(a, b, width, width, 0, core, 0.05)
+		CollectionService:AddTag(bright, "SF_Twinkle")
+		bright:SetAttribute("TwinkleSpeed", 1.6 + (index % 3) * 0.7)
+		local glow = shard(a, b, width * 2.6 + 0.3, 0.15, -0.3, color, 0.72)
+		CollectionService:AddTag(glow, "SF_Twinkle")
+		glow:SetAttribute("TwinkleSpeed", 0.5 + (index % 2) * 0.3)
+	end
+	-- Seitenäste: dünne Risse, die vom Spalt weglaufen
+	for _, index in { 3, 5, 6, 8 } do
+		local from = points[index]
+		local side = if from.X >= 0 then 1 else -1
+		local mid = from + Vector2.new(side * random:NextNumber(0.9, 1.5), random:NextNumber(0.4, 1.1))
+		local tip = mid + Vector2.new(side * random:NextNumber(0.5, 1.1), random:NextNumber(-0.9, 0.7))
+		for _, pair in { { from, mid, 0.26 }, { mid, tip, 0.14 } } do
+			local branch = shard(pair[1], pair[2], pair[3] * 0.7, pair[3] * 0.7, 0.02, core, 0.1)
+			CollectionService:AddTag(branch, "SF_Twinkle")
+			branch:SetAttribute("TwinkleSpeed", 2.4)
+		end
+	end
+
+	-- Licht und Partikel hängen an einer unsichtbaren Platte im Tor
+	local veil = anchorPart(
+		"Veil",
+		cframe * CFrame.new(0, (bottom + top) / 2, 0),
+		Vector3.new(4.5, top - bottom, 0.4),
+		group
+	)
+	light(veil, color, 36, 2.0, false)
+	-- Funken, die aus dem Spalt treiben
+	emitter(veil, {
+		Texture = TEX_SPARKLE,
+		Color = ColorSequence.new(Color3.new(1, 1, 1), color),
+		Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.3, 0.8),
+			NumberSequenceKeypoint.new(1, 0),
+		}),
+		Transparency = fadeSequence(0.05),
+		Lifetime = NumberRange.new(1.4, 2.8),
+		Rate = 20,
+		Speed = NumberRange.new(1.5, 4),
+		SpreadAngle = Vector2.new(70, 70),
+		EmissionDirection = Enum.NormalId.Back,
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-120, 120),
+		Drag = 1.2,
+	})
+	-- weicher Schein, der langsam aufsteigt
+	emitter(veil, {
+		Texture = TEX_GLOW,
+		Color = ColorSequence.new(color, Color3.fromHex("#5EE6FF")),
+		Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1.2),
+			NumberSequenceKeypoint.new(1, 3.4),
+		}),
+		Transparency = fadeSequence(0.72),
+		Lifetime = NumberRange.new(2.5, 4),
+		Rate = 5,
+		Speed = NumberRange.new(0.6, 1.4),
+		EmissionDirection = Enum.NormalId.Top,
+		SpreadAngle = Vector2.new(25, 25),
+	})
+	return veil
+end
+
+-- Portal der Himmelsrisse: zerbrochener Steinbogen, darin der Riss; daneben die Tafel des
+-- täglichen Risses. front = Bodenmitte, Vorderseite (+Z) zur Inselmitte.
+local function buildRiftPortal(areaFolder: Instance, front: CFrame, color: Color3)
+	local portal = place("HubPortalRift", front, areaFolder)
+	-- Pfeiler und der runde Vorplatz (0.3 hoch)
+	for _, sign in { -1, 1 } do
+		blocker(Vector3.new(3.2, 12, 3), front * CFrame.new(sign * 6.3, 6.3, 0), portal)
+	end
+	local plaza = blocker(
+		Vector3.new(0.3, 18, 18),
+		front * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		portal
+	)
+	plaza.Shape = Enum.PartType.Cylinder
+	-- Kristalle, glühende Fugen und Bodenrisse pulsieren langsam
+	local glow = token(portal, "DfRiftGlow")
+	if glow then
+		CollectionService:AddTag(glow, "SF_Twinkle")
+		glow:SetAttribute("TwinkleSpeed", 0.45)
+	end
+	local star = token(portal, "DfBrass")
+	if star then
+		light(star, color, 22, 0.6, true)
+	end
+	local veil = riftTear(areaFolder, front, 1.1, 12.7, color)
+	veil:SetAttribute("Sound", "RiftHum")
+	CollectionService:AddTag(veil, "SF_RiftPortal")
+
+	-- Tafel: schräg neben dem Tor, zur Platzmitte gedreht
+	local boardFrame = front * CFrame.new(-15.5, 0, 4.5) * CFrame.Angles(0, math.rad(32), 0)
+	local board = place("RiftBoard", boardFrame, areaFolder)
+	blocker(Vector3.new(12.6, 7.5, 1.6), boardFrame * CFrame.new(0, 3.75, 0), board)
+	for _, lantern in board:GetChildren() do
+		if lantern.Name == "DfGlow" and lantern:IsA("BasePart") then
+			light(lantern, WARM, 16, 1.0, true)
+		end
+	end
+	local dial = token(board, "DfRiftGlow")
+	if dial then
+		CollectionService:AddTag(dial, "SF_Twinkle")
+		dial:SetAttribute("TwinkleSpeed", 0.5)
+	end
+	boardGui(
+		board,
+		boardFrame * CFrame.new(0, 4.75, 0.22),
+		Vector2.new(9, 5.5),
+		"SF_RiftBoard",
+		"Rift",
+		color
+	)
+end
+
+-- Tafel der beliebtesten Himmelsinseln (Holztafel mit Schindeldach) neben dem Ankunftsplatz
+local function buildIsleBoard(parent: Instance)
+	local spawn = Vector3.new(0, 0, SPAWN_DISTANCE)
+	local frame = CFrame.lookAt(ISLE_BOARD, spawn) * CFrame.Angles(0, math.pi, 0)
+	local board = place("IsleBoard", frame, parent)
+	blocker(Vector3.new(10.4, 8.6, 2.2), frame * CFrame.new(0, 4.3, 0), board)
+	local lantern = token(board, "IsLampGlow")
+	if lantern then
+		light(lantern, WARM, 16, 1.0, true)
+	end
+	boardGui(
+		board,
+		frame * CFrame.new(0, 4.3, 0.3),
+		Vector2.new(7, 4.4),
+		"SF_IsleBoard",
+		"Heart",
+		Color3.fromHex("#FF8FB0")
+	)
+end
+
 local function buildAreas(parent: Instance)
 	local group = folder("Areas", parent)
+	buildIsleBoard(group)
 	for id, area in AREAS do
 		local center = polar(area.Angle, area.Distance)
 		local back = center + center.Unit * (area.Radius - 9)
@@ -497,16 +762,7 @@ local function buildAreas(parent: Instance)
 				star.Color = Color3.fromHex("#F2B830")
 			end
 		elseif id == "Rift" then
-			local portal = place("PortalRift", facing, areaFolder, 1.35)
-			local crack = token(portal, "PortalRift")
-			if crack then
-				crack.Color = Color3.fromHex("#7A55C9")
-				crack.Transparency = 0.15
-				CollectionService:AddTag(crack, "SF_Twinkle")
-				crack:SetAttribute("TwinkleSpeed", 0.6)
-				light(crack, area.Color, 30, 1.6, false)
-				portalParticles(crack, Color3.fromHex("#5EE6FF"), 18)
-			end
+			buildRiftPortal(areaFolder, front, area.Color)
 		elseif id == "Arena" then
 			local portal = place("HubPortalArena", front, areaFolder)
 			for _, sign in { -1, 1 } do
@@ -952,6 +1208,40 @@ function Dresser.build(seed: number?)
 	streamAsUnits(root)
 
 	root.Parent = lobby
+	return Dresser.stats()
+end
+
+-- Nur Riss-Portal und die beiden Tafeln neu aufstellen (der Rest der Lobby bleibt, wie er ist)
+function Dresser.rift(): string
+	local lobby = workspace:WaitForChild("Lobby")
+	root = lobby:WaitForChild("Dressing") :: Folder
+	local group = root:WaitForChild("Areas")
+	for _, name in { "Area_Rift", "IsleBoard" } do
+		local old = group:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+	end
+	local area = AREAS.Rift
+	local center = polar(area.Angle, area.Distance)
+	local back = center + center.Unit * (area.Radius - 9)
+	local front = CFrame.lookAt(back, Vector3.new(0, 0, 0)) * CFrame.Angles(0, math.pi, 0)
+	local areaFolder = folder("Area_Rift", group)
+	buildRiftPortal(areaFolder, front, area.Color)
+	buildIsleBoard(group)
+	-- was bisher an der Stelle der Insel-Tafel wuchs, weicht (ein voller Neubau hält sie frei)
+	local nature = root:FindFirstChild("Nature")
+	if nature then
+		for _, item in nature:GetDescendants() do
+			if item:IsA("Model") and item.Parent then
+				local offset = item:GetPivot().Position - ISLE_BOARD
+				if Vector3.new(offset.X, 0, offset.Z).Magnitude < 9 then
+					item:Destroy()
+				end
+			end
+		end
+	end
+	streamAsUnits(areaFolder)
 	return Dresser.stats()
 end
 

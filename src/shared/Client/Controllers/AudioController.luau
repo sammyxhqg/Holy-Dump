@@ -137,6 +137,26 @@ function AudioController.playAt(name: string, position: Vector3, pitch: number?,
 	Debris:AddItem(holder, 6)
 end
 
+-- Dauerklang an einem Teil der Welt (z. B. das Summen des Riss-Portals): räumlich, in
+-- Schleife, solange das Teil existiert
+function AudioController.loopAt(name: string, part: Instance, range: number?): Sound?
+	local template = instances[name]
+	local def = Sounds[name]
+	if not template or not def or def.Id == "" or part:FindFirstChild("SF_Loop_" .. name) then
+		return nil
+	end
+	local sound = template:Clone()
+	sound.Name = "SF_Loop_" .. name
+	sound.Volume = def.Volume
+	sound.Looped = true
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMinDistance = 10
+	sound.RollOffMaxDistance = range or 90
+	sound.Parent = part
+	sound:Play()
+	return sound
+end
+
 -- Musik vorübergehend leiser (factor 0..1 der eingestellten Lautstärke), z. B. beim Sturz
 function AudioController.duckMusic(factor: number, fadeTime: number?)
 	local group = groups.Music

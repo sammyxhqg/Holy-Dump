@@ -15,7 +15,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AppStore = require(Shared.Client.Stores.AppStore)
-local AssetIds = require(Shared.Config.AssetIds)
+local CreatureLook = require(Shared.Client.CreatureLook)
 local AudioController = require(script.Parent.AudioController)
 local Config = require(Shared.Config.Creatures)
 local CreatureCore = require(Shared.Gameplay.CreatureCore)
@@ -72,26 +72,6 @@ local function folder(): Folder
 	return created
 end
 
-local function sparkle(parent: Instance, color: Color3, rate: number): ParticleEmitter
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Texture = AssetIds.Images.fx_sparkle or AssetIds.Images.fx_star or ""
-	emitter.Color = ColorSequence.new(color)
-	emitter.LightEmission = 1
-	emitter.LightInfluence = 0
-	emitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0),
-		NumberSequenceKeypoint.new(0.3, 0.5),
-		NumberSequenceKeypoint.new(1, 0),
-	})
-	emitter.Transparency = NumberSequence.new(0.1, 1)
-	emitter.Lifetime = NumberRange.new(0.6, 1.2)
-	emitter.Speed = NumberRange.new(0.5, 2)
-	emitter.SpreadAngle = Vector2.new(180, 180)
-	emitter.Rate = rate
-	emitter.Parent = parent
-	return emitter
-end
-
 local function build(kind: string, level: number, nova: boolean, slot: number, origin: Vector3): Follower?
 	local def = Config.ById[kind]
 	local library = ReplicatedStorage:FindFirstChild("Creatures")
@@ -101,36 +81,8 @@ local function build(kind: string, level: number, nova: boolean, slot: number, o
 	end
 	local model = template:Clone()
 	model:ScaleTo(BASE_SCALE * (def.Scale or 1) * (1 + (level - 1) * 0.05))
-	local root = model.PrimaryPart
-	if root then
-		-- Stufe und Supernova: heller und funkelnd
-		if level > 1 or nova or def.Aura then
-			local light = Instance.new("PointLight")
-			light.Color = def.Aura or Config.Rarities[def.Rarity].Color
-			light.Brightness = 0.25 + (level - 1) * 0.18 + (if nova then 0.6 else 0)
-			light.Range = 7 + level
-			light.Parent = root
-		end
-		if def.Aura then
-			sparkle(root, def.Aura, 7)
-		end
-		if nova then
-			sparkle(root, Color3.fromRGB(255, 244, 200), 16)
-		end
-	end
-	if nova then
-		for _, part in model:GetDescendants() do
-			if
-				part:IsA("BasePart")
-				and part.Transparency < 0.5
-				and part.Name ~= "CrEye"
-				and part.Name ~= "Root"
-			then
-				part.Material = Enum.Material.Neon
-				part.Color = part.Color:Lerp(Color3.fromRGB(255, 240, 190), 0.45)
-			end
-		end
-	end
+	-- Stufe und Supernova: heller und funkelnd
+	CreatureLook.dress(model, kind, level, nova)
 	model:PivotTo(CFrame.new(origin))
 	model.Parent = folder()
 	return {

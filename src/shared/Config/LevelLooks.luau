@@ -32,6 +32,44 @@ export type Look = {
 local rgb = Color3.fromRGB
 
 local Looks: { [string]: Look } = {
+	-- Himmelsrisse (Config.Rifts.Themes.Look): die Glühwiesen, ins Violette gekippt
+	["Rift.Meadow"] = {
+		Tint = rgb(236, 220, 255),
+		Saturation = 0.08,
+		Contrast = 0.05,
+		FogColor = rgb(120, 70, 190),
+		FogStart = 200,
+		FogEnd = 1000,
+		Ambient = rgb(92, 74, 140),
+		OutdoorAmbient = rgb(120, 100, 176),
+		Brightness = 1.2,
+	},
+	-- Zwischenhimmel: kaltes, klares Sternenlicht im blauvioletten Nichts
+	["Rift.Between"] = {
+		Tint = rgb(214, 228, 255),
+		Saturation = 0.04,
+		Contrast = 0.08,
+		FogColor = rgb(38, 30, 96),
+		FogStart = 180,
+		FogEnd = 950,
+		Ambient = rgb(70, 76, 150),
+		OutdoorAmbient = rgb(96, 104, 190),
+		Brightness = 1.05,
+		Sky = "aurora",
+	},
+	-- Modifikator "Ewige Nacht": nur Pips Licht (wie im Glühwürmchenwald)
+	["Rift.Night"] = {
+		Ambient = rgb(10, 10, 20),
+		OutdoorAmbient = rgb(18, 18, 34),
+		Brightness = 0.2,
+		FogColor = rgb(6, 5, 14),
+		FogStart = 30,
+		FogEnd = 160,
+		Tint = rgb(226, 226, 250),
+		Saturation = -0.25,
+		Dark = true,
+		PipLight = { 36, 1.25 },
+	},
 	-- 1-1 Erstes Licht: frischer Morgen, warm und klar
 	["1-1"] = {
 		Tint = rgb(255, 246, 228),

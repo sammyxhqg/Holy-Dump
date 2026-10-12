@@ -344,6 +344,66 @@ def icon_dragon():
 # ---------------------------------------------------------------- FX
 
 
+# ---------------------------------------------------------------- Himmelsrisse & Himmelsinsel
+
+
+def icon_feather():
+    # Halbe Schwerkraft: eine schwebende Feder
+    blade = poly([(196, 36), (214, 78), (196, 132), (150, 186), (96, 214), (72, 190), (92, 132), (140, 78)], 16)
+    shaft = line([(56, 226), (112, 158), (176, 76)], 12)
+    notch_a = poly([(150, 150), (196, 150), (186, 166), (150, 164)], 3)
+    notch_b = poly([(112, 120), (112, 78), (126, 84), (128, 116)], 3)
+    return paint(union(cut(blade, notch_a, notch_b), shaft))
+
+
+def icon_moon():
+    # Ewige Nacht: Mondsichel mit zwei kleinen Sternen
+    moon = cut(ellipse((34, 44, 202, 212)), ellipse((84, 26, 236, 178)))
+    return paint(union(moon, poly(star_points(182, 150, 28, 12), 3), poly(star_points(196, 82, 18, 8), 2)))
+
+
+def icon_crack():
+    # Brüchiger Boden: Platte mit Riss
+    plate = rrect((30, 92, 226, 174), 20)
+    crack = poly([(118, 84), (140, 84), (126, 118), (150, 132), (124, 182), (104, 182), (122, 142), (98, 126)], 2)
+    crumbs = union(rrect((70, 192, 100, 214), 6), rrect((150, 196, 174, 214), 6), rrect((112, 206, 132, 224), 6))
+    return paint(union(cut(plate, crack), crumbs))
+
+
+def icon_wind():
+    # Schattensturm: drei Windböen mit eingerollten Enden
+    def gust(y, length, curl):
+        tail = line([(34, y), (34 + length, y)], 18)
+        hook = cut(ellipse((34 + length - curl, y - curl * 2 + 9, 34 + length + curl, y + 9)),
+                   ellipse((34 + length - curl + 18, y - curl * 2 + 27, 34 + length + curl - 18, y - 9)),
+                   rrect((34 + length - curl - 2, y - curl + 9, 34 + length, y + 12), 0))
+        return union(tail, hook)
+    return paint(union(gust(92, 118, 30), gust(140, 160, 24), gust(190, 96, 26)))
+
+
+def icon_heart():
+    # Like für eine Himmelsinsel
+    return paint(union(ellipse((30, 44, 136, 150)), ellipse((120, 44, 226, 150)),
+                       poly([(40, 124), (216, 124), (128, 226)], 14)))
+
+
+def icon_hammer():
+    # Bauen auf der Himmelsinsel
+    head = rrect((40, 40, 170, 104), 16)
+    claw = poly([(170, 52), (216, 40), (216, 104), (170, 92)], 8)
+    handle = line([(110, 104), (150, 214)], 30)
+    return paint(union(head, claw, handle))
+
+
+def icon_island():
+    # Himmelsinsel: schwebende Insel mit Baum
+    top = rrect((28, 116, 228, 150), 16)
+    rock = poly([(44, 146), (212, 146), (176, 196), (146, 204), (128, 232), (108, 204), (80, 194)], 8)
+    trunk = rrect((116, 74, 140, 122), 6)
+    crown = union(ellipse((84, 22, 172, 92)), ellipse((64, 48, 124, 100)), ellipse((132, 48, 192, 100)))
+    return paint(union(top, rock, trunk, crown))
+
+
 def fx_glow():
     size = 512
     yy, xx = np.mgrid[0:size, 0:size]
@@ -438,6 +498,13 @@ def main():
         "icon_fire": icon_fire,
         "icon_shield": icon_shield,
         "icon_dragon": icon_dragon,
+        "icon_feather": icon_feather,
+        "icon_moon": icon_moon,
+        "icon_crack": icon_crack,
+        "icon_wind": icon_wind,
+        "icon_heart": icon_heart,
+        "icon_hammer": icon_hammer,
+        "icon_island": icon_island,
     }
     for name, builder in icons.items():
         save(name, builder())

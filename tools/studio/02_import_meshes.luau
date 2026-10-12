@@ -168,6 +168,14 @@ local NO_COLLISION_TOKENS = {
 	LobbyGill = true,
 }
 
+-- Durchsicht für Glas-Tokens der Level-Sets, die keine eigene Transparenz mitbringen
+local GLASS = {
+	Default = 0.4,
+	IsJarGlass = 0.65, -- Sternenstaub-Glas der Himmelsinsel: die Füllung muss gut zu sehen sein
+	IsWaterGlass = 0.3,
+	DnWaterGlass = 0.3,
+}
+
 local Importer = {}
 
 local function buildMesh(part): EditableMesh
@@ -219,6 +227,10 @@ local function style(
 		end
 		if own.transparency then
 			meshPart.Transparency = own.transparency
+		elseif own.material == "Glass" and string.sub(token, -5) == "Glass" then
+			-- Glas-Token (Name endet auf "Glass") ohne eigene Angabe: durchscheinend
+			-- (Wasser, Einmachglas, gläserne Stege)
+			meshPart.Transparency = GLASS[token] or GLASS.Default
 		end
 		-- eigenes Material: MaterialVariant aus MaterialService (10_build_materials.luau).
 		-- Fehlt die Variante, zeigt Roblox das Grundmaterial.

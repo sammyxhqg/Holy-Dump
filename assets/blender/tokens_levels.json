@@ -85,6 +85,90 @@
  "BrokenStar": {
   "neon": "#8A7A46"
  },
+ "BtBrass": {
+  "grad": [
+   "height",
+   "#8A5C20",
+   "#F8C75C",
+   0.0
+  ],
+  "material": "Metal",
+  "paint": true,
+  "variant": "SF_Brass"
+ },
+ "BtChestLid": {
+  "grad": [
+   "height",
+   "#865A20",
+   "#F8CE6C",
+   0.0
+  ],
+  "material": "Metal",
+  "paint": true,
+  "variant": "SF_Brass"
+ },
+ "BtCrystal": {
+  "grad": [
+   "height",
+   "#4226C0",
+   "#86E2FF",
+   0.0
+  ],
+  "material": "CeramicTiles",
+  "paint": true,
+  "variant": "SF_Roof"
+ },
+ "BtFall": {
+  "neon": "#A9C8FF",
+  "transparency": 0.3
+ },
+ "BtGlass": {
+  "color": "#3A66C8",
+  "material": "Glass"
+ },
+ "BtGlow": {
+  "neon": "#BFF4FF"
+ },
+ "BtObsidian": {
+  "grad": [
+   "height",
+   "#0E0C24",
+   "#353066",
+   0.0
+  ],
+  "material": "CeramicTiles",
+  "paint": true,
+  "variant": "SF_Roof"
+ },
+ "BtPaleGlass": {
+  "color": "#B4A4F2",
+  "material": "Glass"
+ },
+ "BtStar": {
+  "neon": "#FFD27A"
+ },
+ "BtStone": {
+  "grad": [
+   "height",
+   "#7772BC",
+   "#CEC8F2",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "BtStoneDark": {
+  "grad": [
+   "height",
+   "#211F4C",
+   "#5C61AA",
+   0.0
+  ],
+  "material": "Rock",
+  "paint": true,
+  "variant": "SF_Rock"
+ },
  "BugBlack": {
   "grad": [
    "height",
@@ -632,6 +716,31 @@
   "paint": true,
   "variant": "SF_Leaf"
  },
+ "CrEclipse": {
+  "grad": [
+   "height",
+   "#0D0A24",
+   "#3A367E",
+   0.0
+  ],
+  "material": "Plastic",
+  "paint": true,
+  "variant": "SF_Soft"
+ },
+ "CrEclipseCape": {
+  "grad": [
+   "height",
+   "#141048",
+   "#5A3FB0",
+   0.0
+  ],
+  "material": "Fabric",
+  "paint": true,
+  "variant": "SF_Cloth"
+ },
+ "CrEclipseGlow": {
+  "neon": "#FFD98A"
+ },
  "CrEye": {
   "color": "#1B1430"
  },
@@ -820,6 +929,31 @@
   "paint": true,
   "variant": "SF_Cloth"
  },
+ "CrNebula": {
+  "grad": [
+   "height",
+   "#6447BE",
+   "#E9CCFF",
+   0.0
+  ],
+  "material": "Snow",
+  "paint": true,
+  "variant": "SF_Fluff"
+ },
+ "CrNebulaB": {
+  "grad": [
+   "height",
+   "#2F7FD6",
+   "#C2F4FF",
+   0.0
+  ],
+  "material": "Snow",
+  "paint": true,
+  "variant": "SF_Fluff"
+ },
+ "CrNebulaC": {
+  "neon": "#FFE9A8"
+ },
  "CrPebble": {
   "grad": [
    "height",
@@ -889,6 +1023,13 @@
  },
  "CrPolarisC": {
   "neon": "#C28AFF"
+ },
+ "CrPrismB": {
+  "neon": "#D6FBFF"
+ },
+ "CrPrismGlass": {
+  "color": "#7CC4F4",
+  "material": "Glass"
  },
  "CrPuff": {
   "grad": [
@@ -970,6 +1111,31 @@
   "paint": true,
   "variant": "SF_Path"
  },
+ "CrRiftling": {
+  "grad": [
+   "height",
+   "#34379C",
+   "#A8B6FF",
+   0.0
+  ],
+  "material": "Plastic",
+  "paint": true,
+  "variant": "SF_Soft"
+ },
+ "CrRiftlingB": {
+  "grad": [
+   "height",
+   "#7436B4",
+   "#E8B8FF",
+   0.0
+  ],
+  "material": "Plastic",
+  "paint": true,
+  "variant": "SF_Soft"
+ },
+ "CrRiftlingGlow": {
+  "neon": "#8FF4FF"
+ },
  "CrScarf": {
   "grad": [
    "height",
@@ -1005,6 +1171,31 @@
   "material": "Fabric",
   "paint": true,
   "variant": "SF_Cloth"
+ },
+ "CrShardling": {
+  "grad": [
+   "height",
+   "#5548B4",
+   "#D4CAFF",
+   0.0
+  ],
+  "material": "Plastic",
+  "paint": true,
+  "variant": "SF_Soft"
+ },
+ "CrShardlingB": {
+  "grad": [
+   "height",
+   "#2A5FC2",
+   "#C4F0FF",
+   0.0
+  ],
+  "material": "CeramicTiles",
+  "paint": true,
+  "variant": "SF_Roof"
+ },
+ "CrShardlingC": {
+  "neon": "#86ECFF"
  },
  "CrShell": {
   "grad": [
@@ -1133,6 +1324,24 @@
  "CrVoidGlow": {
   "neon": "#C9A8FF"
  },
+ "CrWardling": {
+  "grad": [
+   "height",
+   "#7888CC",
+   "#F4F7FF",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "CrWardlingGlass": {
+  "color": "#6DB2F0",
+  "material": "Glass"
+ },
+ "CrWardlingGlow": {
+  "neon": "#A6F6FF"
+ },
  "CrWhale": {
   "grad": [
    "height",
@@ -1171,6 +1380,20 @@
  },
  "CrWhite": {
   "color": "#FFFFFF"
+ },
+ "CrWisp": {
+  "grad": [
+   "height",
+   "#3F8FD8",
+   "#DDF8FF",
+   0.0
+  ],
+  "material": "Plastic",
+  "paint": true,
+  "variant": "SF_Soft"
+ },
+ "CrWispB": {
+  "neon": "#9FF4FF"
  },
  "CrWizard": {
   "grad": [
@@ -1249,6 +1472,340 @@
  },
  "DarkCrystal": {
   "neon": "#7A2466"
+ },
+ "DfBoard": {
+  "grad": [
+   "height",
+   "#191642",
+   "#2C2868",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "DfBrass": {
+  "grad": [
+   "height",
+   "#C4851C",
+   "#FFDC78",
+   0.0
+  ],
+  "material": "Metal",
+  "paint": true,
+  "variant": "SF_Brass"
+ },
+ "DfCloth": {
+  "grad": [
+   "height",
+   "#B92A3C",
+   "#FF6F80",
+   0.0
+  ],
+  "material": "Fabric",
+  "paint": true,
+  "variant": "SF_Cloth"
+ },
+ "DfClothB": {
+  "grad": [
+   "height",
+   "#DCCDB6",
+   "#FFF8EA",
+   0.0
+  ],
+  "material": "Fabric",
+  "paint": true,
+  "variant": "SF_Cloth"
+ },
+ "DfClothC": {
+  "grad": [
+   "height",
+   "#2F49C2",
+   "#7FA0FF",
+   0.0
+  ],
+  "material": "Fabric",
+  "paint": true,
+  "variant": "SF_Cloth"
+ },
+ "DfCoolGlow": {
+  "neon": "#9FE0FF"
+ },
+ "DfCrystalGlow": {
+  "neon": "#B684FF"
+ },
+ "DfEnamel": {
+  "grad": [
+   "height",
+   "#1F8F96",
+   "#6FE3D4",
+   0.0
+  ],
+  "material": "CeramicTiles",
+  "paint": true,
+  "variant": "SF_Roof"
+ },
+ "DfGlass": {
+  "color": "#86B8FF",
+  "material": "Glass"
+ },
+ "DfGlow": {
+  "neon": "#FFC56B"
+ },
+ "DfIron": {
+  "grad": [
+   "height",
+   "#262348",
+   "#625C9C",
+   0.0
+  ],
+  "material": "Metal",
+  "paint": true,
+  "variant": "SF_Iron"
+ },
+ "DfPave": {
+  "grad": [
+   "height",
+   "#7E74B4",
+   "#C2B8E6",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "DfRiftGlow": {
+  "neon": "#A45CFF"
+ },
+ "DfRock": {
+  "grad": [
+   "height",
+   "#241C5C",
+   "#7C6AD0",
+   0.0
+  ],
+  "material": "Rock",
+  "paint": true,
+  "variant": "SF_Rock"
+ },
+ "DfStone": {
+  "grad": [
+   "height",
+   "#8C86C6",
+   "#E6E1FB",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "DfStoneDark": {
+  "grad": [
+   "height",
+   "#6C66A8",
+   "#B9B2E4",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "DfWood": {
+  "grad": [
+   "height",
+   "#85512E",
+   "#D0925A",
+   0.0
+  ],
+  "material": "Wood",
+  "paint": true,
+  "variant": "SF_Wood"
+ },
+ "DfWoodDark": {
+  "grad": [
+   "height",
+   "#56301E",
+   "#9A6038",
+   0.0
+  ],
+  "material": "Wood",
+  "paint": true,
+  "variant": "SF_Wood"
+ },
+ "DnBark": {
+  "grad": [
+   "height",
+   "#857C9E",
+   "#E9E2F4",
+   0.0
+  ],
+  "material": "Wood",
+  "paint": true,
+  "variant": "SF_Wood"
+ },
+ "DnBrass": {
+  "grad": [
+   "height",
+   "#C4851C",
+   "#FFDC78",
+   0.0
+  ],
+  "material": "Metal",
+  "paint": true,
+  "variant": "SF_Brass"
+ },
+ "DnCeramic": {
+  "grad": [
+   "height",
+   "#1E5FA6",
+   "#7CCBF2",
+   0.0
+  ],
+  "material": "CeramicTiles",
+  "paint": true,
+  "variant": "SF_Roof"
+ },
+ "DnCloth": {
+  "grad": [
+   "height",
+   "#B92A3C",
+   "#FF6F80",
+   0.0
+  ],
+  "material": "Fabric",
+  "paint": true,
+  "variant": "SF_Cloth"
+ },
+ "DnGlaze": {
+  "grad": [
+   "height",
+   "#D8D0BC",
+   "#FFFDF2",
+   0.0
+  ],
+  "material": "CeramicTiles",
+  "paint": true,
+  "variant": "SF_Roof"
+ },
+ "DnGlow": {
+  "neon": "#BFF6FF"
+ },
+ "DnIron": {
+  "grad": [
+   "height",
+   "#262348",
+   "#625C9C",
+   0.0
+  ],
+  "material": "Metal",
+  "paint": true,
+  "variant": "SF_Iron"
+ },
+ "DnLeaf": {
+  "grad": [
+   "height",
+   "#237F4E",
+   "#8BE79A",
+   0.0
+  ],
+  "material": "LeafyGrass",
+  "paint": true,
+  "variant": "SF_Leaf"
+ },
+ "DnLeafDark": {
+  "grad": [
+   "height",
+   "#17603F",
+   "#4DB378",
+   0.0
+  ],
+  "material": "LeafyGrass",
+  "paint": true,
+  "variant": "SF_Leaf"
+ },
+ "DnLeafSilver": {
+  "grad": [
+   "height",
+   "#4A78B4",
+   "#D2EAFF",
+   0.0
+  ],
+  "material": "LeafyGrass",
+  "paint": true,
+  "variant": "SF_Leaf"
+ },
+ "DnPetal": {
+  "grad": [
+   "height",
+   "#C2417C",
+   "#FFA9D2",
+   0.0
+  ],
+  "material": "Sandstone",
+  "paint": true,
+  "variant": "SF_Petal"
+ },
+ "DnPetalB": {
+  "grad": [
+   "height",
+   "#E2CFA2",
+   "#FFFAE8",
+   0.0
+  ],
+  "material": "Sandstone",
+  "paint": true,
+  "variant": "SF_Petal"
+ },
+ "DnRope": {
+  "grad": [
+   "height",
+   "#A4855A",
+   "#EAD6A6",
+   0.0
+  ],
+  "material": "Fabric",
+  "paint": true,
+  "variant": "SF_Cloth"
+ },
+ "DnStone": {
+  "grad": [
+   "height",
+   "#8C86C6",
+   "#E6E1FB",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "DnTimber": {
+  "grad": [
+   "height",
+   "#56301E",
+   "#9A6038",
+   0.0
+  ],
+  "material": "Wood",
+  "paint": true,
+  "variant": "SF_Wood"
+ },
+ "DnWarmGlow": {
+  "neon": "#FFD27A"
+ },
+ "DnWaterGlass": {
+  "color": "#4FA6DE",
+  "material": "Glass"
+ },
+ "DnWood": {
+  "grad": [
+   "height",
+   "#85512E",
+   "#D0925A",
+   0.0
+  ],
+  "material": "Wood",
+  "paint": true,
+  "variant": "SF_Wood"
  },
  "DrCrystal": {
   "neon": "#7E86D8"
@@ -2031,6 +2588,208 @@
   "paint": true,
   "variant": "SF_Wood"
  },
+ "IsBark": {
+  "grad": [
+   "height",
+   "#4E2E1E",
+   "#96603A",
+   0.0
+  ],
+  "material": "Wood",
+  "paint": true,
+  "variant": "SF_Wood"
+ },
+ "IsBoardPanel": {
+  "grad": [
+   "height",
+   "#262A66",
+   "#46509E",
+   0.0
+  ],
+  "material": "Wood",
+  "paint": true,
+  "variant": "SF_Wood"
+ },
+ "IsBrass": {
+  "grad": [
+   "height",
+   "#C4851C",
+   "#FFDC78",
+   0.0
+  ],
+  "material": "Metal",
+  "paint": true,
+  "variant": "SF_Brass"
+ },
+ "IsCoolGlow": {
+  "neon": "#9FE4FF"
+ },
+ "IsCrystalGlow": {
+  "neon": "#7FE9FF"
+ },
+ "IsGrass": {
+  "grad": [
+   "radial",
+   "#3C9E6C",
+   "#86E093",
+   0.0
+  ],
+  "material": "Grass",
+  "paint": true,
+  "variant": "SF_Grass"
+ },
+ "IsIron": {
+  "grad": [
+   "height",
+   "#262348",
+   "#625C9C",
+   0.0
+  ],
+  "material": "Metal",
+  "paint": true,
+  "variant": "SF_Iron"
+ },
+ "IsJarFill": {
+  "neon": "#FFD257"
+ },
+ "IsJarGlass": {
+  "color": "#9FD8F0",
+  "material": "Glass"
+ },
+ "IsLampGlow": {
+  "neon": "#FFC56B"
+ },
+ "IsLeaf": {
+  "grad": [
+   "height",
+   "#237F4E",
+   "#8BE79A",
+   0.0
+  ],
+  "material": "LeafyGrass",
+  "paint": true,
+  "variant": "SF_Leaf"
+ },
+ "IsPedestalGlow": {
+  "neon": "#FFE08A"
+ },
+ "IsPetal": {
+  "grad": [
+   "height",
+   "#D8527E",
+   "#FFC2D8",
+   0.0
+  ],
+  "material": "Sandstone",
+  "paint": true,
+  "variant": "SF_Petal"
+ },
+ "IsPondBed": {
+  "grad": [
+   "radial",
+   "#3A8CA8",
+   "#161C58",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "IsRock": {
+  "grad": [
+   "height",
+   "#241C5C",
+   "#7C6AD0",
+   0.0
+  ],
+  "material": "Rock",
+  "paint": true,
+  "variant": "SF_Rock"
+ },
+ "IsRockDark": {
+  "grad": [
+   "height",
+   "#1D1650",
+   "#4C3E9A",
+   0.0
+  ],
+  "material": "Rock",
+  "paint": true,
+  "variant": "SF_Rock"
+ },
+ "IsRoot": {
+  "grad": [
+   "height",
+   "#54301C",
+   "#A06A3E",
+   0.0
+  ],
+  "material": "Wood",
+  "paint": true,
+  "variant": "SF_Wood"
+ },
+ "IsStarGlow": {
+  "neon": "#FFD46B"
+ },
+ "IsStone": {
+  "grad": [
+   "height",
+   "#8C86C6",
+   "#E6E1FB",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "IsStoneDark": {
+  "grad": [
+   "height",
+   "#6C66A8",
+   "#B9B2E4",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "IsWaterGlass": {
+  "color": "#3F86C8",
+  "material": "Glass"
+ },
+ "IsWax": {
+  "grad": [
+   "height",
+   "#D9C7A0",
+   "#FFF6DE",
+   0.0
+  ],
+  "material": "Plastic",
+  "paint": true,
+  "variant": "SF_Soft"
+ },
+ "IsWood": {
+  "grad": [
+   "height",
+   "#85512E",
+   "#D0925A",
+   0.0
+  ],
+  "material": "Wood",
+  "paint": true,
+  "variant": "SF_Wood"
+ },
+ "IsWoodDark": {
+  "grad": [
+   "height",
+   "#56301E",
+   "#9A6038",
+   0.0
+  ],
+  "material": "Wood",
+  "paint": true,
+  "variant": "SF_Wood"
+ },
  "LampDead": {
   "grad": [
    "height",
@@ -2783,6 +3542,185 @@
   "material": "LeafyGrass",
   "paint": true,
   "variant": "SF_Leaf"
+ },
+ "RfDevourBody": {
+  "grad": [
+   "height",
+   "#150A30",
+   "#5A34A0",
+   0.0
+  ],
+  "material": "Basalt",
+  "paint": true,
+  "variant": "SF_Shadow"
+ },
+ "RfDevourCore": {
+  "neon": "#FFF0B8"
+ },
+ "RfDevourCrown": {
+  "grad": [
+   "height",
+   "#3A1C7C",
+   "#D0A6FF",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "RfDevourEye": {
+  "neon": "#FF4FD0"
+ },
+ "RfDevourJaw": {
+  "grad": [
+   "height",
+   "#B8B8B8",
+   "#B8B8B8",
+   0.0
+  ],
+  "material": "Basalt",
+  "paint": true,
+  "variant": "SF_Shadow"
+ },
+ "RfDevourTendril": {
+  "grad": [
+   "height",
+   "#1E0E3C",
+   "#7444B4",
+   0.0
+  ],
+  "material": "Basalt",
+  "paint": true,
+  "variant": "SF_Shadow"
+ },
+ "RfDevourTooth": {
+  "grad": [
+   "height",
+   "#8FA0E0",
+   "#FFFFFF",
+   0.0
+  ],
+  "material": "CeramicTiles",
+  "paint": true,
+  "variant": "SF_Roof"
+ },
+ "RfEater": {
+  "grad": [
+   "height",
+   "#1C0E3C",
+   "#6C3CAC",
+   0.0
+  ],
+  "material": "Basalt",
+  "paint": true,
+  "variant": "SF_Shadow"
+ },
+ "RfEaterGlow": {
+  "neon": "#FF5FD2"
+ },
+ "RfEaterStar": {
+  "neon": "#FFD86A"
+ },
+ "RfEaterTooth": {
+  "grad": [
+   "height",
+   "#8FA8E6",
+   "#FFFFFF",
+   0.0
+  ],
+  "material": "CeramicTiles",
+  "paint": true,
+  "variant": "SF_Roof"
+ },
+ "RfGhost": {
+  "grad": [
+   "height",
+   "#1A103E",
+   "#6240AA",
+   0.0
+  ],
+  "material": "Basalt",
+  "paint": true,
+  "variant": "SF_Shadow"
+ },
+ "RfGhostDark": {
+  "grad": [
+   "height",
+   "#05030C",
+   "#1A1232",
+   0.0
+  ],
+  "material": "Basalt",
+  "paint": true,
+  "variant": "SF_Shadow"
+ },
+ "RfGhostGlow": {
+  "neon": "#8FF4FF"
+ },
+ "RfWardenBody": {
+  "grad": [
+   "height",
+   "#B8B8B8",
+   "#B8B8B8",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "RfWardenCore": {
+  "neon": "#C4FBFF"
+ },
+ "RfWardenGlass": {
+  "color": "#62AEF2",
+  "material": "Glass"
+ },
+ "RfWardenHalo": {
+  "neon": "#FFE9A8"
+ },
+ "RfWardenHandL": {
+  "grad": [
+   "height",
+   "#B8B8B8",
+   "#B8B8B8",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "RfWardenHandR": {
+  "grad": [
+   "height",
+   "#B8B8B8",
+   "#B8B8B8",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "RfWardenHead": {
+  "grad": [
+   "height",
+   "#B8B8B8",
+   "#B8B8B8",
+   0.0
+  ],
+  "material": "Slate",
+  "paint": true,
+  "variant": "SF_Stone"
+ },
+ "RfWardenTrim": {
+  "grad": [
+   "height",
+   "#A06E1C",
+   "#FFE08A",
+   0.0
+  ],
+  "material": "Metal",
+  "paint": true,
+  "variant": "SF_Brass"
  },
  "Rock": {
   "grad": [

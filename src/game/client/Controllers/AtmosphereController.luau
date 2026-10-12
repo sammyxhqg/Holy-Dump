@@ -107,7 +107,16 @@ function AtmosphereController.start()
 	LevelController.Event:Connect(function(kind, payload)
 		if kind == "Start" then
 			local levelId = payload.LevelId
-			levelLook = if type(levelId) == "string" then LevelLooks[levelId] else nil
+			-- Himmelsrisse nennen ihre Stimmung am Level-Model (Thema, "Ewige Nacht")
+			local level = workspace:FindFirstChild("Level")
+			local key = level and level:GetAttribute("Look")
+			if level and level:GetAttribute("Dark") == true then
+				key = "Rift.Night"
+			end
+			if type(key) ~= "string" then
+				key = levelId
+			end
+			levelLook = if type(key) == "string" then LevelLooks[key] else nil
 			applySky(levelLook and levelLook.Sky)
 			override = nil
 			apply(levelLook, BLEND_TIME)

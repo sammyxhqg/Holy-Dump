@@ -59,6 +59,10 @@ local function levelPoint(part: Instance): Point?
 	if type(pointId) ~= "string" then
 		return nil
 	end
+	-- gerade verschluckt (Sternenfresser) oder noch verborgen (Arena eines Riss-Wächters)
+	if part:GetAttribute("Eaten") == true then
+		return nil
+	end
 	return { Id = "level:" .. pointId, Position = part.Position, Instance = part }
 end
 
