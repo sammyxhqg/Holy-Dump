@@ -94,6 +94,7 @@ local squashVelocity = 0
 local flip = 0
 
 local gravityScale = 1
+local speedScale = 1 -- Arena: Tempo-Schub (Sternschnuppe) oder Last (getragener Stern)
 
 local function jumpVelocity(height: number): number
 	return math.sqrt(2 * Movement.Gravity * height)
@@ -244,7 +245,7 @@ local function updateHorizontal(dt: number)
 	local target: Vector3
 	if grounded then
 		airSpeedCap = planar.Magnitude
-		local maxSpeed = if sprintHeld then Movement.SprintSpeed else Movement.WalkSpeed
+		local maxSpeed = (if sprintHeld then Movement.SprintSpeed else Movement.WalkSpeed) * speedScale
 		target = input * maxSpeed
 		if input.Magnitude < 0.05 then
 			accel = Movement.Deceleration
@@ -530,6 +531,11 @@ function MovementController.setGravityScale(scale: number)
 end
 
 -- Windzone: jeden Frame aufrufen, solange der Spieler im Wind steht
+-- Lauftempo zeitweise ändern (1 = normal): Tempo-Schub oder Last in der Arena
+function MovementController.setSpeedScale(scale: number)
+	speedScale = math.clamp(scale, 0.4, 1.8)
+end
+
 function MovementController.setWind(velocity: Vector3)
 	wind = Vector3.new(velocity.X, 0, velocity.Z)
 end

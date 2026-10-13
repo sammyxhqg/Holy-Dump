@@ -468,8 +468,64 @@ def fx_constellation():
     return img.resize((512, 256), Image.LANCZOS)
 
 
+# Rangabzeichen der Arena: Funke, Stern, Komet, Supernova, Galaxie (weiß – die Farbe des
+# Rangs kommt in Roblox über ImageColor3)
+
+
+def icon_rank_spark():
+    # vierzackiger Funke mit zwei kleinen Begleitern
+    big = poly(star_points(120, 136, 96, 24, points=4), 4)
+    small = poly(star_points(206, 60, 36, 10, points=4), 2)
+    dot = poly(star_points(48, 52, 22, 7, points=4), 2)
+    return paint(union(big, small, dot))
+
+
+def icon_rank_star():
+    # fünfzackiger Stern mit ausgespartem Kern
+    return paint(cut(poly(star_points(128, 134, 110, 50), 8), poly(star_points(128, 134, 36, 16), 3)))
+
+
+def icon_rank_comet():
+    # Stern unten rechts, drei Schweifstreifen nach oben links
+    head = poly(star_points(170, 170, 70, 32), 6)
+    tails = union(
+        line([(36, 30), (118, 112)], 26),
+        line([(92, 22), (150, 80)], 16),
+        line([(22, 88), (82, 148)], 16),
+    )
+    return paint(union(tails, head))
+
+
+def icon_rank_supernova():
+    # Strahlenkranz mit Ring und Kern
+    burst = poly(star_points(128, 128, 122, 58, points=12), 3)
+    ring = cut(ellipse((70, 70, 186, 186)), ellipse((90, 90, 166, 166)))
+    core = ellipse((108, 108, 148, 148))
+    return paint(union(cut(burst, ellipse((62, 62, 194, 194))), ring, core))
+
+
+def icon_rank_galaxy():
+    # Spiralgalaxie: zwei Arme um einen Kern, dazu zwei Sterne
+    def arm(turn: float):
+        pts = []
+        for i in range(28):
+            a = math.radians(turn + i * 11)
+            r = 22 + i * 3.3
+            pts.append((128 + math.cos(a) * r, 128 + math.sin(a) * r * 0.82))
+        return line(pts, 22, 4)
+
+    core = ellipse((98, 102, 158, 154))
+    stars = union(poly(star_points(208, 44, 24, 8, points=4), 2), poly(star_points(44, 210, 20, 7, points=4), 2))
+    return paint(union(arm(-30), arm(150), core, stars))
+
+
 def main():
     icons = {
+        "icon_rank_spark": icon_rank_spark,
+        "icon_rank_star": icon_rank_star,
+        "icon_rank_comet": icon_rank_comet,
+        "icon_rank_supernova": icon_rank_supernova,
+        "icon_rank_galaxy": icon_rank_galaxy,
         "icon_star": icon_star,
         "icon_stardust": icon_stardust,
         "icon_creature": icon_creature,

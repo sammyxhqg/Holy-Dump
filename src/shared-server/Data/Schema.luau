@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArenaCore = require(Shared.Gameplay.ArenaCore)
 local CreatureCore = require(Shared.Gameplay.CreatureCore)
 local Creatures = require(Shared.Config.Creatures)
 local IslandCore = require(Shared.Gameplay.IslandCore)
@@ -71,6 +72,8 @@ export type PlayerData = {
 	Rifts: RiftData,
 	-- Phase 6: Himmelsinsel (Regeln in Shared.Gameplay.IslandCore)
 	Island: IslandCore.Island,
+	-- Phase 7: Arena – Ränge, Saisons, Kosmetik, Zeitjagd (Regeln in Shared.Gameplay.ArenaCore)
+	Arena: ArenaCore.Data,
 }
 
 export type RiftData = {
@@ -90,7 +93,7 @@ export type RiftData = {
 	},
 }
 
-local VERSION = 6
+local VERSION = 7
 
 local Template: PlayerData = {
 	Version = VERSION,
@@ -135,6 +138,7 @@ local Template: PlayerData = {
 	},
 	-- Since = 0: der Ertrag läuft erst, wenn das erste Sternwesen auf einem Sockel steht
 	Island = IslandCore.fresh(0),
+	Arena = ArenaCore.fresh(),
 }
 
 -- Migrationen[n] hebt Daten von Version n auf n + 1.
@@ -259,6 +263,17 @@ Migrations[5] = function(data)
 	end
 end
 
+-- 6 -> 7 (Phase 7): Arena. Die Tabelle legt Reconcile aus der Vorlage an; ein kaputter
+-- Eintrag wird verworfen (kommt dann frisch), ein vorhandener ergänzt – so überstehen auch
+-- später hinzugefügte Modi und Kosmetik-Arten alte Spielstände.
+Migrations[6] = function(data)
+	if type(data.Arena) ~= "table" or type(data.Arena.Modes) ~= "table" then
+		data.Arena = nil
+	else
+		ArenaCore.repair(data.Arena)
+	end
+end
+
 local Schema = {}
 
 Schema.Version = VERSION
@@ -300,6 +315,8 @@ function Schema.migrate(data: any)
 			data[key] = deepCopy(value)
 		end
 	end
+	-- neue Modi oder Kosmetik-Arten seit dem letzten Besuch
+	ArenaCore.repair(data.Arena)
 	data.Version = VERSION
 end
 

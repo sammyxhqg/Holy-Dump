@@ -28,6 +28,8 @@ Bootstrap.start({
 		require(Controllers.TradeController),
 		require(Controllers.RiftController),
 		require(Controllers.IslandController),
+		require(Controllers.ArenaController),
+		require(Controllers.BadgeController),
 	},
 	App = require(script.UI.App),
 })

@@ -116,6 +116,10 @@ end
 
 -- Summe der Boni der ausgerüsteten Sternwesen (leer, solange nichts geladen ist)
 function CreatureService.bonuses(player: Player): { [string]: number }
+	-- Arena: alle haben dieselben Fähigkeiten, Sternwesen sind dort nur Begleiter
+	if workspace:GetAttribute("SF_NoBonuses") == true then
+		return {}
+	end
 	local data = DataService.get(player)
 	return if data then CreatureCore.bonuses(data) else {}
 end

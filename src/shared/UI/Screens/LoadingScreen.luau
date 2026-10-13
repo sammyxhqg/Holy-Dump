@@ -164,7 +164,20 @@ local function LoadingScreen(props: Props)
 	end, { props.LevelId } :: { any })
 
 	local isLevel = props.Destination == "Level"
-	local title = if isLevel and def then t(def.NameKey) else t("loading.lobby")
+	-- Sonderläufe haben keinen Eintrag in Config.Levels: Arena-Match, Zeitjagd, Himmelsriss
+	local special: string? = nil
+	local id = props.LevelId
+	if isLevel and not def and id then
+		local mode, map = string.match(id, "^arena:(%w+):(%w+)$")
+		if mode and map then
+			special = t("arena.mode." .. mode) .. " · " .. t("arena.map." .. map)
+		elseif string.sub(id, 1, 6) == "trial:" then
+			special = t("arena.trial") .. " · " .. t("level." .. string.sub(id, 7) .. ".name")
+		elseif string.sub(id, 1, 5) == "rift:" then
+			special = t("area.rift.name")
+		end
+	end
+	local title = if isLevel and def then t(def.NameKey) else (special or t("loading.lobby"))
 	local width = math.min(680, canvas.X - Theme.Spacing.L * 2)
 
 	return e("CanvasGroup", {

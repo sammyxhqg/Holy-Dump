@@ -19,6 +19,7 @@ local CreatureLook = require(Shared.Client.CreatureLook)
 local AudioController = require(script.Parent.AudioController)
 local Config = require(Shared.Config.Creatures)
 local CreatureCore = require(Shared.Gameplay.CreatureCore)
+local Seasons = require(Shared.Config.Seasons)
 local CutsceneStore = require(Shared.Client.Stores.CutsceneStore)
 
 export type Mood = "Happy" | "Scared"
@@ -72,7 +73,14 @@ local function folder(): Folder
 	return created
 end
 
-local function build(kind: string, level: number, nova: boolean, slot: number, origin: Vector3): Follower?
+local function build(
+	kind: string,
+	level: number,
+	nova: boolean,
+	slot: number,
+	origin: Vector3,
+	skinId: string?
+): Follower?
 	local def = Config.ById[kind]
 	local library = ReplicatedStorage:FindFirstChild("Creatures")
 	local template = library and library:FindFirstChild(kind)
@@ -83,6 +91,17 @@ local function build(kind: string, level: number, nova: boolean, slot: number, o
 	model:ScaleTo(BASE_SCALE * (def.Scale or 1) * (1 + (level - 1) * 0.05))
 	-- Stufe und Supernova: heller und funkelnd
 	CreatureLook.dress(model, kind, level, nova)
+	-- Saison-Belohnung: besonderer Look für dieses Sternwesen
+	local skin = skinId and Seasons.CosmeticById[skinId]
+	if skin and skin.Kind == "Skin" and skin.Creature == kind then
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Color = if part.Material == Enum.Material.Neon
+					then skin.Color or part.Color
+					else part.Color:Lerp(skin.Tint or part.Color, 0.7)
+			end
+		end
+	end
 	model:PivotTo(CFrame.new(origin))
 	model.Parent = folder()
 	return {
@@ -118,7 +137,10 @@ end
 -- Attribut gelesen: stimmt die Besetzung noch?
 local function refresh(entry: Entry)
 	local text = entry.player:GetAttribute(Config.EquippedAttribute)
-	local signature = if type(text) == "string" then text else ""
+	local equipped = if type(text) == "string" then text else ""
+	local skin = entry.player:GetAttribute("SF_Skin")
+	local skinId = if type(skin) == "string" then skin else nil
+	local signature = equipped .. "|" .. (skinId or "")
 	if signature == entry.signature then
 		return
 	end
@@ -126,11 +148,11 @@ local function refresh(entry: Entry)
 	clear(entry)
 	local root = rootOf(entry.player)
 	local origin = if root then root.Position else Vector3.zero
-	for slot, item in CreatureCore.parseEquipped(signature) do
+	for slot, item in CreatureCore.parseEquipped(equipped) do
 		if slot > #SLOTS then
 			break
 		end
-		local follower = build(item.Kind, item.Level, item.Nova, slot, origin + SLOTS[slot])
+		local follower = build(item.Kind, item.Level, item.Nova, slot, origin + SLOTS[slot], skinId)
 		if follower then
 			table.insert(entry.followers, follower)
 			if follower.def.Voice and root then
@@ -144,6 +166,9 @@ local function watch(player: Player)
 	local entry: Entry = { player = player, signature = "", followers = {} }
 	entries[player] = entry
 	player:GetAttributeChangedSignal(Config.EquippedAttribute):Connect(function()
+		refresh(entry)
+	end)
+	player:GetAttributeChangedSignal("SF_Skin"):Connect(function()
 		refresh(entry)
 	end)
 	refresh(entry)

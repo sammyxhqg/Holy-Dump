@@ -55,6 +55,13 @@ local Events = table.freeze({
 	GuardianAction = "GuardianAction", -- C->S (Level): IntroDone
 	IslandAction = "IslandAction", -- C->S (Lobby): Visit | Leave | Collect | Pedestal | Place | Move | Remove | Upgrade | Like | Board
 	IslandState = "IslandState", -- S->C (Lobby): State, Island, Collected, Board, Error
+	-- Arena und Rangsystem (Phase 7)
+	ArenaAction = "ArenaAction", -- C->S (Arena-Place): Active (Eingabe-Lebenszeichen) | Lobby
+	ArenaState = "ArenaState", -- S->C (Arena-Place): Match, Intro, Countdown, Go, Mode, Event, Push, Podium, Result, Afk
+	QueueAction = "QueueAction", -- C->S (Lobby): Open | Join | Leave | Confirm | Private | Code | Select | Board | Trial
+	QueueState = "QueueState", -- S->C (Lobby): State, Queue, Found, Cancelled, Board, Private, Season, Error
+	TrialAction = "TrialAction", -- C->S (Level): Ghost (Aufzeichnung der eigenen Zeitjagd, in Stücken)
+	TrialState = "TrialState", -- S->C (Level): Trial (Start der Zeitjagd, Geist des Gegners), Saved
 	CutsceneVote = "CutsceneVote", -- C->S: Cutscene überspringen (Stimme) | Done
 	CutsceneSync = "CutsceneSync", -- S->C: Cutscene für alle starten / Abstimmung / überspringen
 })
@@ -80,6 +87,9 @@ local Limits: { [string]: { Rate: number, Burst: number } } = {
 	RiftAction = { Rate = 2, Burst = 5 },
 	GuardianAction = { Rate = 1, Burst = 3 },
 	IslandAction = { Rate = 6, Burst = 14 }, -- Bauen: mehrere Objekte kurz hintereinander
+	ArenaAction = { Rate = 1, Burst = 4 },
+	QueueAction = { Rate = 2, Burst = 6 },
+	TrialAction = { Rate = 4, Burst = 24 }, -- Geister-Aufzeichnung kommt am Ende in Stücken
 }
 
 local Net = {}

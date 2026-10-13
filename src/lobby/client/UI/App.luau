@@ -38,6 +38,8 @@ local RiftMenu = require(script.Parent.Screens.Rift.RiftMenu)
 local IslandHUD = require(script.Parent.Screens.Island.IslandHUD)
 local PedestalMenu = require(script.Parent.Screens.Island.PedestalMenu)
 local VisitMenu = require(script.Parent.Screens.Island.VisitMenu)
+local ArenaMenu = require(script.Parent.Screens.Arena.ArenaMenu)
+local QueueBanner = require(script.Parent.Screens.Arena.QueueBanner)
 local ScaledScreen = require(ReplicatedStorage.Shared.UI.Components.ScaledScreen)
 local DevMessageBanner = require(ReplicatedStorage.Shared.UI.Screens.DevMessageBanner)
 local SettingsMenu = require(ReplicatedStorage.Shared.UI.Screens.SettingsMenu)
@@ -159,6 +161,9 @@ local function App()
 			Rift = e(RiftMenu, { Visible = modal == "Rift", OnClose = closeModal }),
 			IslePedestal = e(PedestalMenu, { Visible = modal == "IslePedestal", OnClose = closeModal }),
 			IsleVisit = e(VisitMenu, { Visible = modal == "IsleVisit", OnClose = closeModal }),
+			-- Arena (Phase 7): Modi, Rang und Saison, Ranglisten, Zeitjagd, private Runden
+			Arena = e(ArenaMenu, { Visible = modal == "Arena", OnClose = closeModal }),
+			ArenaQueue = walking and e(QueueBanner),
 			Opening = e(CapsuleOpening),
 			Gained = e(CollectionBanners.GainedCard),
 			Announce = e(CollectionBanners.AnnounceBanner),

@@ -1169,7 +1169,37 @@ local PLATFORMS: { [string]: { Radius: number?, Size: Vector3?, Thickness: numbe
 	WardenArena = { Radius = 34, Thickness = 6 },
 	DevourerArena = { Radius = 34, Thickness = 6 },
 	NovaBud = { Radius = 2.3, Thickness = 1.2 }, -- Sprunghilfe: die leuchtende Kuppel
+	-- Arena: Letzter Stern und Sternraub (die drei Rennstrecken-Sätze stehen unten)
+	DishTile = { Radius = 4.9, Thickness = 1 }, -- Wabe: Inkreis (DishTileA / DishTileB)
+	DishCore = { Radius = 9, Thickness = 4 },
+	ClockGearS = { Radius = 5, Thickness = 1.2 },
+	ClockGearL = { Radius = 8, Thickness = 1.2 },
+	ClockCore = { Radius = 10, Thickness = 4 },
+	KeepBase = { Radius = 19, Thickness = 4 },
+	KeepIslet = { Radius = 9, Thickness = 3 },
+	KeepStep = { Radius = 3.2, Thickness = 0.9 },
+	KeepBridge = { Size = Vector3.new(24, 1.1, 5.2) },
+	ArborBase = { Radius = 19, Thickness = 4 },
+	ArborIslet = { Radius = 9, Thickness = 3 },
+	ArborStep = { Radius = 3.2, Thickness = 0.8 },
+	ArborBridge = { Size = Vector3.new(24, 1, 5.2) },
 }
+
+-- Arena-Rennstrecken: Sonnenbahn, Mondbahn, Kometenbahn haben dieselben Maße
+-- (assets/blender/build_arena_sol.py, _luna.py, _blaze.py); nur der dritte Tritt heißt anders.
+for prefix, third in { Sol = "StepRay", Luna = "StepCrescent", Blaze = "StepShard" } do
+	PLATFORMS[prefix .. "IsletS"] = { Radius = 7.6, Thickness = 3 }
+	PLATFORMS[prefix .. "IsletM"] = { Radius = 12.3, Thickness = 3 }
+	PLATFORMS[prefix .. "IsletL"] = { Radius = 18.9, Thickness = 3 }
+	PLATFORMS[prefix .. "StepDisc"] = { Radius = 3, Thickness = 0.8 }
+	PLATFORMS[prefix .. third] = { Radius = 3.6, Thickness = 1 }
+	PLATFORMS[prefix .. "StepBlock"] = { Size = Vector3.new(6, 1, 6) }
+	PLATFORMS[prefix .. "Mover"] = { Radius = 4.4, Thickness = 1.2 }
+	PLATFORMS[prefix .. "Faller"] = { Size = Vector3.new(7.1, 0.9, 5.5) }
+	PLATFORMS[prefix .. "Blinker"] = { Size = Vector3.new(8.2, 0.85, 5.6) }
+	PLATFORMS[prefix .. "Rotor"] = { Radius = 6.4, Thickness = 1.2 }
+	PLATFORMS[prefix .. "Bouncer"] = { Radius = 2.25, Thickness = 3.2 }
+end
 
 Kit.PLATFORMS = PLATFORMS
 

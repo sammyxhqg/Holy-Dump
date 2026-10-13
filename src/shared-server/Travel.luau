@@ -21,6 +21,8 @@ export type TeleportData = {
 	Completed: boolean?, -- Level wurde in diesem Besuch abgeschlossen
 	PartyId: string?, -- die Gruppe reist als Party (Zustand liegt im PartyStore)
 	Update: boolean?, -- Zwischenhalt im Wartezimmer, weil die Lobby nach einem Update neu startet
+	Requeue: string?, -- Rückkehr aus der Arena mit "Nochmal": "<Modus>:<R|U>" – gleich wieder anstellen
+	Ghost: number?, -- Zeitjagd: gegen den Geist dieses Spielers (UserId) antreten
 }
 
 -- Wohin genau: neuer reservierter Server, ein bestimmter reservierter Server
@@ -138,6 +140,36 @@ function Travel.reserveLevel(): string?
 	return if ok and type(code) == "string" then code else nil
 end
 
+-- Arena: reserviert einen Match-Server. Liefert Zugangscode und die Kennung des Servers
+-- (game.PrivateServerId dort) – unter ihr legt die Lobby die Match-Daten ab.
+function Travel.reserveArena(): (string?, string?)
+	if RunService:IsStudio() or Places.Arena == 0 then
+		return nil, nil
+	end
+	local ok, code, serverId = pcall(function()
+		return TeleportService:ReserveServer(Places.Arena)
+	end)
+	if ok and type(code) == "string" and type(serverId) == "string" then
+		return code, serverId
+	end
+	return nil, nil
+end
+
+-- Arena: Spieler dieses Servers gemeinsam in den Match-Server
+function Travel.toArena(players: { Player }, levelId: string, code: string): (boolean, string?)
+	return teleport(players, Places.Arena, { LevelId = levelId }, { Code = code })
+end
+
+-- Arena: zurück in die Lobby vor das Arena-Tor (requeue: gleich wieder anstellen)
+function Travel.fromArena(players: { Player }, levelId: string, requeue: string?): (boolean, string?)
+	return teleport(players, Places.Lobby, { ReturnFrom = levelId, Requeue = requeue }, {})
+end
+
+-- Zeitjagd: ein Story-Level im Ranked-Modus, optional gegen den Geist eines Spielers
+function Travel.toTrial(player: Player, levelId: string, ghost: number?): (boolean, string?)
+	return teleport({ player }, Places.Game, { LevelId = levelId, Ghost = ghost }, { Reserve = true })
+end
+
 -- Die ganze Party gemeinsam in ihren reservierten Level-Server
 function Travel.partyToLevel(
 	players: { Player },
@@ -207,7 +239,7 @@ end
 function Travel.arrivalData(player: Player): TeleportData?
 	local join = player:GetJoinData()
 	local source = join.SourcePlaceId
-	if source ~= Places.Lobby and source ~= Places.Game then
+	if source ~= Places.Lobby and source ~= Places.Game and (Places.Arena == 0 or source ~= Places.Arena) then
 		return nil
 	end
 	local data = join.TeleportData
@@ -220,6 +252,8 @@ function Travel.arrivalData(player: Player): TeleportData?
 		Completed = data.Completed == true,
 		PartyId = if type(data.PartyId) == "string" then data.PartyId else nil,
 		Update = data.Update == true,
+		Requeue = if type(data.Requeue) == "string" then data.Requeue else nil,
+		Ghost = if type(data.Ghost) == "number" then data.Ghost else nil,
 	}
 end
 

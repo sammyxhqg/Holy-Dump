@@ -142,7 +142,9 @@ local function Shards()
 	})
 end
 
-local function LevelHUD()
+-- Bare: nur der Pause-Knopf (Arena-Match: Uhr und Stand zeigt die Arena-Oberfläche selbst)
+local function LevelHUD(props: { Bare: boolean? })
+	local bare = props.Bare == true
 	local input = useApp.useAppState(function(state)
 		return state.input
 	end)
@@ -157,7 +159,7 @@ local function LevelHUD()
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
 	}, {
-		Timer = e(Timer),
+		Timer = not bare and e(Timer),
 		TopRight = e("Frame", {
 			BackgroundTransparency = 1,
 			Size = UDim2.fromOffset(360, 140),
@@ -175,7 +177,7 @@ local function LevelHUD()
 				KeyImage = if input == "Gamepad" then Gamepad.image(Enum.KeyCode.ButtonSelect) else nil,
 				OnActivated = LevelController.pause,
 			}),
-			Column = e("Frame", {
+			Column = not bare and e("Frame", {
 				BackgroundTransparency = 1,
 				Size = UDim2.new(1, -70, 1, 0),
 			}, {

@@ -476,7 +476,8 @@ local function boardGui(
 	size: Vector2,
 	tag: string,
 	iconName: string,
-	accent: Color3
+	accent: Color3,
+	titled: boolean?
 )
 	local panel = anchorPart("Panel", cframe, Vector3.new(size.X, size.Y, 0.05), model)
 	CollectionService:AddTag(panel, tag)
@@ -505,6 +506,26 @@ local function boardGui(
 	head.ImageColor3 = accent
 	head.Image = image or ""
 	head.Parent = gui
+
+	-- Überschrift, die der Server setzt (z. B. welcher Modus gerade gezeigt wird): das Symbol
+	-- rückt dann nach links
+	if titled then
+		head.Position = UDim2.fromScale(0.14, 0.04)
+		local title = Instance.new("TextLabel")
+		title.Name = "Title"
+		title.BackgroundTransparency = 1
+		title.Position = UDim2.fromScale(0.24, 0.045)
+		title.Size = UDim2.fromScale(0.68, 0.15)
+		title.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
+		title.TextScaled = true
+		title.TextXAlignment = Enum.TextXAlignment.Left
+		title.TextColor3 = accent
+		title.Text = ""
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = 38
+		limit.Parent = title
+		title.Parent = gui
+	end
 
 	local rule = Instance.new("Frame")
 	rule.Name = "Rule"
@@ -726,6 +747,160 @@ local function buildIsleBoard(parent: Instance)
 	)
 end
 
+-- Saison-Tafel: Nummer der Saison und wie viele Tage sie noch läuft (Title und Line1 setzt
+-- der Server, ArenaGateService)
+local function seasonGui(model: Model, cframe: CFrame, size: Vector2, accent: Color3)
+	local panel = anchorPart("Panel", cframe, Vector3.new(size.X, size.Y, 0.05), model)
+	CollectionService:AddTag(panel, "SF_SeasonBoard")
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Board"
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.Brightness = 1.3
+	gui.MaxDistance = 140
+	gui.Parent = panel
+	local ok, assetIds = pcall(function()
+		return (require :: any)(game:GetService("ReplicatedStorage").Shared.Config.AssetIds:Clone())
+	end)
+	local function label(
+		name: string,
+		y: number,
+		height: number,
+		color: Color3,
+		weight: Enum.FontWeight,
+		max: number
+	)
+		local text = Instance.new("TextLabel")
+		text.Name = name
+		text.BackgroundTransparency = 1
+		text.Position = UDim2.fromScale(0.08, y)
+		text.Size = UDim2.fromScale(0.84, height)
+		text.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", weight)
+		text.TextScaled = true
+		text.TextColor3 = color
+		text.Text = ""
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = max
+		limit.Parent = text
+		text.Parent = gui
+	end
+	label("Title", 0.06, 0.13, accent, Enum.FontWeight.ExtraBold, 44)
+	label("Line1", 0.3, 0.36, Color3.fromHex("#FFF3D0"), Enum.FontWeight.ExtraBold, 130)
+	local timer = Instance.new("ImageLabel")
+	timer.Name = "Icon"
+	timer.BackgroundTransparency = 1
+	timer.AnchorPoint = Vector2.new(0.5, 0)
+	timer.Position = UDim2.fromScale(0.5, 0.72)
+	timer.Size = UDim2.fromScale(0.26, 0.26)
+	timer.SizeConstraint = Enum.SizeConstraint.RelativeXX
+	timer.ImageColor3 = accent
+	timer.Image = (ok and assetIds.Images and assetIds.Images.icon_timer) or ""
+	timer.Parent = gui
+end
+
+-- Arena-Tor: Triumphbogen aus Sternenglas und Gold mit den fünf Rangabzeichen, im Bogen ein
+-- schimmernder Vorhang; links die Rangliste (Galaxie-Beste), rechts die Saison-Tafel.
+-- front = Bodenmitte, Vorderseite (+Z) zur Inselmitte.
+local function buildArenaGate(areaFolder: Instance, front: CFrame, color: Color3)
+	local gate = place("ArenaGateGrand", front, areaFolder)
+	-- Pfeiler, Vorplatz (0.3 hoch) und die beiden Feuerschalen
+	for _, sign in { -1, 1 } do
+		blocker(Vector3.new(3.5, 11.1, 3.5), front * CFrame.new(sign * 6.6, 5.85, 0), gate)
+		local bowl = blocker(
+			Vector3.new(2.4, 2, 2),
+			front * CFrame.new(sign * 6.6, 1.3, 3.3) * CFrame.Angles(0, 0, math.rad(90)),
+			gate
+		)
+		bowl.Shape = Enum.PartType.Cylinder
+		local fire =
+			anchorPart("Fire", front * CFrame.new(sign * 6.6, 3.0, 3.3), Vector3.new(1, 1, 1), areaFolder)
+		light(fire, Color3.fromHex("#FF9A4D"), 20, 1.2, true)
+		emitter(fire, {
+			Texture = TEX_GLOW,
+			Color = ColorSequence.new(Color3.fromHex("#FFD27A"), Color3.fromHex("#FF6A3A")),
+			Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1.1),
+				NumberSequenceKeypoint.new(1, 0.2),
+			}),
+			Transparency = fadeSequence(0.35),
+			Lifetime = NumberRange.new(0.5, 0.9),
+			Rate = 16,
+			Speed = NumberRange.new(2.5, 4.5),
+			EmissionDirection = Enum.NormalId.Top,
+			SpreadAngle = Vector2.new(14, 14),
+		})
+	end
+	local plaza = blocker(
+		Vector3.new(0.3, 18, 18),
+		front * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		gate
+	)
+	plaza.Shape = Enum.PartType.Cylinder
+	for _, name in { "AgRankGlow", "AgFlameGlow" } do
+		local glow = token(gate, name)
+		if glow then
+			CollectionService:AddTag(glow, "SF_Twinkle")
+			glow:SetAttribute("TwinkleSpeed", if name == "AgFlameGlow" then 1.4 else 0.4)
+		end
+	end
+	-- großer Stern über dem Schlussstein
+	local crown = anchorPart("Crown", front * CFrame.new(0, 22, 0), Vector3.new(1, 1, 1), areaFolder)
+	light(crown, Color3.fromHex("#FFE9A0"), 30, 1.4, false)
+	portalParticles(crown, Color3.fromHex("#FFE9A0"), 6)
+
+	-- Vorhang aus Sternenglas im Bogen: Rundbogen oben, Rechteck darunter
+	local surface =
+		portalGlow(areaFolder, front * CFrame.new(0, 11.4, 0), 4.6, Color3.fromHex("#F08A5A"), 0.55)
+	local panel = Instance.new("Part")
+	panel.Name = "PortalSurface"
+	panel.Material = Enum.Material.Neon
+	panel.Color = surface.Color
+	panel.Transparency = 0.55
+	panel.Size = Vector3.new(9.2, 11.1, 0.3)
+	panel.CFrame = front * CFrame.new(0, 5.85, 0)
+	panel.Anchored = true
+	panel.CanCollide = false
+	panel.CanQuery = false
+	panel.CastShadow = false
+	panel.Parent = areaFolder
+	for _, glowing in { surface, panel } do
+		CollectionService:AddTag(glowing, "SF_Twinkle")
+		glowing:SetAttribute("TwinkleSpeed", 0.4)
+	end
+	portalParticles(surface, color, 14)
+	light(panel, color, 30, 1.8, false)
+
+	-- Rangliste links, Saison-Tafel rechts, beide zur Platzmitte gedreht
+	local rankFrame = front * CFrame.new(-16.5, 0, 4.5) * CFrame.Angles(0, math.rad(32), 0)
+	local rankBoard = place("ArenaRankBoard", rankFrame, areaFolder)
+	blocker(Vector3.new(12.6, 7.5, 1.6), rankFrame * CFrame.new(0, 3.75, 0), rankBoard)
+	local lamps = token(rankBoard, "AgLampGlow")
+	if lamps then
+		light(lamps, WARM, 16, 1.0, true)
+	end
+	boardGui(
+		rankBoard,
+		rankFrame * CFrame.new(0, 4.75, 0.23),
+		Vector2.new(9, 5.5),
+		"SF_ArenaBoard",
+		"Rank_Galaxy",
+		Color3.fromHex("#BE96FF"),
+		true
+	)
+
+	local seasonFrame = front * CFrame.new(15.5, 0, 4.5) * CFrame.Angles(0, math.rad(-32), 0)
+	local seasonBoard = place("ArenaSeasonBoard", seasonFrame, areaFolder)
+	blocker(Vector3.new(8.8, 10.8, 1.6), seasonFrame * CFrame.new(0, 5.4, 0), seasonBoard)
+	seasonGui(
+		seasonBoard,
+		seasonFrame * CFrame.new(0, 5.6, 0.2),
+		Vector2.new(6, 8),
+		Color3.fromHex("#FFD86B")
+	)
+end
+
 local function buildAreas(parent: Instance)
 	local group = folder("Areas", parent)
 	buildIsleBoard(group)
@@ -764,42 +939,7 @@ local function buildAreas(parent: Instance)
 		elseif id == "Rift" then
 			buildRiftPortal(areaFolder, front, area.Color)
 		elseif id == "Arena" then
-			local portal = place("HubPortalArena", front, areaFolder)
-			for _, sign in { -1, 1 } do
-				blocker(Vector3.new(3.8, 16, 3.8), front * CFrame.new(sign * 5.9, 8, 0), portal)
-			end
-			local flames = token(portal, "Petal")
-			if flames then
-				CollectionService:AddTag(flames, "SF_Twinkle")
-				flames:SetAttribute("TwinkleSpeed", 1.4)
-				light(flames, Color3.fromHex("#FF9A4D"), 20, 1.0, true)
-			end
-			-- leuchtende Fläche im Torbogen: Rundbogen oben, Rechteck darunter
-			local surface =
-				portalGlow(areaFolder, front * CFrame.new(0, 9.9, 0), 4.45, Color3.fromHex("#E8774F"), 0.5)
-			local panel = Instance.new("Part")
-			panel.Name = "PortalSurface"
-			panel.Material = Enum.Material.Neon
-			panel.Color = surface.Color
-			panel.Transparency = 0.5
-			panel.Size = Vector3.new(8.3, 9.9, 0.3)
-			panel.CFrame = front * CFrame.new(0, 4.95, 0)
-			panel.Anchored = true
-			panel.CanCollide = false
-			panel.CanQuery = false
-			panel.CastShadow = false
-			panel.Parent = areaFolder
-			for _, glowing in { surface, panel } do
-				CollectionService:AddTag(glowing, "SF_Twinkle")
-				glowing:SetAttribute("TwinkleSpeed", 0.4)
-			end
-			portalParticles(surface, area.Color, 12)
-			light(surface, area.Color, 26, 1.6, false)
-			local top = token(portal, "Star")
-			if top then
-				top.Material = Enum.Material.Neon
-				top.Color = Color3.fromHex("#F2B830")
-			end
+			buildArenaGate(areaFolder, front, area.Color)
 		elseif id == "Trading" then
 			-- Marktplatz: Bogen am Eingang, Stände im Halbkreis (Tauschtisch, Bude und Schild
 			-- stellt 09_build_collection.luau dazu)
@@ -1237,6 +1377,39 @@ function Dresser.rift(): string
 				local offset = item:GetPivot().Position - ISLE_BOARD
 				if Vector3.new(offset.X, 0, offset.Z).Magnitude < 9 then
 					item:Destroy()
+				end
+			end
+		end
+	end
+	streamAsUnits(areaFolder)
+	return Dresser.stats()
+end
+
+-- Nur das Arena-Tor mit seinen Tafeln neu aufstellen (der Rest der Lobby bleibt, wie er ist)
+function Dresser.arena(): string
+	local lobby = workspace:WaitForChild("Lobby")
+	root = lobby:WaitForChild("Dressing") :: Folder
+	local group = root:WaitForChild("Areas")
+	local old = group:FindFirstChild("Area_Arena")
+	if old then
+		old:Destroy()
+	end
+	local area = AREAS.Arena
+	local center = polar(area.Angle, area.Distance)
+	local back = center + center.Unit * (area.Radius - 9)
+	local front = CFrame.lookAt(back, Vector3.new(0, 0, 0)) * CFrame.Angles(0, math.pi, 0)
+	local areaFolder = folder("Area_Arena", group)
+	buildArenaGate(areaFolder, front, area.Color)
+	-- was den Tafeln im Weg stünde, weicht
+	local nature = root:FindFirstChild("Nature")
+	if nature then
+		for _, spot in { front * CFrame.new(-16.5, 0, 4.5), front * CFrame.new(15.5, 0, 4.5) } do
+			for _, item in nature:GetDescendants() do
+				if item:IsA("Model") and item.Parent then
+					local offset = item:GetPivot().Position - spot.Position
+					if Vector3.new(offset.X, 0, offset.Z).Magnitude < 8 then
+						item:Destroy()
+					end
 				end
 			end
 		end

@@ -30,13 +30,19 @@ local player = Players.LocalPlayer
 local bonuses: { [string]: number } = {}
 local lastJoy = 0
 
+local lastState: CreatureController.CreatureState? = nil
+
 local function refresh(state: CreatureController.CreatureState)
-	bonuses = CreatureCore.bonuses({
-		Creatures = state.creatures,
-		Equipped = state.equipped,
-		InventorySlots = state.slots,
-		Catalog = state.catalog,
-	} :: any)
+	lastState = state
+	-- Arena: alle haben dieselben Fähigkeiten, Sternwesen sind dort nur Begleiter
+	bonuses = if workspace:GetAttribute("SF_NoBonuses") == true
+		then {}
+		else CreatureCore.bonuses({
+			Creatures = state.creatures,
+			Equipped = state.equipped,
+			InventorySlots = state.slots,
+			Catalog = state.catalog,
+		} :: any)
 	CompanionController.setLanternBoost(bonuses.Lantern or 0)
 end
 
@@ -86,6 +92,12 @@ end
 function CreatureAbilityController.start()
 	refresh(CreatureController.Store:get())
 	CreatureController.Store.Changed:Connect(refresh)
+	-- Arena und Zeitjagd schalten die Boni erst mit dem Level ab
+	workspace:GetAttributeChangedSignal("SF_NoBonuses"):Connect(function()
+		if lastState then
+			refresh(lastState)
+		end
+	end)
 
 	LevelController.Collected:Connect(function(kind: string, by: number?)
 		if by ~= nil and by ~= player.UserId then

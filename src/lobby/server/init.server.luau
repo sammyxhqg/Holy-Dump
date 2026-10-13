@@ -36,6 +36,9 @@ local order = {
 	require(Services.RiftPortalService),
 	-- Himmelsinseln: besuchen, Sockel, Bauen, Einsammeln, Likes
 	require(Services.IslandService),
+	-- Arena: Matchmaking über alle Server, Rang und Saison, Zeitjagd-Start
+	require(Services.QueueService),
+	require(Services.ArenaGateService),
 	-- Neustart nach einem Update (nur hier in der Lobby, nie in laufenden Leveln)
 	require(Services.UpdateService),
 }

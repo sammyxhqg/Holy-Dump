@@ -174,6 +174,7 @@ local GLASS = {
 	IsJarGlass = 0.65, -- Sternenstaub-Glas der Himmelsinsel: die Füllung muss gut zu sehen sein
 	IsWaterGlass = 0.3,
 	DnWaterGlass = 0.3,
+	HsClearGlass = 0.7, -- Glashaus der Schwebenden Gärten: man soll hineinsehen
 }
 
 local Importer = {}

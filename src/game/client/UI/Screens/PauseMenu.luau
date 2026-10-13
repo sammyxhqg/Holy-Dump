@@ -27,6 +27,9 @@ local function PauseMenu(props: { Visible: boolean })
 		return state.coop
 	end)
 	local leading = not coop or PartyController.isLeader()
+	-- Arena-Match: kein Neustart, "zur Lobby" heißt das Match verlassen
+	local level = workspace:FindFirstChild("Level")
+	local arena = level ~= nil and level:GetAttribute("Arena") == true
 
 	return e(Modal, {
 		Visible = props.Visible,
@@ -44,7 +47,7 @@ local function PauseMenu(props: { Visible: boolean })
 			AutoSelect = props.Visible,
 			OnActivated = LevelController.resume,
 		}),
-		Restart = leading and e(Button, {
+		Restart = leading and not arena and e(Button, {
 			Text = if coop then t("coop.pause.restartAll") else t("pause.restart"),
 			Icon = "Restart",
 			Variant = "Secondary",
@@ -67,8 +70,9 @@ local function PauseMenu(props: { Visible: boolean })
 			end,
 		}),
 		Lobby = e(Button, {
-			Text = if not coop
-				then t("pause.lobby")
+			Text = if arena
+				then t("arena.pause.leave")
+				elseif not coop then t("pause.lobby")
 				elseif leading then t("coop.pause.lobbyAll")
 				else t("coop.pause.lobbyAlone"),
 			Icon = "Home",

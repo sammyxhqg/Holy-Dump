@@ -55,4 +55,10 @@ return table.freeze({
 	Heart = icon("icon_heart", "♥"),
 	Hammer = icon("icon_hammer", "T"),
 	Island = icon("icon_island", "◓"),
+	-- Rangabzeichen der Arena
+	RankSpark = icon("icon_rank_spark", "+"),
+	RankStar = icon("icon_rank_star", "*"),
+	RankComet = icon("icon_rank_comet", "/"),
+	RankSupernova = icon("icon_rank_supernova", "O"),
+	RankGalaxy = icon("icon_rank_galaxy", "@"),
 }) :: { [string]: IconDef }

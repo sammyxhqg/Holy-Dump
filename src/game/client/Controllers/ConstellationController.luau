@@ -57,7 +57,9 @@ local function lineColor(): Color3
 	if #Players:GetPlayers() > 1 then
 		return Party.colorOfPlayer(player).Pale
 	end
-	return Constellations.Colors.Line
+	-- Saison-Belohnung: eigene Sternbild-Farbe
+	local own = player:GetAttribute("SF_StarColor")
+	return if typeof(own) == "Color3" then own else Constellations.Colors.Line
 end
 local camera = workspace.CurrentCamera
 

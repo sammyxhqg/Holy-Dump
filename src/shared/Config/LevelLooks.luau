@@ -32,6 +32,49 @@ export type Look = {
 local rgb = Color3.fromRGB
 
 local Looks: { [string]: Look } = {
+	-- Arena (Config.Arena.Maps.Look): festliche Stadien hoch über den Wolken – hell und klar,
+	-- damit man Gegner und Plattformen auch im Getümmel sofort sieht.
+	-- Sonnenbahn, Sternenteller, Zwillingsfesten: goldener Morgen
+	["Arena.Sol"] = {
+		Sky = "dawn",
+		Tint = rgb(255, 244, 226),
+		Saturation = 0.1,
+		Contrast = 0.04,
+		FogColor = rgb(255, 214, 170),
+		FogStart = 320,
+		FogEnd = 1500,
+		Ambient = rgb(150, 132, 120),
+		OutdoorAmbient = rgb(190, 170, 150),
+		Brightness = 2.1,
+		PipLight = { 12, 0.2 },
+	},
+	-- Mondbahn, Uhrwerk: klare Nacht in Silber und Blau
+	["Arena.Luna"] = {
+		Tint = rgb(226, 234, 255),
+		Saturation = 0.06,
+		Contrast = 0.06,
+		FogColor = rgb(52, 56, 130),
+		FogStart = 300,
+		FogEnd = 1400,
+		Ambient = rgb(104, 112, 170),
+		OutdoorAmbient = rgb(130, 140, 200),
+		Brightness = 1.6,
+		PipLight = { 14, 0.3 },
+	},
+	-- Kometenbahn, Schwebende Gärten: Abendrot
+	["Arena.Blaze"] = {
+		Sky = "sunset",
+		Tint = rgb(255, 232, 220),
+		Saturation = 0.12,
+		Contrast = 0.05,
+		FogColor = rgb(236, 130, 120),
+		FogStart = 300,
+		FogEnd = 1400,
+		Ambient = rgb(150, 110, 124),
+		OutdoorAmbient = rgb(190, 140, 140),
+		Brightness = 1.9,
+		PipLight = { 12, 0.2 },
+	},
 	-- Himmelsrisse (Config.Rifts.Themes.Look): die Glühwiesen, ins Violette gekippt
 	["Rift.Meadow"] = {
 		Tint = rgb(236, 220, 255),

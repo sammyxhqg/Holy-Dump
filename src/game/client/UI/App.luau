@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
+local ArenaPlace = require(Shared.Util.ArenaPlace)
 local Theme = require(Shared.Theme)
 
 local AppStore = require(Shared.Client.Stores.AppStore)
@@ -40,6 +41,12 @@ local TutorialCard = require(script.Parent.Screens.TutorialCard)
 local TouchControls = require(Shared.UI.Screens.TouchControls)
 
 local e = React.createElement
+
+-- Arena-Place: eigene Oberfläche über der Level-Oberfläche (src/arena/client/UI/ArenaApp)
+local arenaFolder = if ArenaPlace.active() then script.Parent.Parent.Parent:FindFirstChild("Arena") else nil
+local ArenaApp: any = if arenaFolder
+	then (require :: any)(arenaFolder:WaitForChild("UI"):WaitForChild("ArenaApp"))
+	else nil
 
 -- Einstellungen kommen aus dem Pause-Menü und kehren dorthin zurück
 local function closeSettings()
@@ -105,13 +112,14 @@ local function App()
 			Insets = Enum.ScreenInsets.CoreUISafeInsets,
 			Enabled = playing,
 		}, {
-			Hud = playing and e(LevelHUD),
+			Hud = playing and e(LevelHUD, { Bare = ArenaApp ~= nil }),
 			Boss = playing and e(BossBar),
 			Guardian = playing and e(GuardianBar),
 			Tutorial = playing and e(TutorialCard),
 			Coop = playing and e(CoopHUD),
 			Dragon = playing and e(DragonCard),
 			Message = e(MessagePopup),
+			Arena = ArenaApp and e(ArenaApp.Hud),
 		}),
 
 		SF_Menus = e(ScaledScreen, {
@@ -126,7 +134,8 @@ local function App()
 				-- (die Einstellungen liegen hier über der Pause: weiterspielen schließt beides)
 				OnDismiss = LevelController.resume,
 			}),
-			Result = phase == "Results" and e(ResultScreen),
+			Result = phase == "Results" and not ArenaApp and e(ResultScreen),
+			Arena = ArenaApp and e(ArenaApp.Menus),
 			Toast = e(ToastLayer),
 			DevMessage = e(DevMessageBanner.Banner),
 			-- Sammlung: befreites Sternwesen, Ansagen für alle

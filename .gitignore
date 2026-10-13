@@ -31,3 +31,6 @@ __pycache__/
 /assets/export/batch_list.json
 /assets/export/batch_*.json
 /assets/export/manifest.json
+
+# Hilfsdateien für den Transfer nach Studio (tools/changed_sources.py)
+/assets/export/_*.json

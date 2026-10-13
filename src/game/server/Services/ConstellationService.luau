@@ -19,12 +19,16 @@ local StarPoints = require(Shared.Gameplay.StarPoints)
 local CreatureService = require(game:GetService("ServerScriptService"):WaitForChild("Shared").CreatureService)
 local LevelService = require(script.Parent.LevelService)
 
-type Shield = { part: BasePart, center: Vector3, radius: number, owner: Player }
+-- (owner: Spieler oder – in der Arena – die Figur eines Bots)
+type Shield = { part: BasePart, center: Vector3, radius: number, owner: any }
 
 local ConstellationService = {}
 
 -- Sternenschuss hat etwas getroffen (Instanz mit Tag, Schütze). Gegner-Logik hört zu.
 ConstellationService.Hit = Signal.new() :: Signal.Signal<Instance, Player>
+-- Wettkampf (Arena): der Sternenschuss hat eine Figur getroffen (Figur eines Spielers oder
+-- Bots, Kennung des Schützen – Bots haben negative –, Schussrichtung)
+ConstellationService.VersusHit = Signal.new() :: Signal.Signal<Model, number, Vector3>
 -- Ziele für den Sternenschuss: Tag -> true (von anderen Services registriert)
 local arrowTargets: { [string]: boolean } = {}
 
@@ -36,7 +40,23 @@ local cooldowns: { [Player]: { [string]: number } } = {}
 -- Schattenkäfig: wer die beiden Käfigsterne verbindet, öffnet ihn (CageService)
 local cageHandler: ((player: Player) -> boolean)? = nil
 local bridges: { [string]: { part: BasePart, owner: Player, token: number } } = {}
-local shields: { [Player]: Shield } = {}
+local shields: { [any]: Shield } = {}
+-- Wettkampf (Arena): Sternenschüsse treffen andere Figuren; Dauer und Abklingzeit sind für
+-- alle gleich (nil = Abenteuer-Regeln)
+local versus: { BridgeTime: number, ShieldTime: number, ArrowCooldown: number }? = nil
+local BOT_TAG = "SF_ArenaBot"
+
+-- Figur (Spieler oder Bot), zu der dieses Teil gehört
+local function fighterOf(instance: Instance): Model?
+	local current: Instance? = instance
+	while current and current ~= workspace do
+		if current:IsA("Model") and (Players:GetPlayerFromCharacter(current) or current:HasTag(BOT_TAG)) then
+			return current
+		end
+		current = current.Parent
+	end
+	return nil
+end
 
 local function effectsFolder(): Folder
 	if folder and folder.Parent then
@@ -258,7 +278,13 @@ local function makeRope(
 	return { From = pivot, To = target }
 end
 
-local function makeShield(player: Player, positions: { Vector3 }, duration: number, grow: number)
+local function makeShield(
+	player: any,
+	ownerId: number,
+	positions: { Vector3 },
+	duration: number,
+	grow: number
+)
 	local config = Constellations.Shield
 	local center = ConstellationShapes.centroid(positions)
 	local radius = config.MinRadius
@@ -285,7 +311,7 @@ local function makeShield(player: Player, positions: { Vector3 }, duration: numb
 	part.CastShadow = false
 	part.Size = Vector3.one * 0.5
 	part.CFrame = CFrame.new(center)
-	part:SetAttribute("Owner", player.UserId)
+	part:SetAttribute("Owner", ownerId)
 	part.Parent = effectsFolder()
 	TweenService:Create(part, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 		Size = Vector3.one * radius * 2,
@@ -317,7 +343,16 @@ local function findTargetRoot(instance: Instance): Instance?
 	return nil
 end
 
-local function shootArrow(player: Player, positions: { Vector3 }, reach: number, pierce: number)
+-- shooter = Figur des Schützen (wird nicht getroffen), casterId = seine Kennung,
+-- player = der Spieler dahinter (nil bei Bots)
+local function shootArrow(
+	shooter: Instance?,
+	casterId: number,
+	player: Player?,
+	positions: { Vector3 },
+	reach: number,
+	pierce: number
+)
 	local config = Constellations.Arrow
 	local range = config.Range * (1 + reach)
 	local pierced = 0
@@ -327,9 +362,16 @@ local function shootArrow(player: Player, positions: { Vector3 }, reach: number,
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local exclude: { Instance } = { effectsFolder() }
-	for _, other in Players:GetPlayers() do
-		if other.Character then
-			table.insert(exclude, other.Character)
+	if versus then
+		-- Wettkampf: nur der Schütze selbst ist ausgenommen
+		if shooter then
+			table.insert(exclude, shooter)
+		end
+	else
+		for _, other in Players:GetPlayers() do
+			if other.Character then
+				table.insert(exclude, other.Character)
+			end
 		end
 	end
 	params.FilterDescendantsInstances = exclude
@@ -344,13 +386,21 @@ local function shootArrow(player: Player, positions: { Vector3 }, reach: number,
 		if not result then
 			break
 		end
+		local fighter = if versus then fighterOf(result.Instance) else nil
+		if fighter then
+			-- Wettkampf: die erste getroffene Figur fängt den Schuss ab
+			ConstellationService.VersusHit:Fire(fighter, casterId, direction)
+			to = result.Position
+			pierced += 1
+			break
+		end
 		local target = if level and result.Instance:IsDescendantOf(level)
 			then findTargetRoot(result.Instance)
 			else nil
 		if target then
 			hitTarget = target
 			to = result.Position
-			if pierced >= pierce then
+			if pierced >= pierce or not player then
 				break
 			end
 			-- durchschlagen: dieses Ziel treffen und weiterfliegen
@@ -373,7 +423,7 @@ local function shootArrow(player: Player, positions: { Vector3 }, reach: number,
 		end
 	end
 
-	if hitTarget then
+	if hitTarget and player then
 		ConstellationService.Hit:Fire(hitTarget, player)
 	end
 	return { From = tip, To = to, Hit = hitTarget ~= nil or pierced > 0 }
@@ -400,7 +450,7 @@ local function onDraw(player: Player, raw: unknown)
 
 	local session = LevelService.getSession(player)
 	local root = rootOf(player)
-	if not session or session.finished or session.pausedAt or not root then
+	if not session or session.finished or session.pausedAt or session.out or not root then
 		return
 	end
 
@@ -469,7 +519,8 @@ local function onDraw(player: Player, raw: unknown)
 	if now < (playerCooldowns[shape.Id] or 0) then
 		return
 	end
-	playerCooldowns[shape.Id] = now + shape.Cooldown
+	playerCooldowns[shape.Id] = now
+		+ (if versus and shape.Id == "Arrow" then versus.ArrowCooldown else shape.Cooldown)
 
 	-- Boni der ausgerüsteten Sternwesen: Formen halten länger, Schild größer, Schuss weiter
 	local bonus = CreatureService.bonuses(player)
@@ -482,6 +533,12 @@ local function onDraw(player: Player, raw: unknown)
 	local glass = level and level:GetAttribute("ConstellationTime")
 	local timeFactor = if type(glass) == "number" then glass else 1
 	local duration = shape.Duration * (1 + extra) * timeFactor
+	if versus then
+		duration = if shape.Id == "Bridge"
+			then versus.BridgeTime
+			elseif shape.Id == "Shield" then versus.ShieldTime
+			else duration
+	end
 	payload.Shape = shape.Id
 	payload.Duration = duration
 	local first, second = instances[1], instances[2]
@@ -507,12 +564,59 @@ local function onDraw(player: Player, raw: unknown)
 	elseif shape.Id == "Bridge" then
 		payload.Data = makeBridge(player, list, positions, duration)
 	elseif shape.Id == "Shield" then
-		payload.Data = makeShield(player, positions, duration, bonus.ShieldSize or 0)
+		payload.Data = makeShield(player, player.UserId, positions, duration, bonus.ShieldSize or 0)
 	elseif shape.Id == "Arrow" then
-		payload.Data =
-			shootArrow(player, positions, bonus.ArrowRange or 0, math.floor(bonus.ArrowPierce or 0))
+		payload.Data = shootArrow(
+			player.Character,
+			player.UserId,
+			player,
+			positions,
+			bonus.ArrowRange or 0,
+			math.floor(bonus.ArrowPierce or 0)
+		)
 	end
 	broadcast(payload)
+end
+
+-- Wettkampf: ein Bot zeichnet ein Sternbild (nur Sternenschuss und Schild). body = seine
+-- Figur, casterId = seine (negative) Kennung. Liefert die Form oder nil.
+function ConstellationService.botCast(casterId: number, body: Model, ids: { string }): string?
+	local settings = versus
+	local list, closed = ConstellationShapes.normalize(ids)
+	if not settings or not list then
+		return nil
+	end
+	local positions: { Vector3 } = {}
+	for index, id in list do
+		local point = StarPoints.resolve(id)
+		if not point then
+			return nil
+		end
+		positions[index] = point.Position
+	end
+	local match = ConstellationShapes.recognize(positions, closed)
+	if not match then
+		return nil
+	end
+	local payload: { [string]: any } = { Caster = casterId, Points = ids, Shape = match.Shape.Id }
+	if match.Shape.Id == "Arrow" then
+		payload.Duration = 0
+		payload.Data = shootArrow(body, casterId, nil, positions, 0, 0)
+	elseif match.Shape.Id == "Shield" then
+		payload.Duration = settings.ShieldTime
+		payload.Data = makeShield(body, casterId, positions, settings.ShieldTime, 0)
+	else
+		return nil
+	end
+	broadcast(payload)
+	return match.Shape.Id
+end
+
+-- Wettkampf-Regeln ein- oder ausschalten (ArenaService)
+function ConstellationService.setVersus(
+	settings: { BridgeTime: number, ShieldTime: number, ArrowCooldown: number }?
+)
+	versus = settings
 end
 
 local function clearFor(player: Player)
