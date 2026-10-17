@@ -10,10 +10,14 @@
 --   * Feuerstoß (Lichtlanze nach vorn) und Schild (flirrende Kugel) auf Zuruf
 -- Rund 90 kleine Teile pro Drache.
 
+-- Partikel und Lichter folgen der Grafikstufe (GraphicsController).
+
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared.Config.AssetIds)
+local GraphicsController = require(Shared.Client.Controllers.GraphicsController)
 local Party = require(Shared.Config.Party)
 
 local NODES = 18
@@ -22,6 +26,8 @@ local RIB_EVERY = 3
 local WING_NODE = 4
 local WING_TIPS = 3
 local UNFURL = 0.05 -- Sekunden zwischen zwei Sternen beim Ausrollen
+-- danach ist alles ausgerollt: Größen und Sichtbarkeit stehen fest (werden nicht mehr gesetzt)
+local SETTLE = NODES * UNFURL + 0.3
 
 type Wing = { tips: { Part }, bones: { Part }, edges: { Part }, side: number }
 
@@ -52,6 +58,12 @@ export type Dragon = typeof(setmetatable(
 		lanceAge: number,
 		trailEmitter: ParticleEmitter,
 		follow: number, -- Schärfe, mit der der Kopf dem Root folgt
+		settled: boolean, -- ausgerollt (SETTLE vorbei, Endwerte gesetzt)
+		shieldAlpha: number, -- zuletzt gesetzte Transparenz des Schilds
+		-- wiederverwendete Listen für update(): Leib-Punkte und ein gemeinsames BulkMoveTo
+		positions: { Vector3 },
+		moveParts: { BasePart },
+		moveFrames: { CFrame },
 	},
 	FriendDragon
 ))
@@ -124,6 +136,11 @@ function FriendDragon.new(root: BasePart, colors: { Party.StarColor }, parent: I
 		age = 0,
 		lanceAge = 0,
 		follow = 12,
+		settled = false,
+		shieldAlpha = 1,
+		positions = table.create(NODES),
+		moveParts = {},
+		moveFrames = {},
 	}, FriendDragon) :: any
 
 	for index = 1, NODES do
@@ -159,6 +176,7 @@ function FriendDragon.new(root: BasePart, colors: { Party.StarColor }, parent: I
 	headLight.Brightness = 2
 	headLight.Range = 34
 	headLight.Parent = self.nodes[1]
+	CollectionService:AddTag(headLight, "SF_DecorLight") -- auf "Niedrig" aus
 
 	-- Flügel
 	for _, side in { -1, 1 } do
@@ -196,6 +214,7 @@ function FriendDragon.new(root: BasePart, colors: { Party.StarColor }, parent: I
 	emitter.SpreadAngle = Vector2.new(180, 180)
 	emitter.Rate = 34
 	emitter.Parent = self.nodes[NODES]
+	CollectionService:AddTag(emitter, "SF_Particle")
 	self.trailEmitter = emitter
 
 	-- Verwandlung: Lichtblitz und Druckwelle
@@ -218,7 +237,7 @@ function FriendDragon.new(root: BasePart, colors: { Party.StarColor }, parent: I
 	burst.Drag = 3
 	burst.Rate = 0
 	burst.Parent = flash
-	burst:Emit(70)
+	burst:Emit(GraphicsController.particles(70))
 
 	return self :: Dragon
 end
@@ -266,7 +285,7 @@ function FriendDragon.fire(self: Dragon, range: number)
 	sparks.SpreadAngle = Vector2.new(180, 180)
 	sparks.Rate = 0
 	sparks.Parent = lance
-	sparks:Emit(60)
+	sparks:Emit(GraphicsController.particles(60))
 	self.lance = lance
 	self.lanceAge = 0
 end
@@ -287,6 +306,25 @@ local function along(self: Dragon, distance: number): Vector3
 	return trail[#trail] - self.look * remaining
 end
 
+-- Alle Teile eines Bildes werden gesammelt und mit einem BulkMoveTo bewegt (rund 90 pro
+-- Drache, statt jedes einzeln zu setzen). Kugeln stehen ungedreht: CFrame.new(Punkt) ist
+-- dasselbe wie vorher das Setzen von Position.
+local function move(self: Dragon, part: BasePart, frame: CFrame)
+	local parts = self.moveParts
+	local index = #parts + 1
+	parts[index] = part
+	self.moveFrames[index] = frame
+end
+
+-- wie span(), aber die Lage geht in die Sammel-Liste
+local function spanTo(self: Dragon, part: BasePart, from: Vector3, to: Vector3, thickness: number)
+	local length = (to - from).Magnitude
+	part.Size = Vector3.new(thickness, thickness, math.max(length, 0.05))
+	if length > 0.01 then
+		move(self, part, CFrame.lookAt((from + to) / 2, to))
+	end
+end
+
 function FriendDragon.update(self: Dragon, dt: number)
 	self.age += dt
 	local clock = os.clock()
@@ -304,6 +342,14 @@ function FriendDragon.update(self: Dragon, dt: number)
 	local head, look = self.head, self.look
 	local right = look:Cross(Vector3.yAxis)
 	right = if right.Magnitude > 0.01 then right.Unit else Vector3.xAxis
+	table.clear(self.moveParts)
+	table.clear(self.moveFrames)
+	-- Größen und Sichtbarkeit nur, solange der Drache sich ausrollt (ein Bild über SETTLE
+	-- hinaus, damit sicher die Endwerte stehen)
+	local settling = not self.settled
+	if settling and self.age > SETTLE then
+		self.settled = true
+	end
 
 	-- Bahn fortschreiben (nur wenn der Kopf sich merklich bewegt hat)
 	local trail = self.trail
@@ -318,7 +364,7 @@ function FriendDragon.update(self: Dragon, dt: number)
 	end
 
 	-- Leib: Sterne entlang der Bahn, mit einer Welle, die nach hinten läuft
-	local positions: { Vector3 } = {}
+	local positions = self.positions
 	for index = 1, NODES do
 		local alpha = (index - 1) / (NODES - 1)
 		local point = along(self, (index - 1) * SPACING)
@@ -326,17 +372,22 @@ function FriendDragon.update(self: Dragon, dt: number)
 		local sway = math.cos(clock * 2.1 - index * 0.4) * 0.8 * alpha
 		point += Vector3.new(0, wave, 0) + right * sway
 		positions[index] = point
-		-- ausrollen: jeder Stern ploppt etwas später auf
-		local grow = math.clamp((self.age - index * UNFURL) / 0.22, 0, 1)
-		local pop = if grow < 1 then grow * (1.25 - 0.25 * grow) else 1
 		local node = self.nodes[index]
-		node.Size = Vector3.one * math.max(0.05, radiusOf(index) * pop)
-		node.Position = point
-		node.Transparency = if grow <= 0 then 1 else 0
+		local grow = 1
+		if settling then
+			-- ausrollen: jeder Stern ploppt etwas später auf
+			grow = math.clamp((self.age - index * UNFURL) / 0.22, 0, 1)
+			local pop = if grow < 1 then grow * (1.25 - 0.25 * grow) else 1
+			node.Size = Vector3.one * math.max(0.05, radiusOf(index) * pop)
+			node.Transparency = if grow <= 0 then 1 else 0
+		end
+		move(self, node, CFrame.new(point))
 		if index > 1 then
 			local link = self.links[index - 1]
-			link.Transparency = if grow <= 0 then 1 else 0.15
-			span(link, positions[index - 1], point, 0.4)
+			if settling then
+				link.Transparency = if grow <= 0 then 1 else 0.15
+			end
+			spanTo(self, link, positions[index - 1], point, 0.4)
 		end
 	end
 	for _, rib in self.ribs do
@@ -344,11 +395,13 @@ function FriendDragon.update(self: Dragon, dt: number)
 		local reach = radiusOf(rib.node) * 0.9 + 1.4
 		local breathe = math.sin(clock * 2.4 + rib.node) * 0.3
 		local point = center + right * rib.side * (reach + breathe) - Vector3.new(0, 0.6, 0)
-		local visible = self.age > rib.node * UNFURL + 0.2
-		rib.star.Position = point
-		rib.star.Transparency = if visible then 0 else 1
-		rib.line.Transparency = if visible then 0.35 else 1
-		span(rib.line, center, point, 0.2)
+		move(self, rib.star, CFrame.new(point))
+		if settling then
+			local visible = self.age > rib.node * UNFURL + 0.2
+			rib.star.Transparency = if visible then 0 else 1
+			rib.line.Transparency = if visible then 0.35 else 1
+		end
+		spanTo(self, rib.line, center, point, 0.2)
 	end
 
 	-- Kopf
@@ -357,10 +410,10 @@ function FriendDragon.update(self: Dragon, dt: number)
 	for index = 1, 2 do
 		local side = if index == 1 then -1 else 1
 		local base = head + up * 1.1 + right * side * 0.9
-		span(face[index], base, base + up * 2.6 - look * 1.6 + right * side * 0.8, 0.5)
-		face[2 + index].Position = head + look * 1.5 + up * 0.5 + right * side * 0.8
+		spanTo(self, face[index], base, base + up * 2.6 - look * 1.6 + right * side * 0.8, 0.5)
+		move(self, face[2 + index], CFrame.new(head + look * 1.5 + up * 0.5 + right * side * 0.8))
 	end
-	face[5].Position = head + look * 2.2 - up * 0.5
+	move(self, face[5], CFrame.new(head + look * 2.2 - up * 0.5))
 
 	-- Flügel: schlagen schneller, solange der Flügel-Spieler hält
 	self.flap += dt * (if self.wingsOn then 11 else 3.5)
@@ -375,23 +428,36 @@ function FriendDragon.update(self: Dragon, dt: number)
 			local outward = right * wing.side * math.cos(beat) * length
 			local lift = up * (math.sin(beat) * length + 1.5)
 			local point = shoulder + outward + lift - look * back
-			wing.tips[tip].Position = point
-			wing.tips[tip].Transparency = if wingsVisible then 0 else 1
-			wing.bones[tip].Transparency = if wingsVisible then 0.2 else 1
-			span(wing.bones[tip], shoulder, point, 0.28)
+			move(self, wing.tips[tip], CFrame.new(point))
+			if settling then
+				wing.tips[tip].Transparency = if wingsVisible then 0 else 1
+				wing.bones[tip].Transparency = if wingsVisible then 0.2 else 1
+			end
+			spanTo(self, wing.bones[tip], shoulder, point, 0.28)
 			if previous then
-				wing.edges[tip - 1].Transparency = if wingsVisible then 0.35 else 1
-				span(wing.edges[tip - 1], previous, point, 0.22)
+				if settling then
+					wing.edges[tip - 1].Transparency = if wingsVisible then 0.35 else 1
+				end
+				spanTo(self, wing.edges[tip - 1], previous, point, 0.22)
 			end
 			previous = point
 		end
 	end
 
-	-- Schild
+	-- Schild (ganz aus bleibt bei 1 stehen, statt sich jedes Bild weiter anzunähern)
 	local shield = self.shield
-	shield.Position = positions[3]
-	local goal = if self.shieldOn then 0.25 + math.sin(clock * 9) * 0.1 else 1
-	shield.Transparency += (goal - shield.Transparency) * math.min(1, 10 * dt)
+	move(self, shield, CFrame.new(positions[3]))
+	if self.shieldOn or self.shieldAlpha < 1 then
+		local goal = if self.shieldOn then 0.25 + math.sin(clock * 9) * 0.1 else 1
+		local alpha = self.shieldAlpha + (goal - self.shieldAlpha) * math.min(1, 10 * dt)
+		if not self.shieldOn and alpha > 0.998 then
+			alpha = 1
+		end
+		self.shieldAlpha = alpha
+		shield.Transparency = alpha
+	end
+
+	workspace:BulkMoveTo(self.moveParts, self.moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 
 	-- Verwandlung: Blitz wächst und verglüht, Druckwelle läuft hinaus
 	local flash = self.flash
@@ -457,7 +523,7 @@ function FriendDragon.destroy(self: Dragon)
 	burst.Drag = 2
 	burst.Rate = 0
 	burst.Parent = burstHolder
-	burst:Emit(90)
+	burst:Emit(GraphicsController.particles(90))
 	task.delay(2, function()
 		burstHolder:Destroy()
 	end)

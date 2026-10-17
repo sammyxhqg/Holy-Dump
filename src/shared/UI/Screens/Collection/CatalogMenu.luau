@@ -264,16 +264,27 @@ local function CatalogMenu(props: Props)
 				Size = UDim2.new(1, -140, 0, 56),
 				Position = UDim2.fromOffset(132, 66),
 			}),
-			Body = e(Common.Text, {
+			-- (feste Höhe: längere Beschreibungen werden kleiner, statt in die Meilensteine
+			-- darunter zu laufen)
+			Body = e("TextLabel", {
+				BackgroundTransparency = 1,
 				Text = if seen
 					then t("creature." .. def.Id .. ".desc") .. "\n" .. table.concat(abilities, "\n")
 					else t("catalog.unknown"),
+				FontFace = Theme.Fonts.Body,
 				TextSize = Theme.TextSize.Tiny + 1,
-				Color = if seen then Theme.Colors.Cream else Theme.Colors.CreamMuted,
-				Left = true,
-				Wrapped = true,
+				TextScaled = true,
+				TextWrapped = true,
+				TextColor3 = if seen then Theme.Colors.Cream else Theme.Colors.CreamMuted,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Top,
 				Size = UDim2.new(1, -24, 0, 78),
 				Position = UDim2.fromOffset(12, 130),
+			}, {
+				Limit = e(
+					"UITextSizeConstraint",
+					{ MaxTextSize = Theme.TextSize.Tiny + 1, MinTextSize = 10 }
+				),
 			}),
 		}),
 

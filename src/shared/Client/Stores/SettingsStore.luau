@@ -63,6 +63,9 @@ end
 local store = Store.new(defaults())
 local adapter: PersistAdapter = MemoryAdapter
 local saveToken = 0
+-- Einstellungen, die in dieser Sitzung über set verstellt wurden (für SettingsSync: kommt der
+-- gespeicherte Stand erst später an, gewinnen nur diese – nicht die ganze Auswahl)
+local changedIds: { [string]: boolean } = {}
 
 local SettingsStore = {}
 
@@ -83,6 +86,7 @@ function SettingsStore.set(id: string, value: any)
 		return
 	end
 	store:set({ [id] = clean })
+	changedIds[id] = true
 
 	-- Gebündelt speichern, damit Slider-Ziehen nicht jeden Frame speichert
 	saveToken += 1
@@ -96,6 +100,11 @@ end
 
 function SettingsStore.reset()
 	store:set(defaults())
+end
+
+-- Kennungen der Einstellungen, die in dieser Sitzung verstellt wurden
+function SettingsStore.changedIds(): { [string]: boolean }
+	return table.clone(changedIds)
 end
 
 -- Wechselt den Speicher-Adapter und übernimmt gespeicherte Werte.

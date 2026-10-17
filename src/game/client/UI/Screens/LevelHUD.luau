@@ -91,6 +91,8 @@ local function Shards()
 	end)
 	local def = if levelId then Levels.ById[levelId] else nil
 	local total = if def then def.Shards else #SHARD_IDS
+	-- Zeichen und Farbe der Welt (Laternental: Irrlichter)
+	local world = Levels.worldOf(levelId)
 
 	local items = {}
 	for index, id in SHARD_IDS do
@@ -107,14 +109,14 @@ local function Shards()
 		}, {
 			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
 			Rim = e("UIStroke", {
-				Color = if found then Theme.Colors.Cyan else Theme.Colors.Brass,
+				Color = if found then world.ShardColor else Theme.Colors.Brass,
 				Thickness = 1.5,
 				Transparency = if found then 0 else 0.5,
 			}),
 			Icon = e(Icon, {
-				Name = "Shard",
+				Name = world.ShardIcon,
 				Color = if found
-					then Theme.Colors.Cyan
+					then world.ShardColor
 					elseif before then Theme.Colors.CreamMuted
 					else Theme.Colors.EnamelLight,
 				Tint = true,

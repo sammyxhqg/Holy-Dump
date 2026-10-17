@@ -20,7 +20,9 @@ local CutsceneOverlay = require(Shared.UI.Screens.CutsceneOverlay)
 local CutsceneStore = require(Shared.Client.Stores.CutsceneStore)
 local ScaledScreen = require(Shared.UI.Components.ScaledScreen)
 local LoadingLayer = require(Shared.UI.Screens.LoadingLayer)
+local AdminPanel = require(Shared.UI.Screens.AdminPanel)
 local DevMessageBanner = require(Shared.UI.Screens.DevMessageBanner)
+local EventBanner = require(Shared.UI.Components.EventBanner)
 local SettingsMenu = require(Shared.UI.Screens.SettingsMenu)
 local GuardianBar = require(script.Parent.Screens.GuardianBar)
 local ToastLayer = require(Shared.UI.Screens.ToastLayer)
@@ -33,6 +35,7 @@ local BossBar = require(script.Parent.Screens.BossBar)
 local CoopHUD = require(script.Parent.Screens.CoopHUD)
 local DragonCard = require(script.Parent.Screens.DragonCard)
 local DragonController = require(script.Parent.Parent.Controllers.DragonController)
+local LanternRing = require(script.Parent.Screens.LanternRing)
 local LevelHUD = require(script.Parent.Screens.LevelHUD)
 local MessagePopup = require(script.Parent.Screens.MessagePopup)
 local PauseMenu = require(script.Parent.Screens.PauseMenu)
@@ -118,8 +121,15 @@ local function App()
 			Tutorial = playing and e(TutorialCard),
 			Coop = playing and e(CoopHUD),
 			Dragon = playing and e(DragonCard),
+			-- Laternental: wie lange die eigene Laterne noch leuchtet
+			Lantern = playing and e(LanternRing),
 			Message = e(MessagePopup),
 			Arena = ArenaApp and e(ArenaApp.Hud),
+			-- Live-Events: schmale Anzeige unter der Zeit (im Arena-Match nicht)
+			Event = playing and not ArenaApp and e(EventBanner, {
+				Slim = true,
+				Position = UDim2.fromOffset(Theme.Spacing.M, Theme.Spacing.M + 64),
+			}),
 		}),
 
 		SF_Menus = e(ScaledScreen, {
@@ -136,6 +146,8 @@ local function App()
 			}),
 			Result = phase == "Results" and not ArenaApp and e(ResultScreen),
 			Arena = ArenaApp and e(ArenaApp.Menus),
+			-- Admin-Werkzeug (aus den Einstellungen): schließen führt zurück in die Pause
+			Admin = e(AdminPanel, { Visible = modal == "Admin", OnClose = closeSettings }),
 			Toast = e(ToastLayer),
 			DevMessage = e(DevMessageBanner.Banner),
 			-- Sammlung: befreites Sternwesen, Ansagen für alle

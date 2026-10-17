@@ -49,13 +49,16 @@ local function Slots(props: {
 	OnSlot: (slot: number, uuid: string) -> (),
 })
 	local cells: { [string]: any } = {}
-	for slot = 1, Creatures.MaxEquipped do
+	-- drei Plätze, mit dem Game Pass "Vierter Begleiter" vier (dann etwas kleiner)
+	local count = props.State.maxEquipped or Creatures.MaxEquipped
+	local size = if count > 3 then 60 else 72
+	for slot = 1, count do
 		local uuid = props.State.equipped[slot] or ""
 		local creature = props.State.creatures[uuid]
 		cells["Slot" .. slot] = e("Frame", {
 			BackgroundColor3 = Theme.Colors.EnamelDeep,
 			BackgroundTransparency = 0.3,
-			Size = UDim2.fromOffset(72, 72),
+			Size = UDim2.fromOffset(size, size),
 			LayoutOrder = slot,
 		}, {
 			Corner = e("UICorner", { CornerRadius = UDim.new(0, Theme.Radius.M) }),
@@ -100,7 +103,7 @@ local function Slots(props: {
 		Layout = e("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			Padding = UDim.new(0, Theme.Spacing.M),
+			Padding = UDim.new(0, if count > 3 then Theme.Spacing.S else Theme.Spacing.M),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 		Cells = e(React.Fragment, nil, cells),
@@ -156,7 +159,7 @@ local function InventoryMenu(props: Props)
 		end
 	end
 	local freeSlot = false
-	for slot = 1, Creatures.MaxEquipped do
+	for slot = 1, state.maxEquipped or Creatures.MaxEquipped do
 		if (state.equipped[slot] or "") == "" then
 			freeSlot = true
 		end
@@ -280,7 +283,7 @@ local function InventoryMenu(props: Props)
 					}),
 				}),
 				Count = e(Common.Text, {
-					Text = total .. " / " .. state.slots,
+					Text = if state.loaded then total .. " / " .. state.slots else "",
 					Font = Theme.Fonts.BodyBold,
 					Color = if total >= state.slots then Theme.Colors.Danger else Theme.Colors.CreamMuted,
 					Size = UDim2.fromOffset(90, 38),
@@ -293,7 +296,11 @@ local function InventoryMenu(props: Props)
 				Position = UDim2.fromOffset(0, 98),
 			}, {
 				Empty = #entries == 0 and e(Common.Text, {
-					Text = if total == 0 then t("inventory.empty") else t("inventory.noMatch"),
+					-- (vor dem Laden der Sammlung kein falsches "noch keine Sternwesen")
+					Text = if not state.loaded
+						then t("inventory.loading")
+						elseif total == 0 then t("inventory.empty")
+						else t("inventory.noMatch"),
 					Color = Theme.Colors.CreamMuted,
 					Wrapped = true,
 					Size = UDim2.new(1, -40, 1, 0),
@@ -331,124 +338,138 @@ local function InventoryMenu(props: Props)
 			AnchorPoint = Vector2.new(1, 0),
 			Color = if creature then Common.rarityColor(creature.Kind) else nil,
 		}, {
-			Padding = e("UIPadding", {
-				PaddingLeft = UDim.new(0, Theme.Spacing.M),
-				PaddingRight = UDim.new(0, Theme.Spacing.M),
-				PaddingTop = UDim.new(0, Theme.Spacing.S),
-				PaddingBottom = UDim.new(0, Theme.Spacing.M),
-			}),
-			Layout = e("UIListLayout", {
-				SortOrder = Enum.SortOrder.LayoutOrder,
-				Padding = UDim.new(0, 4),
-				HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			}),
-			SlotsTitle = e(Common.Text, {
-				Text = if choosing then t("inventory.chooseSlot") else t("inventory.equipped"),
-				Font = Theme.Fonts.Display,
-				Color = if choosing then Theme.Colors.Mint else Theme.Colors.Brass,
-				LayoutOrder = 1,
-			}),
-			Slots = e(Slots, {
-				State = state,
-				Choosing = choosing,
-				Selected = current,
-				OnSlot = function(slot: number, uuid: string)
-					if choosing and current then
-						CreatureController.equip(current, slot)
-						setChoosing(false)
-					elseif uuid ~= "" then
-						setSelected(uuid)
-					end
-				end,
-			}),
-			View = creature and e(CreatureView, {
-				Kind = creature.Kind,
-				Nova = creature.Nova,
-				Spin = true,
-				Size = UDim2.new(1, 0, 0, 132),
-				LayoutOrder = 3,
-			}),
-			Name = creature and e(Common.Text, {
-				Text = name(creature.Kind),
-				Font = Theme.Fonts.Display,
-				TextSize = Theme.TextSize.H3,
-				Color = Common.rarityColor(creature.Kind),
-				Size = UDim2.new(1, 0, 0, 30),
-				LayoutOrder = 4,
-			}),
-			Line = creature and def and e(Common.Text, {
-				Text = t("rarity." .. def.Rarity) .. "  ·  " .. string.format(
-					t("inventory.level"),
-					creature.Level
-				) .. (if creature.Nova then "  ·  " .. t("rarity.nova") else ""),
-				Font = Theme.Fonts.BodyBold,
-				TextSize = Theme.TextSize.Tiny + 1,
-				Color = Theme.Colors.CreamMuted,
-				Size = UDim2.new(1, 0, 0, 20),
-				LayoutOrder = 5,
-			}),
-			Abilities = e(React.Fragment, nil, abilities),
-			Origin = creature and e(Common.Text, {
-				Text = t("origin." .. creature.Origin),
-				TextSize = Theme.TextSize.Tiny,
-				Color = Theme.Colors.CreamMuted,
-				Size = UDim2.new(1, 0, 0, 18),
-				LayoutOrder = 20,
-			}),
-			Buttons = creature and current and e("Frame", {
+			-- (scrollt auf flachen Bildschirmen: sonst schnitte das Panel Ausrüsten/Sperren ab)
+			Scroll = e("ScrollingFrame", {
 				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 62),
-				LayoutOrder = 30,
+				BorderSizePixel = 0,
+				Size = UDim2.fromScale(1, 1),
+				CanvasSize = UDim2.new(),
+				AutomaticCanvasSize = Enum.AutomaticSize.Y,
+				ScrollingDirection = Enum.ScrollingDirection.Y,
+				ScrollBarThickness = 4,
+				ScrollBarImageColor3 = Theme.Colors.Brass,
+				ScrollBarImageTransparency = 0.4,
+				Selectable = false,
 			}, {
-				Equip = e(Button, {
-					Text = if equipped
-						then t("inventory.unequip")
-						elseif choosing then t("common.back")
-						else t("inventory.equip"),
-					Variant = if equipped or choosing then "Secondary" else "Primary",
-					TextSize = Theme.TextSize.Small + 2,
-					Size = UDim2.new(0.58, -4, 0, 56),
-					OnActivated = function()
-						if equipped then
-							CreatureController.unequip(current)
-						elseif choosing then
+				Padding = e("UIPadding", {
+					PaddingLeft = UDim.new(0, Theme.Spacing.M),
+					PaddingRight = UDim.new(0, Theme.Spacing.M),
+					PaddingTop = UDim.new(0, Theme.Spacing.S),
+					PaddingBottom = UDim.new(0, Theme.Spacing.M),
+				}),
+				Layout = e("UIListLayout", {
+					SortOrder = Enum.SortOrder.LayoutOrder,
+					Padding = UDim.new(0, 4),
+					HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				}),
+				SlotsTitle = e(Common.Text, {
+					Text = if choosing then t("inventory.chooseSlot") else t("inventory.equipped"),
+					Font = Theme.Fonts.Display,
+					Color = if choosing then Theme.Colors.Mint else Theme.Colors.Brass,
+					LayoutOrder = 1,
+				}),
+				Slots = e(Slots, {
+					State = state,
+					Choosing = choosing,
+					Selected = current,
+					OnSlot = function(slot: number, uuid: string)
+						if choosing and current then
+							CreatureController.equip(current, slot)
 							setChoosing(false)
-						elseif freeSlot then
-							CreatureController.equip(current)
-						else
-							-- alle Plätze belegt: einen zum Ersetzen wählen
-							setChoosing(true)
+						elseif uuid ~= "" then
+							setSelected(uuid)
 						end
 					end,
 				}),
-				Lock = e(Button, {
-					Text = if creature.Locked then t("inventory.unlock") else t("inventory.lock"),
-					Icon = "Lock",
-					Variant = "Secondary",
-					TextSize = Theme.TextSize.Tiny + 1,
-					Size = UDim2.new(0.42, -4, 0, 56),
-					Position = UDim2.fromScale(1, 0),
-					AnchorPoint = Vector2.new(1, 0),
-					OnActivated = function()
-						CreatureController.setLocked(current, not creature.Locked)
-					end,
+				View = creature and e(CreatureView, {
+					Kind = creature.Kind,
+					Nova = creature.Nova,
+					Spin = true,
+					Size = UDim2.new(1, 0, 0, 132),
+					LayoutOrder = 3,
 				}),
-			}),
-			LockHint = creature and creature.Locked and e(Common.Text, {
-				Text = t("inventory.lockHint"),
-				TextSize = Theme.TextSize.Tiny,
-				Color = Theme.Colors.CreamMuted,
-				Wrapped = true,
-				Auto = true,
-				Size = UDim2.new(1, 0, 0, 18),
-				LayoutOrder = 31,
-			}),
-			Nothing = not creature and e(Common.Text, {
-				Text = t("inventory.emptyHint"),
-				Color = Theme.Colors.CreamMuted,
-				Wrapped = true,
-				Size = UDim2.new(1, 0, 0, 120),
-				LayoutOrder = 3,
+				Name = creature and e(Common.Text, {
+					Text = name(creature.Kind),
+					Font = Theme.Fonts.Display,
+					TextSize = Theme.TextSize.H3,
+					Color = Common.rarityColor(creature.Kind),
+					Size = UDim2.new(1, 0, 0, 30),
+					LayoutOrder = 4,
+				}),
+				Line = creature and def and e(Common.Text, {
+					Text = t("rarity." .. def.Rarity) .. "  ·  " .. string.format(
+						t("inventory.level"),
+						creature.Level
+					) .. (if creature.Nova then "  ·  " .. t("rarity.nova") else ""),
+					Font = Theme.Fonts.BodyBold,
+					TextSize = Theme.TextSize.Tiny + 1,
+					Color = Theme.Colors.CreamMuted,
+					Size = UDim2.new(1, 0, 0, 20),
+					LayoutOrder = 5,
+				}),
+				Abilities = e(React.Fragment, nil, abilities),
+				Origin = creature and e(Common.Text, {
+					Text = t("origin." .. creature.Origin),
+					TextSize = Theme.TextSize.Tiny,
+					Color = Theme.Colors.CreamMuted,
+					Size = UDim2.new(1, 0, 0, 18),
+					LayoutOrder = 20,
+				}),
+				Buttons = creature and current and e("Frame", {
+					BackgroundTransparency = 1,
+					Size = UDim2.new(1, 0, 0, 62),
+					LayoutOrder = 30,
+				}, {
+					Equip = e(Button, {
+						Text = if equipped
+							then t("inventory.unequip")
+							elseif choosing then t("common.back")
+							else t("inventory.equip"),
+						Variant = if equipped or choosing then "Secondary" else "Primary",
+						TextSize = Theme.TextSize.Small + 2,
+						Size = UDim2.new(0.58, -4, 0, 56),
+						OnActivated = function()
+							if equipped then
+								CreatureController.unequip(current)
+							elseif choosing then
+								setChoosing(false)
+							elseif freeSlot then
+								CreatureController.equip(current)
+							else
+								-- alle Plätze belegt: einen zum Ersetzen wählen
+								setChoosing(true)
+							end
+						end,
+					}),
+					Lock = e(Button, {
+						Text = if creature.Locked then t("inventory.unlock") else t("inventory.lock"),
+						Icon = "Lock",
+						Variant = "Secondary",
+						TextSize = Theme.TextSize.Tiny + 1,
+						Size = UDim2.new(0.42, -4, 0, 56),
+						Position = UDim2.fromScale(1, 0),
+						AnchorPoint = Vector2.new(1, 0),
+						OnActivated = function()
+							CreatureController.setLocked(current, not creature.Locked)
+						end,
+					}),
+				}),
+				LockHint = creature and creature.Locked and e(Common.Text, {
+					Text = t("inventory.lockHint"),
+					TextSize = Theme.TextSize.Tiny,
+					Color = Theme.Colors.CreamMuted,
+					Wrapped = true,
+					Auto = true,
+					Size = UDim2.new(1, 0, 0, 18),
+					LayoutOrder = 31,
+				}),
+				Nothing = not creature and e(Common.Text, {
+					Text = t("inventory.emptyHint"),
+					Color = Theme.Colors.CreamMuted,
+					Wrapped = true,
+					Size = UDim2.new(1, 0, 0, 120),
+					LayoutOrder = 3,
+				}),
 			}),
 		}),
 	})

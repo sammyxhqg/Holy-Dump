@@ -66,10 +66,56 @@ local function levelPoint(part: Instance): Point?
 	return { Id = "level:" .. pointId, Position = part.Position, Instance = part }
 end
 
+-- Getaggte Sternpunkte und Id -> Teile, nur neu aufgebaut, wenn ein Punkt dazukommt oder
+-- wegfällt (beim Zeichnen wird jedes Bild gesucht; GetTagged baut jedes Mal eine neue Liste)
+local tagged: { Instance }? = nil
+local byId: { [string]: { Instance } }? = nil
+local watching = false
+
+local function taggedPoints(): { Instance }
+	if not watching then
+		watching = true
+		local function dirty()
+			tagged = nil
+			byId = nil
+		end
+		CollectionService:GetInstanceAddedSignal(LevelTags.StarPoint):Connect(dirty)
+		CollectionService:GetInstanceRemovedSignal(LevelTags.StarPoint):Connect(dirty)
+	end
+	local list = tagged
+	if not list then
+		list = CollectionService:GetTagged(LevelTags.StarPoint)
+		tagged = list
+	end
+	return list :: { Instance }
+end
+
+local function partsWithId(): { [string]: { Instance } }
+	local parts = taggedPoints()
+	local map = byId
+	if not map then
+		local built: { [string]: { Instance } } = {}
+		for _, part in parts do
+			local pointId = part:GetAttribute("PointId")
+			if type(pointId) == "string" then
+				local same = built[pointId]
+				if not same then
+					same = {}
+					built[pointId] = same
+				end
+				table.insert(same, part)
+			end
+		end
+		map = built
+		byId = built
+	end
+	return map :: { [string]: { Instance } }
+end
+
 StarPoints.register("level", {
 	list = function()
 		local result = {}
-		for _, part in CollectionService:GetTagged(LevelTags.StarPoint) do
+		for _, part in taggedPoints() do
 			local point = levelPoint(part)
 			if point then
 				table.insert(result, point)
@@ -80,7 +126,22 @@ StarPoints.register("level", {
 	resolve = function(localId: string)
 		-- GetTagged liefert auf dem Server auch die Vorlagen in ServerStorage,
 		-- levelPoint filtert alles außerhalb des geladenen Levels aus
-		for _, part in CollectionService:GetTagged(LevelTags.StarPoint) do
+		local listed = partsWithId()[localId]
+		local current = false -- trägt ein verzeichnetes Teil die Id noch?
+		for _, part in listed or {} do
+			if part:GetAttribute("PointId") == localId then
+				current = true
+				local point = levelPoint(part)
+				if point then
+					return point
+				end
+			end
+		end
+		if current then
+			return nil
+		end
+		-- (nicht im Verzeichnis, z. B. Id erst später gesetzt: wie früher alle durchsehen)
+		for _, part in taggedPoints() do
 			if part:GetAttribute("PointId") == localId then
 				local point = levelPoint(part)
 				if point then

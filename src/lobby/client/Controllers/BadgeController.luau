@@ -4,6 +4,7 @@
 -- Figur: Emblem des Rangs in seiner Farbe (bzw. das angelegte Saison-Abzeichen), darunter der
 -- Titel in der gewählten Namensfarbe. Eine angelegte Aura glitzert um die Figur.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -150,6 +151,8 @@ local function build(player: Player)
 		emitter.RotSpeed = NumberRange.new(-90, 90)
 		emitter.Shape = Enum.ParticleEmitterShape.Sphere
 		emitter.Parent = root
+		-- (GraphicsController passt die Rate an die Grafikstufe an)
+		CollectionService:AddTag(emitter, "SF_Particle")
 		auras[player] = emitter
 	end
 end
@@ -167,12 +170,47 @@ local function watch(player: Player)
 	build(player)
 end
 
+-- Fehlt ein Schild, das da sein müsste? (Streaming: eine weit entfernte Figur – Weltkarte,
+-- Himmelsinsel – verschwindet samt Schild und kommt später ohne es wieder.) Dieselben
+-- Bedingungen wie in build().
+local function missing(player: Player): boolean
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head")
+	if not character or not head then
+		return false
+	end
+	local shown = player:GetAttribute("SF_Badge") or player:GetAttribute(Config.Attributes.Rank)
+	local rankId = if type(shown) == "string" then string.match(shown, "^(%w+):%d+$") else nil
+	local wantsBadge = (rankId ~= nil and Ranks.ById[rankId] ~= nil)
+		or type(player:GetAttribute(Config.Attributes.Title)) == "string"
+	local badge = badges[player]
+	if wantsBadge and not (badge and badge:IsDescendantOf(character)) then
+		return true
+	end
+	local auraDef = Seasons.CosmeticById[tostring(player:GetAttribute(Config.Attributes.Aura) or "")]
+	local wantsAura = auraDef ~= nil
+		and auraDef.Kind == "Aura"
+		and character:FindFirstChild("HumanoidRootPart") ~= nil
+	local aura = auras[player]
+	return wantsAura and not (aura and aura:IsDescendantOf(character))
+end
+
 function BadgeController.start()
 	Players.PlayerAdded:Connect(watch)
 	for _, player in Players:GetPlayers() do
 		watch(player)
 	end
 	Players.PlayerRemoving:Connect(clear)
+	task.spawn(function()
+		while true do
+			task.wait(2)
+			for _, player in Players:GetPlayers() do
+				if missing(player) then
+					build(player)
+				end
+			end
+		end
+	end)
 	-- andere Sprache: Titel neu beschriften
 	local language = AppStore:get().language
 	AppStore.Changed:Connect(function(state)

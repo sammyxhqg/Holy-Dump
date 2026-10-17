@@ -13,6 +13,7 @@
 -- gewertet oder nicht) legt die Lobby im MemoryStore ab – der Client kann sie nicht fälschen.
 -- Im Studio startet der Place direkt ein Match aus Places.StudioArena.
 
+local HttpService = game:GetService("HttpService")
 local MemoryStoreService = game:GetService("MemoryStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,10 +31,12 @@ local RankCore = require(Shared.Gameplay.RankCore)
 local Seasons = require(Shared.Config.Seasons)
 
 local SharedServer = ServerScriptService:WaitForChild("Shared")
+local Analytics = require(SharedServer.Analytics)
 local ArenaBoard = require(SharedServer.ArenaBoard)
 local AuditLog = require(SharedServer.AuditLog)
 local CreatureService = require(SharedServer.CreatureService)
 local DataService = require(SharedServer.Data.DataService)
+local Progress = require(SharedServer.Progress)
 local Travel = require(SharedServer.Travel)
 
 local GameServices = ServerScriptService:WaitForChild("Server"):WaitForChild("Services")
@@ -61,6 +64,9 @@ type Descriptor = {
 
 local STAND_HEIGHT = 3.2
 local STATE_INTERVAL = 0.3
+-- Der Stand des Modus geht nur an die Clients, wenn er sich geändert hat – und spätestens
+-- nach so vielen Sekunden noch einmal (wer neu dazukommt, kennt ihn sonst nicht)
+local STATE_RESEND = 2
 
 local ArenaService = {}
 
@@ -73,6 +79,8 @@ local podium: CFrame? = nil
 local voidHeight = -60
 local nextStand = 0
 local results: { [Player]: { [string]: any } } = {}
+-- Ergebnis für Zuschauer (zu spät angekommen): nur die Tabelle, ohne eigene Wertung
+local spectatorResult: { [string]: any }? = nil
 local startRequested = false
 
 local function now(): number
@@ -151,6 +159,24 @@ local function memberOf(player: Player): Types.Member?
 	return current and current.ById[player.UserId]
 end
 
+-- Analytics: ein Match je Spieler – beim Start gemeldet, danach genau einmal als zu Ende
+-- gespielt ("Complete") oder verlassen ("Fail"). Kennung = Modus:Map.
+local function track(current: Types.Match, member: Types.Member, status: "Start" | "Complete" | "Fail")
+	local player = member.Player
+	if not player or member.Bot then
+		return
+	end
+	if status == "Start" then
+		member.Data.Tracked = true
+		Analytics.funnel(player, "FirstArena")
+	elseif not member.Data.Tracked then
+		return
+	else
+		member.Data.Tracked = nil
+	end
+	Analytics.level(player, status, `{current.Mode.Id}:{current.Map.Id}`, "Arena")
+end
+
 local function humans(current: Types.Match, presentOnly: boolean): number
 	local count = 0
 	for _, member in current.Members do
@@ -161,6 +187,19 @@ local function humans(current: Types.Match, presentOnly: boolean): number
 	return count
 end
 
+-- Erster freier Startplatz (Plätze von Spielern, die nie angekommen sind, werden wieder frei)
+local function freeSlot(current: Types.Match): number
+	local taken: { [number]: boolean } = {}
+	for _, member in current.Members do
+		taken[member.Slot] = true
+	end
+	local slot = 1
+	while taken[slot] do
+		slot += 1
+	end
+	return slot
+end
+
 local function addMember(current: Types.Match, id: number, name: string, team: number): Types.Member
 	local member: Types.Member = {
 		Id = id,
@@ -168,7 +207,7 @@ local function addMember(current: Types.Match, id: number, name: string, team: n
 		Bot = nil,
 		Player = nil,
 		Team = team,
-		Slot = #current.Members + 1,
+		Slot = freeSlot(current),
 		Rating = current.Rating,
 		Present = false,
 		Left = false,
@@ -430,15 +469,15 @@ local function onHit(model: Model, casterId: number, direction: Vector3)
 	end
 	local victim = memberOfModel(model)
 	local attacker = current.ById[casterId]
-	if not victim or victim == attacker or victim.Out or victim.Left then
+	if not victim or not attacker or victim == attacker or victim.Out or victim.Left then
 		return
 	end
-	-- wer ausgeschieden ist, schießt nicht mehr mit
-	if attacker and (attacker.Out or attacker.Left) then
+	-- wer ausgeschieden ist (oder gar nicht mitspielt, z. B. zu spät angekommen), schießt nicht mit
+	if attacker.Out or attacker.Left then
 		return
 	end
 	-- das eigene Team bleibt verschont
-	if attacker and attacker.Team ~= 0 and attacker.Team == victim.Team then
+	if attacker.Team ~= 0 and attacker.Team == victim.Team then
 		return
 	end
 	local clock = os.clock()
@@ -467,6 +506,27 @@ local function onHit(model: Model, casterId: number, direction: Vector3)
 	end
 	active.hit(attacker, victim)
 	event("Hit", { Id = victim.Id, By = casterId })
+	-- Meldung für Aufgaben: nur echte Spieler, nicht in privaten Runden (dort ließe es sich absprechen)
+	local shooter = attacker and attacker.Player
+	if shooter and not current.Private then
+		Progress.report(shooter, "ArenaHit")
+	end
+end
+
+-- Ergebnis ohne eigene Wertung: zu spät angekommen – oder gegangen und noch da (z. B. wegen
+-- Inaktivität hinausgeworfen, die Reise scheiterte)
+local function spectatorFor(player: Player): { [string]: any }?
+	local base = spectatorResult
+	if not base then
+		return nil
+	end
+	local member = memberOf(player)
+	if member and member.Left then
+		local result = table.clone(base)
+		result.LeftMatch = true
+		return result
+	end
+	return base
 end
 
 local function standCFrame(): CFrame
@@ -486,6 +546,8 @@ local function leave(member: Types.Member, reason: string)
 	member.Left = true
 	local running = current.State == "Playing" or current.State == "Countdown"
 	local player = member.Player
+	-- (wer in der laufenden Runde geht, hat das Match abgebrochen)
+	track(current, member, "Fail")
 	if running and current.Ranked and reason ~= "Afk" then
 		local sinceGo = now() - current.GoAt
 		if
@@ -510,8 +572,23 @@ local function leave(member: Types.Member, reason: string)
 		active.left(member)
 	end
 	event("Left", { Id = member.Id })
-	-- Sternraub: der Platz geht an einen Bot
-	if running and current.Mode.TeamSize > 0 and active then
+	-- private Runde: geht der Gastgeber vor dem Start, darf der nächste Anwesende starten
+	-- (sonst warteten alle bis zur Frist)
+	local desc = descriptor
+	if desc and desc.Private and desc.Host == member.Id and current.State == "Waiting" then
+		for _, other in current.Members do
+			if not other.Bot and not other.Left and other.Present and other.Player then
+				desc.Host = other.Id
+				break
+			end
+		end
+		for _, other in Players:GetPlayers() do
+			send(other, matchPayload(current, other))
+		end
+	end
+	-- Sternraub: der Platz geht an einen Bot (auch während der Vorstellung – die Lücken vor
+	-- dem Start füllt run() ohnehin auf)
+	if (running or current.State == "Intro") and current.Mode.TeamSize > 0 and active then
 		local id = -(#current.Members + 1)
 		local bot = addMember(
 			current,
@@ -531,14 +608,39 @@ local function leave(member: Types.Member, reason: string)
 	end
 end
 
-local function toLobby(players: { Player }, requeue: string?)
-	if #players == 0 then
+-- announce: der Server schickt die Spieler von sich aus (Ende, Inaktivität) – erst den
+-- Ladebildschirm zeigen lassen, den der Client als Teleport-Bild anmeldet
+local function toLobby(players: { Player }, requeue: string?, announce: boolean?)
+	-- wer schon unterwegs ist (z. B. selbst "Zur Lobby" gedrückt hat), reist bereits
+	local function waiting(list: { Player }): { Player }
+		local result = {}
+		for _, player in list do
+			if player.Parent and not player:GetAttribute("Teleporting") then
+				table.insert(result, player)
+			end
+		end
+		return result
+	end
+	local travelers = waiting(players)
+	if #travelers == 0 then
 		return
 	end
-	local ok, err = Travel.fromArena(players, levelId or "arena:", requeue)
+	if announce then
+		for _, player in travelers do
+			Net.event(Net.Events.LevelState)
+				:FireClient(player, { Type = "GroupTravel", Destination = "Lobby" })
+		end
+		task.wait(Travel.PrepareTime)
+		travelers = waiting(travelers)
+		if #travelers == 0 then
+			return
+		end
+	end
+	local ok, err = Travel.fromArena(travelers, levelId or "arena:", requeue)
 	if not ok then
 		warn(`[ArenaService] Zurück zur Lobby nicht möglich: {err}`)
-		for _, player in players do
+		-- (nur wer nicht doch schon reist: sonst verschwände dessen Ladebildschirm)
+		for _, player in waiting(travelers) do
 			Net.event(Net.Events.LevelState):FireClient(player, {
 				Type = "TravelFailed",
 				Reason = if RunService:IsStudio() then "travel.studio" else "travel.error.failed",
@@ -619,7 +721,7 @@ local function watchAfk(current: Types.Match)
 			AuditLog.write(member.Id, "ArenaAfk", { Mode = current.Mode.Id })
 			leave(member, "Afk")
 			LevelService.setOut(player, true)
-			task.spawn(toLobby, { player }, nil)
+			task.spawn(toLobby, { player }, nil, true)
 		elseif idle > Config.Afk.Warn and not member.Data.AfkWarned then
 			member.Data.AfkWarned = true
 			send(player, { Type = "Afk", Seconds = math.ceil(Config.Afk.Kick - idle) })
@@ -633,7 +735,7 @@ end
 -- Wertung
 ---------------------------------------------------------------------------
 
-local function settle(current: Types.Match, standings: { Types.Standing })
+local function settle(current: Types.Match, standings: { Types.Standing }): { { [string]: any } }
 	local total = #standings
 	local human = 0
 	local ratingSum = 0
@@ -729,6 +831,27 @@ local function settle(current: Types.Match, standings: { Types.Standing })
 		if capsule and CreatureService.grantCapsule(player, Config.Rewards.Capsule, 1, "Arena") then
 			result.Capsule = Config.Rewards.Capsule
 		end
+		-- Meldungen (nach dem Speichern): Analytics, Wirtschaft, Aufgaben/Erfolge/Pass.
+		-- Private Runden zählen nicht für Aufgaben (sie lassen sich absprechen oder allein spielen).
+		track(current, member, "Complete")
+		local saved = DataService.get(player)
+		if saved and not member.Invalid then
+			Analytics.economy(
+				player,
+				"Source",
+				"Stardust",
+				result.Stardust,
+				saved.Stardust,
+				"Arena",
+				current.Mode.Id
+			)
+			if not current.Private then
+				Progress.report(player, "ArenaMatch", 1, current.Mode.Id)
+				if won then
+					Progress.report(player, "ArenaWin", 1, current.Mode.Id)
+				end
+			end
+		end
 		local applied = change
 		if applied then
 			result.Rank = {
@@ -760,6 +883,7 @@ local function settle(current: Types.Match, standings: { Types.Standing })
 		})
 		results[player] = result
 	end
+	return list
 end
 
 -- Die besten drei aufs Podest (Team-Modi: das Siegerteam)
@@ -834,10 +958,15 @@ local function run(current: Types.Match)
 	if match ~= current then
 		return
 	end
-	-- wer nicht angekommen ist, spielt nicht mit (kein Abzug: der Teleport kann scheitern)
-	for _, member in current.Members do
-		if not member.Bot and not member.Present then
-			member.Left = true
+	-- wer nicht angekommen (oder schon vor dem Start wieder gegangen) ist, spielt nicht mit
+	-- (kein Abzug: der Teleport kann scheitern). Er fällt ganz aus der Liste – sonst zählte er
+	-- in Platzierung, Wertung und Bot-Anteil mit, belegte einen Bot-Platz und stünde beim
+	-- Letzten Stern (nie ausgeschieden) womöglich vor dem Sieger.
+	for index = #current.Members, 1, -1 do
+		local member = current.Members[index]
+		if not member.Bot and (not member.Present or member.Left) then
+			table.remove(current.Members, index)
+			current.ById[member.Id] = nil
 		end
 	end
 	local missing = current.Mode.Players - humans(current, true)
@@ -850,6 +979,14 @@ local function run(current: Types.Match)
 	end
 	broadcast({ Type = "Intro", Until = now() + Config.Match.Intro })
 	task.wait(Config.Match.Intro)
+
+	-- alle zurück auf ihren Startplatz (wer beim Warten herumlief, hat keinen Vorsprung)
+	for _, member in current.Members do
+		if member.Player and member.Present and not member.Left and not member.Bot then
+			member.Data.PlacedAt = os.clock()
+			place(member, active.spawn(member))
+		end
+	end
 
 	-- Countdown
 	current.State = "Countdown"
@@ -868,23 +1005,34 @@ local function run(current: Types.Match)
 	for _, member in current.Members do
 		member.LastInput = os.clock()
 		member.Data.PlacedAt = os.clock()
+		if member.Present and not member.Left then
+			track(current, member, "Start")
+		end
 	end
 	BotService.setFrozen(false)
 	active.begin()
 	broadcast({ Type = "Go", GoAt = current.GoAt, EndAt = current.EndAt })
 
 	local sinceState, sinceGuard = 0, 0
+	local sinceSent, lastSignature = 0, nil :: string?
 	while match == current and not active.done() and humans(current, true) > 0 do
 		local dt = RunService.Heartbeat:Wait()
 		active.step(dt)
 		BotService.step(dt, current.Graph, current.Level, voidHeight, active.brain)
 		sinceState += dt
 		sinceGuard += dt
+		sinceSent += dt
 		if sinceState >= STATE_INTERVAL then
 			sinceState = 0
 			local payload = active.state()
 			payload.Type = "Mode"
-			broadcast(payload)
+			-- unverändert (z. B. niemand ausgeschieden, kein Stern bewegt): nicht noch einmal
+			local ok, signature = pcall(HttpService.JSONEncode, HttpService, payload)
+			if not ok or signature ~= lastSignature or sinceSent >= STATE_RESEND then
+				lastSignature = if ok then signature else nil
+				sinceSent = 0
+				broadcast(payload)
+			end
 		end
 		if sinceGuard >= Config.AntiCheat.Interval then
 			guard(current, sinceGuard)
@@ -900,7 +1048,20 @@ local function run(current: Types.Match)
 	current.State = "Podium"
 	BotService.setFrozen(true)
 	local standings = active.standings()
-	settle(current, standings)
+	local list = settle(current, standings)
+	spectatorResult = {
+		Type = "Result",
+		Spectator = true,
+		Mode = current.Mode.Id,
+		Map = current.Map.Id,
+		Ranked = false,
+		Private = current.Private,
+		Place = 0,
+		Count = #standings,
+		Won = false,
+		Standings = list,
+		Stardust = 0,
+	}
 	local top = ceremony(current, standings)
 	local photo = false
 	local first, second = standings[1], standings[2]
@@ -912,21 +1073,24 @@ local function run(current: Types.Match)
 		Top = top,
 		Podium = podium,
 		Photo = photo,
+		-- Sternraub: Unentschieden (beide Teams gleich viele Sterne)
+		Draw = current.Mode.TeamSize > 0 and first ~= nil and first.Score == 0.5,
 		Until = now() + Config.Match.Podium,
 	})
 	task.wait(Config.Match.Podium)
 
 	-- Ergebnis
 	current.State = "Results"
-	for player, result in results do
-		if player.Parent then
+	for _, player in Players:GetPlayers() do
+		local result = results[player] or spectatorFor(player)
+		if result then
 			send(player, result)
 		end
 	end
 	LevelService.complete()
 	task.wait(Config.Match.Results)
 	if match == current then
-		toLobby(Players:GetPlayers(), nil)
+		toLobby(Players:GetPlayers(), nil, true)
 	end
 end
 
@@ -960,8 +1124,20 @@ local Special: LevelService.Special = {
 	spawn = function(player: Player): CFrame?
 		local member = join(player)
 		local active = rules
-		if not member or not active then
+		local current = match
+		if not active or not current then
 			return nil
+		end
+		-- Stand des Matches gleich mitschicken (das "Sync" des Clients kam womöglich, bevor
+		-- das Match gebaut war – ohne ihn liefe er beim Warten frei herum)
+		task.defer(function()
+			if player.Parent and match == current then
+				send(player, matchPayload(current, player))
+			end
+		end)
+		-- zu spät angekommen (nicht mehr im Match) oder schon gegangen: auf die Tribüne
+		if not member or member.Left then
+			return standCFrame()
 		end
 		member.Data.PlacedAt = os.clock()
 		return active.spawn(member)
@@ -970,13 +1146,17 @@ local Special: LevelService.Special = {
 		local member = memberOf(player)
 		local active = rules
 		local current = match
-		if not member or not active or not current then
+		if not active or not current then
 			return nil
+		end
+		if not member then
+			-- zu spät angekommen: schaut von der Tribüne zu
+			return standCFrame()
 		end
 		member.Data.PlacedAt = os.clock()
 		if member.Out or member.Left or current.State ~= "Playing" then
 			-- Zuschauer oder vor/nach der Runde: zurück an den Platz
-			return if member.Out then standCFrame() else active.spawn(member)
+			return if member.Out or member.Left then standCFrame() else active.spawn(member)
 		end
 		local cframe = active.died(member, reason)
 		if not cframe then
@@ -1040,7 +1220,7 @@ local function onAction(player: Player, action: unknown)
 		end
 	elseif action == "Sync" then
 		send(player, matchPayload(current, player))
-		local result = results[player]
+		local result = results[player] or spectatorFor(player)
 		if result and current.State == "Results" then
 			send(player, result)
 		end

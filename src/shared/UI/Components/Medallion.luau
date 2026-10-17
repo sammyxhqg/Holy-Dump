@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local React = require(ReplicatedStorage.Packages.React)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
+
 local Icon = require(script.Parent.Icon)
 
 local e = React.createElement
@@ -27,6 +29,8 @@ local function Medallion(props: Props)
 	local accent = props.Accent or Theme.Colors.Cream
 	-- Edelsteinfarbe etwas aufhellen, damit sie auf dunklem Emaille leuchtet
 	local gem = accent:Lerp(Theme.Colors.Cream, 0.15)
+	local def = Icons[props.Icon]
+	local art = def ~= nil and def.Color
 
 	return e("Frame", {
 		BackgroundColor3 = if props.Lit then Theme.Colors.BrassLight else Theme.Colors.Brass,
@@ -55,11 +59,14 @@ local function Medallion(props: Props)
 				Thickness = 1,
 				Transparency = 0.7,
 			}),
+			-- vollfarbige 3D-Icons bleiben bunt (etwas größer: sie haben eigene Kontur und Rand),
+			-- Bedien-Glyphen bekommen die Edelsteinfarbe
 			Icon = e(Icon, {
 				Name = props.Icon,
 				Color = gem,
 				Tint = true,
-				Size = UDim2.fromScale(0.56, 0.56),
+				Art = true,
+				Size = if art then UDim2.fromScale(0.74, 0.74) else UDim2.fromScale(0.56, 0.56),
 				Position = UDim2.fromScale(0.5, 0.5),
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				ZIndex = props.ZIndex,

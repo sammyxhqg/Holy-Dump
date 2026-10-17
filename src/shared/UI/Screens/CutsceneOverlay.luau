@@ -31,6 +31,17 @@ local SPEAKERS: { [string]: { NameKey: string, Color: Color3, Back: Color3 } } =
 	Lumi = { NameKey = "name.lumi", Color = Theme.Colors.Pink, Back = Color3.fromRGB(255, 214, 232) },
 	Nox = { NameKey = "name.nox", Color = Theme.Colors.Violet, Back = Color3.fromRGB(70, 44, 120) },
 	Umbra = { NameKey = "name.umbra", Color = Theme.Colors.Coral, Back = Color3.fromRGB(58, 36, 96) },
+	-- Laternental (Kürbisnacht): die kleine Hexe und ihr Kürbis-Wächter
+	Grusella = {
+		NameKey = "name.grusella",
+		Color = Color3.fromRGB(255, 150, 60),
+		Back = Color3.fromRGB(96, 56, 150),
+	},
+	Kuerbert = {
+		NameKey = "name.kuerbert",
+		Color = Color3.fromRGB(255, 196, 90),
+		Back = Color3.fromRGB(120, 64, 30),
+	},
 	-- Erinnerung an ein Sternenkind (Geheim-Szene)
 	Memory = { NameKey = "name.memory", Color = Theme.Colors.CreamMuted, Back = Color3.fromRGB(96, 84, 150) },
 }

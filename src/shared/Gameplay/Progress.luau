@@ -115,14 +115,19 @@ function Progress.isPathOpen(snapshot: Snapshot, levelId: string): boolean
 	-- Liegt dieses Level auf dem Weg zu einem, das der Spieler schon gespielt hat
 	-- (mit Freunden weiter vorn eingestiegen)? Dann bleibt der Weg begehbar, damit er
 	-- allein wieder dorthin laufen kann – das Level selbst bleibt gesperrt.
-	for _, node in WorldMap.Nodes do
+	-- (nur auf der Karte, auf der dieses Level liegt)
+	local map = WorldMap.forLevel(levelId)
+	if not map then
+		return false
+	end
+	for _, node in map.Nodes do
 		if node.Id ~= levelId and played(snapshot, node.Id) then
 			local from = node.From
 			while from do
 				if from == levelId then
 					return true
 				end
-				local previous = WorldMap.ById[from]
+				local previous = map.ById[from]
 				from = previous and previous.From
 			end
 		end
@@ -161,7 +166,8 @@ end
 function Progress.unlockedSet(snapshot: Snapshot): { [string]: boolean }
 	local set = {}
 	for _, def in Levels.List do
-		if Progress.isUnlocked(snapshot, def.Id) then
+		-- (noch nicht gebaute Level gelten nie als "neu freigeschaltet")
+		if def.Built and Progress.isUnlocked(snapshot, def.Id) then
 			set[def.Id] = true
 		end
 	end

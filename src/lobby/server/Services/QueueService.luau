@@ -32,6 +32,7 @@ local Net = require(Shared.Net)
 local Places = require(Shared.Config.Places)
 
 local SharedServer = ServerScriptService:WaitForChild("Shared")
+local Analytics = require(SharedServer.Analytics)
 local AuditLog = require(SharedServer.AuditLog)
 local DataService = require(SharedServer.Data.DataService)
 local PartyService = require(SharedServer.Party.PartyService)
@@ -60,6 +61,9 @@ local entries: { [Player]: Entry } = {}
 local found: { [Player]: Found } = {}
 -- Warteschlangen, in denen dieser Server Spieler hat
 local active: { [string]: { Mode: Config.ModeDef, Ranked: boolean } } = {}
+-- eine Anfrage dieses Spielers wartet gerade auf den MemoryStore / das Reservieren (kein
+-- zweiter Eintrag, kein zweiter privater Server bei schnellem Doppeltippen)
+local pending: { [Player]: boolean } = {}
 
 local function send(player: Player, payload: { [string]: any })
 	Net.event(Net.Events.QueueState):FireClient(player, payload)
@@ -146,7 +150,7 @@ local function join(player: Player, modeId: unknown, ranked: unknown)
 	if not open() then
 		return fail(player, "arena.error.closed")
 	end
-	if leaderOf(player) or found[player] then
+	if leaderOf(player) or found[player] or pending[player] then
 		return
 	end
 	local group = groupOf(player)
@@ -190,11 +194,21 @@ local function join(player: Player, modeId: unknown, ranked: unknown)
 		},
 		Refreshed = 0,
 	}
-	if not publish(entry) then
+	pending[player] = true
+	local published = publish(entry)
+	pending[player] = nil
+	if player.Parent ~= Players then
+		return
+	end
+	if not published then
 		return fail(player, "arena.error.loading")
 	end
 	entries[player] = entry
 	active[queue] = { Mode = mode, Ranked = entry.Ranked }
+	-- Analytics: welcher Modus wird gewählt (gewertet / ungewertet)
+	for _, member in group do
+		Analytics.custom(member, "ModeChosen", 1, { mode.Id, if entry.Ranked then "Ranked" else "Unranked" })
+	end
 	tell(entry, {
 		Type = "Queue",
 		Mode = mode.Id,
@@ -302,6 +316,9 @@ local function launch(queue: string, mode: Config.ModeDef, ranked: boolean, matc
 	-- die eigenen Spieler sofort (kommt die Nachricht später noch einmal an, sind sie schon versorgt)
 	notify({ Data = message })
 end
+
+-- Warteschlangen, für die gerade ein Durchgang läuft
+local making: { [string]: boolean } = {}
 
 local function matchmake(queue: string, mode: Config.ModeDef, ranked: boolean)
 	if not acquire(queue) then
@@ -418,14 +435,16 @@ end
 local function createPrivate(player: Player, modeId: unknown, mapId: unknown, bots: unknown)
 	local mode = if type(modeId) == "string" then Config.ModeById[modeId] else nil
 	local map = if type(mapId) == "string" then Config.MapById[mapId] else nil
-	if not mode or not map or map.Mode ~= mode.Id or leaderOf(player) or found[player] then
+	if not mode or not map or map.Mode ~= mode.Id or leaderOf(player) or found[player] or pending[player] then
 		return
 	end
 	if not open() then
 		return fail(player, "arena.error.closed")
 	end
+	pending[player] = true
 	local access, serverId = Travel.reserveArena()
 	if not access or not serverId then
+		pending[player] = nil
 		return fail(player, if RunService:IsStudio() then "travel.studio" else "travel.error.failed")
 	end
 	local botCount = if type(bots) == "number" then math.clamp(math.floor(bots), 0, mode.Players - 1) else 0
@@ -452,28 +471,39 @@ local function createPrivate(player: Player, modeId: unknown, mapId: unknown, bo
 			)
 	end)
 	if not ok then
+		pending[player] = nil
 		return fail(player, "arena.error.loading")
 	end
 	AuditLog.write(player.UserId, "ArenaPrivate", { Mode = mode.Id, Map = map.Id })
+	Analytics.custom(player, "ModeChosen", 1, { mode.Id, "Private" })
 	send(player, { Type = "Private", Code = code })
 	travelPrivate(player, levelId, access)
+	pending[player] = nil
 end
 
 local function joinPrivate(player: Player, raw: unknown)
-	if type(raw) ~= "string" or leaderOf(player) or found[player] then
+	if type(raw) ~= "string" or leaderOf(player) or found[player] or pending[player] then
 		return
 	end
 	local code = string.upper(string.gsub(raw, "%s", ""))
 	if #code ~= Config.Private.CodeLength or string.find(code, "[^%w]") then
 		return fail(player, "arena.error.code")
 	end
+	pending[player] = true
 	local ok, value = pcall(function()
 		return MemoryStoreService:GetHashMap(Config.Stores.Private):GetAsync(code)
 	end)
-	if not ok or type(value) ~= "table" or type(value.Access) ~= "string" then
+	if
+		not ok
+		or type(value) ~= "table"
+		or type(value.Access) ~= "string"
+		or type(value.LevelId) ~= "string"
+	then
+		pending[player] = nil
 		return fail(player, "arena.error.code")
 	end
 	travelPrivate(player, value.LevelId, value.Access)
+	pending[player] = nil
 end
 
 ---------------------------------------------------------------------------
@@ -520,6 +550,7 @@ function QueueService.start()
 			removeEntry(leader)
 		end
 		found[player] = nil
+		pending[player] = nil
 	end)
 	task.spawn(function()
 		while true do
@@ -540,7 +571,18 @@ function QueueService.start()
 			end
 			for queue, info in active do
 				if used[queue] then
-					task.spawn(matchmake, queue, info.Mode, info.Ranked)
+					-- (läuft der letzte Durchgang noch – Reservieren und Speichern dauern –, nicht
+					-- noch einmal: zwei Durchgänge läsen dieselben Tickets und bildeten doppelte Matches)
+					if not making[queue] then
+						making[queue] = true
+						task.spawn(function()
+							local ok, err = pcall(matchmake, queue, info.Mode, info.Ranked)
+							making[queue] = nil
+							if not ok then
+								warn(`[QueueService] Matchmaking {queue}: {err}`)
+							end
+						end)
+					end
 				else
 					active[queue] = nil
 				end

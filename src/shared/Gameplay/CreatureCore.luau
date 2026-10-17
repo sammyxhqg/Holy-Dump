@@ -8,6 +8,7 @@
 -- Nichts hier erzeugt Ids oder Zufall – beides reicht der Server herein.
 
 local Config = require(script.Parent.Parent.Config.Creatures)
+local Shop = require(script.Parent.Parent.Config.Shop)
 local Trading = require(script.Parent.Parent.Config.Trading)
 
 export type Origin = "Capsule" | "Level" | "Trade" | "Forge" | "Reward" | "Dev" | "Rift"
@@ -20,12 +21,20 @@ export type Creature = {
 	Origin: Origin,
 	From: string?, -- Kapsel-Id, Level-Id oder UserId des Tauschpartners
 	At: number, -- Unix-Zeit, zu der es in diesen Besitz kam
+	-- stammt aus einer für Robux gekauften Kapsel (bleibt beim Tauschen und Verschmelzen
+	-- erhalten): wo Roblox den Handel mit bezahlten Gegenständen verbietet, wird es nicht getauscht
+	Paid: boolean?,
 }
 
 export type Collection = {
 	Creatures: { [string]: Creature },
-	Equipped: { string }, -- drei Plätze, "" = leer
-	InventorySlots: number,
+	Equipped: { string }, -- drei Plätze (vier mit dem Game Pass "Slot4"), "" = leer
+	InventorySlots: number, -- Grundgröße; Game Passes kommen obendrauf (CreatureCore.slots)
+	-- Auf dem Client (Sammlung aus dem CreatureState): die Zahl der Plätze, wie der Server
+	-- sie gemeldet hat. Auf dem Server fehlt das Feld – dort wird aus Live gerechnet.
+	MaxEquipped: number?,
+	-- Spielstand-Teil mit den Game Passes (Live.Shop.Passes); fehlt auf dem Client
+	Live: { Shop: { Passes: { [string]: boolean } } }?,
 	Catalog: {
 		Seen: { [string]: boolean }, -- Kind -> schon einmal besessen
 		Nova: { [string]: boolean }, -- Kind -> als Supernova besessen
@@ -45,8 +54,35 @@ function CreatureCore.count(data: Collection): number
 	return n
 end
 
+-- Summe eines Vorteils über alle Game Passes, die der Spieler besitzt (Config.Shop.Passes)
+local function passBonus(data: Collection, field: "Equip" | "Slots"): number
+	local live = data.Live
+	if not live then
+		return 0
+	end
+	local total = 0
+	for key, def in Shop.Passes do
+		if live.Shop.Passes[key] == true then
+			total += (def :: any)[field] or 0
+		end
+	end
+	return total
+end
+
+-- Plätze im Inventar: gespeicherte Grundgröße plus Game Pass. Der Pass wird gerechnet, nicht
+-- gespeichert – fällt er weg, bleibt alles da, es passt nur nichts Neues mehr hinein.
+function CreatureCore.slots(data: Collection): number
+	return data.InventorySlots + passBonus(data, "Slots")
+end
+
+-- Plätze für ausgerüstete Sternwesen (drei, mit Game Pass vier). Fällt der Pass weg, bleibt
+-- der Eintrag auf Platz vier stehen, zählt aber nicht mehr mit (und lässt sich ablegen).
+function CreatureCore.maxEquipped(data: Collection): number
+	return data.MaxEquipped or (Config.MaxEquipped + passBonus(data, "Equip"))
+end
+
 function CreatureCore.hasSpace(data: Collection, extra: number?): boolean
-	return CreatureCore.count(data) + (extra or 1) <= data.InventorySlots
+	return CreatureCore.count(data) + (extra or 1) <= CreatureCore.slots(data)
 end
 
 function CreatureCore.isEquipped(data: Collection, uuid: string): boolean
@@ -126,9 +162,10 @@ function CreatureCore.equip(data: Collection, uuid: string, slot: number?): (boo
 	if CreatureCore.isDisplayed(data, uuid) then
 		return false, "Displayed"
 	end
+	local max = CreatureCore.maxEquipped(data)
 	local target = slot
 	if not target then
-		for index = 1, Config.MaxEquipped do
+		for index = 1, max do
 			if (data.Equipped[index] or "") == "" then
 				target = index
 				break
@@ -138,10 +175,12 @@ function CreatureCore.equip(data: Collection, uuid: string, slot: number?): (boo
 	if not target then
 		return false, "Full"
 	end
-	if target ~= math.floor(target) or target < 1 or target > Config.MaxEquipped then
+	if target ~= math.floor(target) or target < 1 or target > max then
 		return false, "Slot"
 	end
-	for index = 1, Config.MaxEquipped do
+	-- (auch Plätze jenseits von max durchsehen: dort kann nach einem weggefallenen Pass noch
+	-- etwas stehen)
+	for index = 1, math.max(max, #data.Equipped) do
 		if data.Equipped[index] == uuid or data.Equipped[index] == nil then
 			data.Equipped[index] = ""
 		end
@@ -152,7 +191,7 @@ end
 
 function CreatureCore.unequip(data: Collection, uuid: string): boolean
 	local found = false
-	for index = 1, Config.MaxEquipped do
+	for index = 1, #data.Equipped do
 		if data.Equipped[index] == uuid then
 			data.Equipped[index] = ""
 			found = true
@@ -196,7 +235,7 @@ end
 -- Summe aller Boni der ausgerüsteten Sternwesen, gedeckelt (Config.Caps)
 function CreatureCore.bonuses(data: Collection): { [string]: number }
 	local totals: { [string]: number } = {}
-	for index = 1, Config.MaxEquipped do
+	for index = 1, CreatureCore.maxEquipped(data) do
 		local creature = data.Creatures[data.Equipped[index] or ""]
 		local def = creature and Config.ById[creature.Kind]
 		if creature and def then
@@ -218,7 +257,7 @@ end
 -- Was alle sehen dürfen: die ausgerüsteten Wesen als "Kind:Stufe:N;..." (N = Supernova)
 function CreatureCore.publicEquipped(data: Collection): string
 	local parts = {}
-	for index = 1, Config.MaxEquipped do
+	for index = 1, CreatureCore.maxEquipped(data) do
 		local creature = data.Creatures[data.Equipped[index] or ""]
 		if creature and Config.ById[creature.Kind] then
 			table.insert(parts, `{creature.Kind}:{creature.Level}:{if creature.Nova then "N" else "-"}`)
@@ -302,6 +341,7 @@ function CreatureCore.forge(
 	end
 	local nova = novaRoll < (novaChance or Trading.Forge.NovaChance)
 	local equipSlot: number? = nil
+	local paid = false
 	for _, uuid in uuids do
 		local slot = table.find(data.Equipped, uuid)
 		equipSlot = equipSlot or slot
@@ -309,8 +349,15 @@ function CreatureCore.forge(
 		if creature and creature.Nova then
 			nova = true
 		end
+		if creature and creature.Paid then
+			paid = true
+		end
 	end
 	local result = CreatureCore.grant(data, newUuid, kind, "Forge", nil, now, nova, level)
+	-- steckte ein bezahltes Sternwesen darin, gilt auch das Ergebnis als bezahlt
+	if paid then
+		result.Paid = true
+	end
 	-- war eine Zutat ausgerüstet, nimmt das neue Wesen ihren Platz ein
 	if equipSlot then
 		data.Equipped[equipSlot] = newUuid

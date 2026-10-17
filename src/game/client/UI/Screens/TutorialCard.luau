@@ -33,8 +33,8 @@ local COLORS: { [string]: Color3 } = {
 	Arrow = Theme.Colors.Star,
 }
 
-local function Diagram(props: { Shape: string })
-	local clock = useMotion.useClock()
+local function Diagram(props: { Shape: string, Active: boolean })
+	local clock = useMotion.useClock(props.Active)
 	local points = DIAGRAMS[props.Shape] or DIAGRAMS.Bridge
 	local color = COLORS[props.Shape] or Theme.Colors.Star
 	local children: { [string]: any } = {}
@@ -129,6 +129,8 @@ local function TutorialCard()
 		last.current = { shape = hint.shape, textKey = hint.textKey }
 	end
 	local shown = useMotion.useAnimatedValue(if hint.shape then 1 else 0, Theme.Motion.Slide)
+	-- die Skizze bewegt sich nur, solange die Karte zu sehen ist (samt Ausblenden)
+	local live = useMotion.useDelayedUnmount(hint.shape ~= nil, Theme.Motion.Slide.Time + 0.3)
 	local shape = last.current.shape
 
 	return e("CanvasGroup", {
@@ -152,7 +154,7 @@ local function TutorialCard()
 		}, {
 			Corner = e("UICorner", { CornerRadius = UDim.new(0, 22) }),
 			Rim = e("UIStroke", { Color = Theme.Colors.Brass, Thickness = 1.5, Transparency = 0.3 }),
-			Diagram = e(Diagram, { Shape = shape }),
+			Diagram = e(Diagram, { Shape = shape, Active = live }),
 			Title = e(Label, {
 				Text = t("tutorial." .. shape .. ".title"),
 				Font = Theme.Fonts.Title,

@@ -171,6 +171,8 @@ local function ResultScreen()
 
 	-- so viele Scherben hat das Level (der Boss z. B. nur eine)
 	local def = Levels.ById[state.LevelId]
+	-- Zeichen und Namen der Welt (Laternental: Irrlichter, Grusellas Tagebuch)
+	local world = Levels.worldOf(state.LevelId)
 	local shardTotal = math.clamp(state.ShardsTotal or #SHARD_IDS, 0, #SHARD_IDS)
 	local hasMessage = not def or def.HasMessage
 	local shardIcons = {}
@@ -180,8 +182,8 @@ local function ResultScreen()
 		end
 		local found = state.Shards and state.Shards[id]
 		shardIcons[id] = e(Icon, {
-			Name = "Shard",
-			Color = if found then Theme.Colors.Cyan else Theme.Colors.CreamMuted,
+			Name = world.ShardIcon,
+			Color = if found then world.ShardColor else Theme.Colors.CreamMuted,
 			Tint = true,
 			Transparency = if found then 0 else 0.65,
 			Size = UDim2.fromOffset(30, 30),
@@ -291,12 +293,12 @@ local function ResultScreen()
 						LayoutOrder = 2,
 					}),
 				}),
-				Shards = e(Row, { Label = t("result.shards"), LayoutOrder = 6 }, shardIcons),
+				Shards = e(Row, { Label = t(world.ShardsKey), LayoutOrder = 6 }, shardIcons),
 				Message = e(Label, {
 					Text = if not hasMessage
 						then ""
 						elseif state.Message and state.MessageKey then "“" .. t(state.MessageKey) .. "”"
-						else t("result.messageMissing"),
+						else t(world.MessageMissingKey),
 					Font = Theme.Fonts.BodyBold,
 					TextSize = Theme.TextSize.Small,
 					TextColor3 = if state.Message then Theme.Colors.StarPale else Theme.Colors.CreamMuted,

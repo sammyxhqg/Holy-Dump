@@ -27,6 +27,7 @@ local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Util.Signal)
 local Sounds = require(Shared.Config.Sounds)
+local StandIns = require(Shared.Client.StandIns)
 local Store = require(Shared.Util.Store)
 
 local STAGE = CFrame.new(0, 1600, -6000)
@@ -62,6 +63,9 @@ type Context = {
 	pending: number, -- noch laufende Nebenläufer (Wait = false)
 	standIn: Model?, -- Kopie der Spielfigur, wenn die echte woanders steht
 	loops: { [string]: boolean }, -- laufende Dauer-Sounds (werden am Ende gestoppt)
+	-- Überspringen-Tasten, die erst während der Szene gedrückt wurden (wer beim Start schon
+	-- Leertaste hält – z. B. vom Sprung ins Ziel –, überspringt nicht aus Versehen)
+	skipKeys: { [Enum.KeyCode]: boolean },
 }
 
 local CutscenePlayer = {}
@@ -80,6 +84,8 @@ local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 local anchors: { [string]: () -> CFrame? } = {}
 local current: Context? = nil
+-- zählt jedes Abspielen: das Aufblenden einer beendeten Szene stört die nächste nicht
+local playSerial = 0
 local holdStart: number? = nil
 local gameplayCamera: (() -> (CFrame?, number?))? = nil
 local uiHold = false
@@ -400,6 +406,8 @@ local function buildSet(ctx: Context, items: { { [string]: any } })
 				end
 			end
 		elseif item.Kind == "Actor" then
+			-- (fehlt die Figur, springt eine einfache Ersatzfigur ein – Shared.Client.StandIns)
+			StandIns.ensure(item.Model)
 			local actor = Actor.new(item.Model, at)
 			if actor then
 				if item.Scale then
@@ -538,27 +546,11 @@ function Handlers.Player(ctx, step)
 		ctx.standIn:Destroy()
 		ctx.standIn = nil
 	end
-	local archivable = character.Archivable
-	character.Archivable = true
-	local copy = character:Clone()
-	character.Archivable = archivable
+	-- (nur die Wurzel bleibt fest: die Glieder hängen an ihren Gelenken und lassen sich so
+	-- animieren; eine in der Ich-Ansicht ausgeblendete Figur wird wieder sichtbar)
+	local copy = freezeCopy(character)
 	if not copy then
 		return
-	end
-	for _, descendant in copy:GetDescendants() do
-		if descendant:IsA("BasePart") then
-			-- nur die Wurzel festhalten: die Glieder hängen an ihren Gelenken und
-			-- lassen sich so animieren
-			descendant.Anchored = descendant.Name == "HumanoidRootPart"
-			descendant.CanCollide = false
-			descendant.CanQuery = false
-			descendant.CanTouch = false
-		elseif descendant:IsA("LuaSourceContainer") or descendant:IsA("Sound") then
-			descendant:Destroy()
-		elseif descendant:IsA("Humanoid") then
-			descendant.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-			descendant.EvaluateStateMachine = false
-		end
 	end
 	local _, spaceYaw = ctx.space:ToOrientation()
 	copy.Name = "StandIn"
@@ -585,6 +577,10 @@ function Handlers.Fade(ctx, step)
 	local from = CutsceneStore:get().fade
 	local to: number = step.To
 	animate(ctx, step.Time or 0.5, function(alpha)
+		-- (übersprungen: das Ende blendet selbst ab – kein Aufblitzen der Szene dazwischen)
+		if ctx.skipped then
+			return
+		end
 		CutsceneStore:set({ fade = from + (to - from) * alpha })
 	end)
 end
@@ -790,9 +786,15 @@ function Handlers.Camera(ctx, step)
 end
 
 function Handlers.Spawn(ctx, step)
+	StandIns.ensure(step.Model or step.Actor)
 	local actor = Actor.new(step.Model or step.Actor, world(ctx, step.At or Vector3.zero))
 	if not actor then
 		return
+	end
+	-- (dieselbe Figur ein zweites Mal: die alte nicht verwaist stehen lassen)
+	local previous = ctx.actors[step.Actor]
+	if previous then
+		previous:destroy()
 	end
 	-- Blickrichtung relativ zum Raum
 	local _, spaceYaw = ctx.space:ToOrientation()
@@ -992,6 +994,9 @@ function Handlers.Shatter(ctx, step)
 	end)
 
 	-- 2) Bruch: Sternbilder reißen, die Scherben fliegen und fallen
+	if ctx.skipped then
+		return
+	end
 	AudioController.play(step.Sound or "SkyShatter")
 	for _, piece in pieces do
 		for _, child in piece.part:GetChildren() do
@@ -1060,7 +1065,11 @@ function Handlers.Group(ctx, step)
 		task.spawn(function()
 			local handler = Handlers[child.Type]
 			if handler then
-				handler(ctx, child)
+				-- (ein fehlerhafter Schritt darf die Gruppe nicht ewig warten lassen)
+				local ok, err = pcall(handler, ctx, child)
+				if not ok then
+					warn(`[Cutscene] {ctx.def.Id} Gruppe, Schritt {child.Type}: {err}`)
+				end
 			end
 			remaining -= 1
 		end)
@@ -1103,7 +1112,7 @@ end
 
 local function updateSkip(ctx: Context)
 	local held = uiHold
-	for key in SKIP_KEYS do
+	for key in ctx.skipKeys do
 		if
 			UserInputService:IsKeyDown(key)
 			or UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, key)
@@ -1159,8 +1168,10 @@ function CutscenePlayer.play(id: string, replay: boolean?): boolean
 		pending = 0,
 		standIn = nil,
 		loops = {},
+		skipKeys = {},
 	}
 	current = ctx
+	playSerial += 1
 	holdStart = nil
 	uiHold = false
 
@@ -1183,12 +1194,20 @@ function CutscenePlayer.play(id: string, replay: boolean?): boolean
 		updateSkip(ctx)
 	end)
 	local inputConnection = UserInputService.InputBegan:Connect(function(input, processed)
+		-- (Tippen im Chat zählt nicht – Controller-Tasten gelten auch bei Menü-Auswahl)
+		local typing = processed and input.UserInputType == Enum.UserInputType.Keyboard
+		if SKIP_KEYS[input.KeyCode] and not typing then
+			ctx.skipKeys[input.KeyCode] = true
+		end
 		-- Klick/Tippen auf einen Knopf (Überspringen) blättert nicht weiter
 		local pointer = input.UserInputType == Enum.UserInputType.MouseButton1
 			or input.UserInputType == Enum.UserInputType.Touch
-		if ADVANCE_KEYS[input.KeyCode] or (pointer and not processed) then
+		if (ADVANCE_KEYS[input.KeyCode] and not typing) or (pointer and not processed) then
 			ctx.advance = true
 		end
+	end)
+	local releaseConnection = UserInputService.InputEnded:Connect(function(input)
+		ctx.skipKeys[input.KeyCode] = nil
 	end)
 
 	for _, step in def.Steps do
@@ -1221,8 +1240,9 @@ function CutscenePlayer.play(id: string, replay: boolean?): boolean
 	-- ins Spiel, dann bekommt der Spieler die Steuerung wieder. Wurde
 	-- übersprungen, endet die Szene im Schwarz oder spielt sie weit weg vom
 	-- Spieler, wird stattdessen kurz über Schwarz geschnitten.
+	-- (ctx.skipped bleibt gesetzt: Nebenläufer mit Wait = false hören damit auf, statt nach dem
+	-- Überspringen weiterzuspielen – das Abblenden unten läuft ohne animate)
 	local skipped = ctx.skipped
-	ctx.skipped = false
 	local seenSent = false
 	local target = returnTarget(previousZoom)
 	local returning = not skipped
@@ -1267,13 +1287,18 @@ function CutscenePlayer.play(id: string, replay: boolean?): boolean
 		end
 	else
 		local from = CutsceneStore:get().fade
-		animate(ctx, 0.35 * (1 - from), function(alpha)
-			CutsceneStore:set({ fade = from + (1 - from) * alpha })
-		end)
+		local duration = 0.35 * (1 - from)
+		local start = os.clock()
+		while os.clock() - start < duration do
+			CutsceneStore:set({ fade = from + (1 - from) * (os.clock() - start) / duration })
+			RunService.RenderStepped:Wait()
+		end
+		CutsceneStore:set({ fade = 1 })
 	end
 	ctx.skipped = true -- Nebenläufer beenden
 
 	inputConnection:Disconnect()
+	releaseConnection:Disconnect()
 	for name in ctx.loops do
 		AudioController.stop(name, 0.4)
 	end
@@ -1302,14 +1327,21 @@ function CutscenePlayer.play(id: string, replay: boolean?): boolean
 		return true
 	end
 
-	-- wieder aufblenden (die Szene dahinter gehört jetzt dem Place)
+	-- wieder aufblenden (die Szene dahinter gehört jetzt dem Place). Beginnt inzwischen
+	-- schon die nächste Szene, hört das Aufblenden auf (sonst schlösse es deren Overlay).
+	local serial = playSerial
 	task.spawn(function()
 		local start = os.clock()
 		while os.clock() - start < 0.45 do
+			if playSerial ~= serial then
+				return
+			end
 			CutsceneStore:set({ fade = 1 - (os.clock() - start) / 0.45 })
 			RunService.RenderStepped:Wait()
 		end
-		CutsceneStore:set({ fade = 0, active = Store.None, outro = false })
+		if playSerial == serial then
+			CutsceneStore:set({ fade = 0, active = Store.None, outro = false })
+		end
 	end)
 	return true
 end

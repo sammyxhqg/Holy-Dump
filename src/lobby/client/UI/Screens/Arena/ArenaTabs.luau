@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
+local Locale = require(Shared.Locale)
 local Config = require(Shared.Config.Arena)
 local Format = require(Shared.Util.Format)
 local Levels = require(Shared.Config.Levels)
@@ -228,7 +229,11 @@ local function SeasonTab(props: { State: ArenaController.State })
 		Head = e(Label, {
 			Text = if season
 				then string.format(
-					t(if season.Active then "arena.season.head" else "arena.season.over"),
+					t(
+						if season.Active
+							then Locale.countKey("arena.season.head", days)
+							else "arena.season.over"
+					),
 					season.Number,
 					days
 				)
@@ -263,13 +268,14 @@ local function SeasonTab(props: { State: ArenaController.State })
 				PaddingRight = UDim.new(0, 14),
 				PaddingTop = UDim.new(0, 12),
 			}),
-			Layout = e("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }),
+			-- (acht Arten seit Phase 8 – Spur und Pip kamen dazu: eng gesetzt, damit alle passen)
+			Layout = e("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2) }),
 			Title = e(Common.Text, {
 				Text = t("arena.cosmetic.title"),
 				Font = Theme.Fonts.Display,
 				Color = Theme.Colors.Pink,
 				Left = true,
-				Size = UDim2.new(1, 0, 0, 28),
+				Size = UDim2.new(1, 0, 0, 24),
 				LayoutOrder = 0,
 			}),
 			Rows = e(React.Fragment, nil, cosmetics),
@@ -432,7 +438,7 @@ local function TrialTab(props: { State: ArenaController.State, Visible: boolean 
 	local levels = React.useMemo(function()
 		local list = {}
 		for _, def in Levels.List do
-			if def.Kind == "Level" then
+			if def.Kind == "Level" and not Levels.isEventWorld(def.World) then
 				table.insert(list, def)
 			end
 		end

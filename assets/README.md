@@ -34,7 +34,9 @@ bricht also nichts.
 | `blender/build_world1.py` | Welt 1, gemeinsame Bausteine |
 | `blender/build_characters.py` | Figuren (bewegliche Teile über eigene Tokens) |
 | `blender/export_meshdata.py` | exportiert eine `.blend` als Mesh-Daten (JSON) samt Bibliotheks-Ordner |
-| `faces/`, `icons/`, `sounds/` | Bilder und Töne (erzeugt von `tools/gen_*.py`) |
+| `faces/`, `icons/`, `sounds/` | Bilder und Töne (erzeugt von `tools/gen_*.py`; UI-Icons von `tools/render_icons.py` mit `blender/build_icons.py`, Liste in `icons/MANIFEST.md`) |
+| `blender/build_keyart.py` + `tools/render_keyart.py` | Key Art des Ladebildschirms (`keyart/keyart_main.png`, `keyart_halloween.png`, 1024 × 576; Originale in `keyart/master/`) aus den echten Assets |
+| `blender/build_thumbnail.py` + `tools/render_thumbnail.py`, `blender/build_promo.py` + `tools/render_promo.py` | Werbebilder in `thumbnail/`: Trailer-Thumbnail, Teaser (17.10.), Spiel-Icon (512/1024), Banner (1440×456/720×228); `blender/build_screens.py` + `tools/render_screens.py`: sechs Vorschaubilder der Spielseite in `thumbnail/screens/` |
 | `uploaded.json` | alle hochgeladenen Asset-IDs |
 
 ## Neues Asset anlegen

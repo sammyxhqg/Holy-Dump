@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
+local Locale = require(Shared.Locale)
 local Theme = require(Shared.Theme)
 
 local Avatar = require(Shared.UI.Components.Avatar)
@@ -188,7 +189,7 @@ local function VisitMenu(props: Props)
 			table.insert(entries, {
 				UserId = entry.UserId,
 				Name = `{rank}.  {entry.Name}`,
-				Note = string.format(t("island.likes"), entry.Likes),
+				Note = string.format(t(Locale.countKey("island.likes", entry.Likes)), entry.Likes),
 			})
 		end
 	end

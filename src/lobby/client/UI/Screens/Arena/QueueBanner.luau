@@ -26,8 +26,15 @@ local ArenaController = require(script.Parent.Parent.Parent.Parent.Controllers.A
 local e = React.createElement
 
 -- Serverzeit, mehrmals pro Sekunde neu (für Wartezeit und Frist)
-local function useServerTime(active: boolean): number
-	local now, setNow = React.useState(workspace:GetServerTimeNow())
+local function useServerTime(active: boolean, shown: (now: number) -> any): number
+	-- Neu gezeichnet wird nur, wenn sich das Angezeigte ändert (shown: Zeit -> was man sieht,
+	-- z. B. die ganzen Sekunden) – sonst viermal pro Sekunde das ganze Element für dieselbe Zahl
+	local _, setTick = React.useState(0)
+	local now = workspace:GetServerTimeNow()
+	local latest = React.useRef(shown)
+	latest.current = shown
+	local drawn = React.useRef(nil :: any)
+	drawn.current = shown(now)
 	React.useEffect(function()
 		if not active then
 			return
@@ -37,7 +44,11 @@ local function useServerTime(active: boolean): number
 			elapsed += dt
 			if elapsed >= 0.25 then
 				elapsed = 0
-				setNow(workspace:GetServerTimeNow())
+				if latest.current(workspace:GetServerTimeNow()) ~= drawn.current then
+					setTick(function(value: number)
+						return value + 1
+					end)
+				end
 			end
 		end)
 		return function()
@@ -56,7 +67,12 @@ local function QueueBanner()
 		return app.modal
 	end)
 	local queue, found, seasonEnd = state.queue, state.found, state.seasonEnd
-	local now = useServerTime(queue ~= nil or found ~= nil)
+	local now = useServerTime(queue ~= nil or found ~= nil, function(time: number)
+		-- (Wartezeit in ganzen Sekunden und Frist bis zum Start)
+		local waited = if queue and type(queue.Since) == "number" then math.floor(time - queue.Since) else 0
+		local left = if found and type(found.Until) == "number" then math.ceil(found.Until - time) else 0
+		return waited * 100000 + left
+	end)
 	local shown = useMotion.useAnimatedValue(if queue and modal ~= "Arena" then 1 else 0, Theme.Motion.Slide)
 	local card = useMotion.useAnimatedValue(if found then 1 else 0, Theme.Motion.Slide)
 	local ended = useMotion.useAnimatedValue(if seasonEnd then 1 else 0, Theme.Motion.Slide)

@@ -32,6 +32,23 @@ local function AreaLabel(props: { Area: Instance })
 	local id = props.Area:GetAttribute("AreaId")
 	local def = type(id) == "string" and LobbyAreas.ById[id]
 	local anchor = findAnchor(props.Area)
+	-- Streaming: der Anker kann nach dem Bereich ankommen – dann neu zeichnen
+	local _, bump = React.useState(0)
+	React.useEffect(function()
+		if anchor then
+			return
+		end
+		local connection = props.Area.DescendantAdded:Connect(function(child)
+			if child.Name == "LabelAnchor" or child.Name == "PromptAnchor" then
+				bump(function(value: number)
+					return value + 1
+				end)
+			end
+		end)
+		return function()
+			connection:Disconnect()
+		end
+	end, { anchor ~= nil, props.Area } :: { any })
 	if not def or not anchor then
 		return nil
 	end

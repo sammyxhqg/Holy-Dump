@@ -15,7 +15,9 @@ local Net = require(Shared.Net)
 local RiftCore = require(Shared.Gameplay.RiftCore)
 
 local SharedServer = ServerScriptService:WaitForChild("Shared")
+local AdminService = require(SharedServer.AdminService)
 local DataService = require(SharedServer.Data.DataService)
+local HollowWorld = require(SharedServer.HollowWorld)
 local PartyService = require(SharedServer.Party.PartyService)
 local RiftRules = require(SharedServer.RiftRules)
 local Travel = require(SharedServer.Travel)
@@ -47,6 +49,11 @@ local function check(player: Player, levelId: string): string?
 	if not Levels.ById[levelId].Built then
 		return "travel.error.notBuilt"
 	end
+	-- Event-Welt (Laternental): nur, solange sie offen ist – das gilt auch für Partys (Admins und
+	-- Entwickler immer, zum Testen vor dem Event)
+	if not HollowWorld.levelOpen(levelId) and not AdminService.isAdmin(player) then
+		return "travel.error.worldClosed"
+	end
 	return nil
 end
 
@@ -55,7 +62,13 @@ local function onRequest(player: Player, levelId: unknown)
 		return
 	end
 	local now = os.clock()
-	if now - (lastRequest[player] or 0) < REQUEST_COOLDOWN or player:GetAttribute("Teleporting") then
+	if player:GetAttribute("Teleporting") then
+		return
+	end
+	if now - (lastRequest[player] or 0) < REQUEST_COOLDOWN then
+		-- (der Client zeigt womöglich schon den Ladebildschirm: nicht stumm bleiben, sonst
+		-- stünde er bis zur Sicherung des TravelControllers)
+		fail(player, "island.error.wait")
 		return
 	end
 	lastRequest[player] = now

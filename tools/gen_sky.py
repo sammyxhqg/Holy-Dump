@@ -67,6 +67,15 @@ PRESETS = {
         STAR_GAIN=0.3, NEBULA_GAIN=0.7, BAND_GAIN=0.25, CLOUD_GAIN=0.8, CLOUD_COLOR=[0.16, 0.07, 0.22],
         BODY="moon", BODY_COLOR=[0.92, 0.80, 0.98], BODY_HALO=[0.44, 0.20, 0.52], GAMMA=1.15,
     ),
+    # Laternental (Kürbisnacht): violette Nacht, orangefarbener Dunst am Horizont und ein großer,
+    # warm leuchtender Kürbismond
+    "hollow": dict(
+        ZENITH=[0.03, 0.012, 0.07], MIDSKY=[0.12, 0.05, 0.22], HORIZON=[0.46, 0.18, 0.40],
+        HORIZON_GLOW=[0.95, 0.42, 0.16], BELOW=[0.05, 0.02, 0.08],
+        STAR_GAIN=0.55, NEBULA_GAIN=0.6, BAND_GAIN=0.3, CLOUD_GAIN=0.7, CLOUD_COLOR=[0.30, 0.12, 0.34],
+        BODY="moon", BODY_COLOR=[1.0, 0.56, 0.16], BODY_HALO=[0.9, 0.38, 0.14], GAMMA=1.1,
+        MOON_RADIUS=0.19,
+    ),
     # Polarlicht-Nacht (Drachenflug): sternklar, türkisgrüne Lichtschleier über dem Horizont
     "aurora": dict(
         ZENITH=[0.02, 0.05, 0.16], MIDSKY=[0.05, 0.16, 0.32], HORIZON=[0.20, 0.62, 0.62],

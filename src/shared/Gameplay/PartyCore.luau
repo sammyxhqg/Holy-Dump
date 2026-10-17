@@ -275,6 +275,7 @@ function PartyCore.deserialize(raw: any): Party?
 	end
 	local members: { Member } = {}
 	local slots: { [number]: boolean } = {}
+	local users: { [number]: boolean } = {} -- (niemand zweimal)
 	for _, entry in raw.Members do
 		if
 			type(entry) == "table"
@@ -283,9 +284,11 @@ function PartyCore.deserialize(raw: any): Party?
 			and entry.Slot >= 1
 			and entry.Slot <= Config.MaxSize
 			and not slots[entry.Slot]
+			and not users[entry.UserId]
 			and #members < Config.MaxSize
 		then
 			slots[entry.Slot] = true
+			users[entry.UserId] = true
 			table.insert(members, {
 				UserId = entry.UserId,
 				Name = if type(entry.Name) == "string" then entry.Name else "?",

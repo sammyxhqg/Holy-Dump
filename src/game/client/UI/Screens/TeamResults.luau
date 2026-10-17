@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
+local Locale = require(Shared.Locale)
 local Party = require(Shared.Config.Party)
 local Theme = require(Shared.Theme)
 
@@ -167,7 +168,10 @@ local function MemberRow(props: { Member: any, Index: number })
 			Bubbles = e(Stat, {
 				Icon = "Glow",
 				Color = Theme.Colors.Violet,
-				Text = string.format(t("coop.result.bubbles"), member.Deaths or 0),
+				Text = string.format(
+					t(Locale.countKey("coop.result.bubbles", member.Deaths or 0)),
+					member.Deaths or 0
+				),
 				LayoutOrder = 3,
 			}),
 		}),

@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
+local Locale = require(Shared.Locale)
 local Format = require(Shared.Util.Format)
 local RiftCore = require(Shared.Gameplay.RiftCore)
 local Rifts = require(Shared.Config.Rifts)
@@ -23,6 +24,7 @@ local Icon = require(Shared.UI.Components.Icon)
 local Label = require(Shared.UI.Components.Label)
 local Modal = require(Shared.UI.Components.Modal)
 local ModifierMark = require(Shared.UI.Components.ModifierMark)
+local EventController = require(Shared.Client.Controllers.EventController)
 local PartyController = require(Shared.Client.Controllers.PartyController)
 local Pressable = require(Shared.UI.Components.Pressable)
 local useApp = require(Shared.UI.Hooks.useApp)
@@ -191,7 +193,12 @@ local function Details(props: {
 	OnStart: () -> (),
 })
 	local t = useApp.useLocale()
-	local plan = props.Id and RiftCore.plan(props.Id)
+	-- Meteorschauer: mehr Sternenstaub – die Anzeige rechnet mit demselben Faktor wie der Server
+	local stardustFactor = useStore(EventController.Store, function(value)
+		return math.max(0, value.modifiers.RiftStardust or 1)
+	end)
+	-- (Serverzeit: Saison-Themen hängen am Datum, die Uhr des Geräts kann falsch gehen)
+	local plan = props.Id and RiftCore.plan(props.Id, workspace:GetServerTimeNow())
 	if not plan then
 		return e(Common.Text, {
 			Text = t(if props.Locked then "rift.menu.locked" else "rift.menu.loading"),
@@ -240,7 +247,7 @@ local function Details(props: {
 		Sub = e(Label, {
 			Text = if guardian
 				then string.format(t("rift.menu.guardian"), t("rift.guardian." .. guardian))
-				else string.format(t("rift.menu.pieces"), #plan.Chunks),
+				else string.format(t(Locale.countKey("rift.menu.pieces", #plan.Chunks)), #plan.Chunks),
 			Font = Theme.Fonts.BodyBold,
 			TextSize = Theme.TextSize.Small,
 			TextColor3 = if guardian then Theme.Colors.Coral else Theme.Colors.CreamMuted,
@@ -268,7 +275,13 @@ local function Details(props: {
 			}),
 			Stardust = e(Fact, {
 				Label = t("result.stardust"),
-				Value = "+" .. tostring(if props.Daily then Rifts.Daily.Stardust else tier.Stardust),
+				Value = "+"
+					.. tostring(
+						math.floor(
+							(if props.Daily then Rifts.Daily.Stardust else tier.Stardust) * stardustFactor
+								+ 0.5
+						)
+					),
 				LayoutOrder = 1,
 			}),
 			Capsule = e(Fact, {
@@ -407,7 +420,9 @@ local function RiftMenu(props: Props)
 	local tab, setTab = React.useState("Tiers")
 	local selected, setSelected = React.useState(nil :: number?)
 	local boardMode, setBoardMode = React.useState("Solo")
-	local countdown = useCountdown(state.daily and state.daily.NextAt)
+	-- (nur solange das Menü offen ist: es bleibt eingehängt und würde sonst jede Sekunde neu
+	-- gerendert, auch geschlossen)
+	local countdown = useCountdown(if props.Visible then state.daily and state.daily.NextAt else nil)
 
 	-- beim Öffnen: Stand holen, die höchste freie Stufe wählen
 	React.useEffect(function()
@@ -484,7 +499,10 @@ local function RiftMenu(props: Props)
 					Daily = false,
 					Best = state.best[key],
 					Footer = if (state.cleared[key] or 0) > 0
-						then string.format(t("rift.menu.cleared"), state.cleared[key])
+						then string.format(
+							t(Locale.countKey("rift.menu.cleared", state.cleared[key])),
+							state.cleared[key]
+						)
 						else t("rift.menu.first"),
 					OnStart = function()
 						RiftController.play(tier)
@@ -636,8 +654,8 @@ local function RiftMenu(props: Props)
 		}),
 		Body = e("Frame", {
 			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 1, -50),
-			Position = UDim2.fromOffset(0, 50),
+			Size = UDim2.new(1, 0, 1, -52),
+			Position = UDim2.fromOffset(0, 52),
 		}, {
 			Content = body,
 		}),

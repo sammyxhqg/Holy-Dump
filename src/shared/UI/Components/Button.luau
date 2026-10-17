@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Theme = require(ReplicatedStorage.Shared.Theme)
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 
 local Icon = require(script.Parent.Icon)
 local Label = require(script.Parent.Label)
@@ -122,11 +123,15 @@ local function Button(props: Props)
 					Padding = UDim.new(0, Theme.Spacing.S + 2),
 					SortOrder = Enum.SortOrder.LayoutOrder,
 				}),
+				-- Bedien-Glyphen in der Schriftfarbe, vollfarbige 3D-Icons bleiben bunt (etwas größer)
 				Icon = props.Icon and e(Icon, {
 					Name = props.Icon,
-					Size = UDim2.fromOffset(Theme.Size.Icon - 8, Theme.Size.Icon - 8),
+					Size = if Icons[props.Icon] and Icons[props.Icon].Color
+						then UDim2.fromOffset(Theme.Size.Icon - 2, Theme.Size.Icon - 2)
+						else UDim2.fromOffset(Theme.Size.Icon - 8, Theme.Size.Icon - 8),
 					Color = surface.Text,
 					Tint = true,
+					Art = true,
 					LayoutOrder = 1,
 				}),
 				Text = e(Label, {

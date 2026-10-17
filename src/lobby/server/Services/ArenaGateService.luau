@@ -39,7 +39,7 @@ local Travel = require(SharedServer.Travel)
 local PlayerService = require(script.Parent.PlayerService)
 local QueueService = require(script.Parent.QueueService)
 
-local AREA_TAG = "SF_LobbyArea"
+local AREA_TAG = "SF_Area"
 local BOARD_SECONDS = 60
 local ROMAN = { "I", "II", "III" }
 -- Überschriften der Rangtafel am Tor (eine Tafel für alle Sprachen)
@@ -50,6 +50,7 @@ local ArenaGateService = {}
 local names: { [number]: string } = {}
 local returning: { [Player]: boolean } = {}
 local lastBoard: { [Player]: number } = {}
+local departing: { [Player]: boolean } = {} -- Zeitjagd gestartet, Reise läuft
 
 local function send(player: Player, payload: { [string]: any })
 	Net.event(Net.Events.QueueState):FireClient(player, payload)
@@ -66,7 +67,10 @@ local function resolveName(userId: number): string
 		local ok, result = pcall(function()
 			return Players:GetNameFromUserIdAsync(userId)
 		end)
-		name = if ok and type(result) == "string" then result else "?"
+		if not ok or type(result) ~= "string" then
+			return "?" -- (nicht merken: eine kurze Störung soll den Namen nicht für immer verdecken)
+		end
+		name = result
 	end
 	names[userId] = name :: string
 	return name :: string
@@ -290,19 +294,29 @@ local function startTrial(player: Player, levelId: unknown, ghost: unknown)
 	if type(levelId) ~= "string" or not Levels.ById[levelId] or QueueService.isQueued(player) then
 		return
 	end
+	-- (die Level der Event-Welten haben keine Zeitjagd: sie sind nur zeitweise offen)
+	if Levels.isEventWorld(Levels.ById[levelId].World) then
+		return
+	end
+	-- (schon unterwegs: ein zweites Tippen startet keine zweite Reise)
+	if departing[player] or player:GetAttribute("Teleporting") then
+		return
+	end
 	local data = DataService.get(player)
 	local progress = data and data.Levels[levelId]
 	if not progress or not progress.Completed then
 		return send(player, { Type = "Error", Key = "trial.error.locked" })
 	end
+	departing[player] = true
 	send(player, { Type = "Depart", LevelId = Config.Trial.Prefix .. levelId })
 	task.wait(Travel.PrepareTime)
 	local ok, err = Travel.toTrial(
 		player,
 		Config.Trial.Prefix .. levelId,
-		if type(ghost) == "number" and ghost > 0 then math.floor(ghost) else nil
+		if type(ghost) == "number" and ghost > 0 and ghost < 2 ^ 53 then math.floor(ghost) else nil
 	)
-	if not ok then
+	departing[player] = nil
+	if not ok and player.Parent then
 		warn(`[ArenaGateService] Zeitjagd nicht möglich: {err}`)
 		send(player, {
 			Type = "Error",
@@ -432,6 +446,7 @@ function ArenaGateService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		returning[player] = nil
 		lastBoard[player] = nil
+		departing[player] = nil
 	end)
 
 	task.spawn(function()

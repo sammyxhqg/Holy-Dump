@@ -8,6 +8,7 @@
 local Config = require(script.Parent.Parent.Config.Island)
 local Creatures = require(script.Parent.Parent.Config.Creatures)
 local Deco = require(script.Parent.Parent.Config.IslandDeco)
+local Shop = require(script.Parent.Parent.Config.Shop)
 
 export type Placed = {
 	K: string, -- Deko-Id
@@ -32,6 +33,8 @@ export type Owner = {
 	Creatures: { [string]: { Kind: string, Level: number, Nova: boolean? } },
 	Equipped: { string },
 	Island: Island,
+	-- Phase 8 (fehlt auf dem Client): freigeschaltete besondere Deko und Game Passes
+	Live: { Deco: { [string]: boolean }, Shop: { Passes: { [string]: boolean } } }?,
 }
 
 -- Was Besucher sehen dürfen (und was beim Aufbau der Insel gebraucht wird)
@@ -215,6 +218,32 @@ function IslandCore.decoCount(island: Island): number
 	return n
 end
 
+-- So viele Deko-Objekte passen auf die Insel: Grenze der Stufe plus Game Pass "IslandPlus".
+-- Der Pass wird gerechnet, nicht gespeichert – fällt er weg, bleibt alles stehen, es passt
+-- nur nichts Neues mehr dazu.
+function IslandCore.decoLimit(owner: Owner): number
+	local limit = IslandCore.levelDef(owner.Island).DecoLimit
+	local live = owner.Live
+	if live then
+		for key, def in Shop.Passes do
+			if live.Shop.Passes[key] == true then
+				limit += def.Deco or 0
+			end
+		end
+	end
+	return limit
+end
+
+-- Besondere Deko (Sternenpass, Shop, Events) muss erst freigeschaltet sein
+function IslandCore.decoUnlocked(owner: Owner, kind: string): boolean
+	local def = Deco.ById[kind]
+	if not def or not def.Exclusive then
+		return def ~= nil
+	end
+	local live = owner.Live
+	return live ~= nil and live.Deco[kind] == true
+end
+
 -- Position und Drehung auf das Raster bringen
 function IslandCore.snapPlacement(x: number, z: number, rotation: number): (number, number, number)
 	return snap(x, Config.Grid), snap(z, Config.Grid), snap(rotation, Config.RotationStep) % 360
@@ -292,10 +321,13 @@ function IslandCore.place(
 	if not def then
 		return nil, "Unknown"
 	end
+	if not IslandCore.decoUnlocked(owner, kind) then
+		return nil, "Exclusive"
+	end
 	if (def.Level or 1) > island.Level then
 		return nil, "Level"
 	end
-	if IslandCore.decoCount(island) >= IslandCore.levelDef(island).DecoLimit then
+	if IslandCore.decoCount(island) >= IslandCore.decoLimit(owner) then
 		return nil, "Limit"
 	end
 	if owner.Stardust < def.Price then
@@ -385,7 +417,7 @@ function IslandCore.canLike(island: Island, ownerId: number, selfId: number, day
 	if ownerId == selfId then
 		return false, "Self"
 	end
-	if island.Liked.Day ~= day then
+	if day > island.Liked.Day then -- (nur vorwärts: Uhren der Server gehen leicht verschieden)
 		return true, nil
 	end
 	if island.Liked.Ids[tostring(ownerId)] then
@@ -403,7 +435,7 @@ end
 
 -- Like vermerken (im Spielstand dessen, der ihn vergibt)
 function IslandCore.markLiked(island: Island, ownerId: number, day: number)
-	if island.Liked.Day ~= day then
+	if day > island.Liked.Day then
 		island.Liked = { Day = day, Ids = {} }
 	end
 	island.Liked.Ids[tostring(ownerId)] = true

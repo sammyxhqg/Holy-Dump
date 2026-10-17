@@ -384,7 +384,10 @@ local function step(dt: number)
 	end
 	-- Vom Server versetzt (Spawn, Weltkarte)? Dann dessen Blickrichtung
 	-- übernehmen, statt die alte weiterzudrehen, und den Schwung vergessen.
-	if lastPosition and (root.Position - lastPosition).Magnitude > TELEPORT_DISTANCE then
+	-- (bei wenigen Bildern pro Sekunde legt ein schneller Fall auch ohne Versetzen viel
+	-- Weg in einem Frame zurück: die eigene Geschwindigkeit zählt mit)
+	local reach = TELEPORT_DISTANCE + root.AssemblyLinearVelocity.Magnitude * dt * 1.5
+	if lastPosition and (root.Position - lastPosition).Magnitude > reach then
 		local _, externalYaw = root.CFrame:ToOrientation()
 		yaw = externalYaw
 		planar = Vector3.zero

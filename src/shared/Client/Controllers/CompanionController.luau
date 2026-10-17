@@ -86,6 +86,10 @@ local function ensurePip(): Actor.Actor?
 	actor:setEffect("Sparkle", true)
 	applyLantern(actor)
 	pip = actor
+	-- (die Blase des alten Pip hing sonst verwaist im PlayerGui)
+	if bubble then
+		bubble:Destroy()
+	end
 	bubble, bubbleLabel = nil, nil
 	return actor
 end
@@ -159,8 +163,13 @@ end
 
 -- Kurzer Hinweis in einer Sprechblase über Pip (Locale-Schlüssel)
 function CompanionController.say(key: string, duration: number?)
+	-- ohne Begleiter (z. B. Arena oder vor dem Treffen in der Intro) kein Pip aus dem Nichts,
+	-- der reglos in der Luft hinge
+	if not enabled or hidden then
+		return
+	end
 	local actor = ensurePip()
-	if not actor or hidden then
+	if not actor then
 		return
 	end
 	local label = ensureBubble(actor)

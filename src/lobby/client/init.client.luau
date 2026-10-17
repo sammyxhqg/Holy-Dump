@@ -22,6 +22,7 @@ Bootstrap.start({
 		require(Controllers.MapController),
 		require(Controllers.GameFlowController),
 		require(Controllers.TitleCameraController),
+		require(Controllers.LobbyCameraController),
 		require(Controllers.AreaController),
 		require(Controllers.PartyTagController),
 		require(Controllers.UpdateController),
@@ -30,6 +31,16 @@ Bootstrap.start({
 		require(Controllers.IslandController),
 		require(Controllers.ArenaController),
 		require(Controllers.BadgeController),
+		-- Live-Events am Lobby-Himmel
+		require(Controllers.ShootingStarEventController),
+		require(Controllers.MeteorShowerController),
+		require(Controllers.RaidController),
+		require(Controllers.MomentController),
+		-- Kürbistor (Laternental): Kurzfassung, hindurch auf die Karte
+		require(Controllers.HollowGateController),
+		require(Controllers.SeasonLookController),
+		-- Einstieg: direkter Start ins erste Level, Runde mit Pip, Freischaltungen
+		require(Controllers.OnboardingController),
 	},
 	App = require(script.UI.App),
 })
@@ -45,12 +56,8 @@ DevController.DataReset:Connect(function()
 	MapController.leave()
 end)
 
--- Reise aus der Weltkarte fehlgeschlagen (gesperrt, Studio, Teleport-Fehler)
-local Net = require(Shared.Net)
+-- (Reise fehlgeschlagen – Net.Events.TravelFailed – hört der TravelController in jedem Place)
 local TravelController = require(Shared.Client.Controllers.TravelController)
-Net.event(Net.Events.TravelFailed).OnClientEvent:Connect(function(reason)
-	TravelController.fail(if type(reason) == "string" then reason else "travel.error.failed")
-end)
 
 -- Party: alle sind bereit, der Server schickt die Gruppe gemeinsam ins Level
 local PartyController = require(Shared.Client.Controllers.PartyController)

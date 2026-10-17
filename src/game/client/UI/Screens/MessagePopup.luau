@@ -1,6 +1,7 @@
 --!strict
 -- Lumis Botschaft: gleitet oben ein, sobald die versteckte Lichtspur gefunden ist,
--- und bleibt ein paar Sekunden stehen.
+-- und bleibt ein paar Sekunden stehen. Im Laternental ist es eine Seite aus Grusellas
+-- Tagebuch (Überschrift und Zeichen aus Config.Levels.Worlds).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -21,7 +22,7 @@ local e = React.createElement
 
 local MESSAGE_TIME = 7
 
-type Entry = { Title: string?, Text: string, Big: boolean }
+type Entry = { Title: string?, Text: string, Big: boolean, Icon: string? }
 
 local function messageKeyFor(levelId: string?): string?
 	local def = levelId and Levels.ById[levelId]
@@ -56,7 +57,13 @@ local function MessagePopup()
 		end
 		local found = LevelController.MessageFound:Connect(function(levelId: string?)
 			local key = messageKeyFor(levelId)
-			show({ Title = t("message.title"), Text = if key then t(key) else "", Big = true }, MESSAGE_TIME)
+			local world = Levels.worldOf(levelId)
+			show({
+				Title = t(world.MessageTitleKey),
+				Text = if key then t(key) else "",
+				Big = true,
+				Icon = world.MessageIcon,
+			}, MESSAGE_TIME)
 		end)
 		return function()
 			found:Disconnect()
@@ -84,7 +91,7 @@ local function MessagePopup()
 	}, {
 		Plaque = e(Plaque, { Ornament = entry.Big, Radius = if entry.Big then nil else 32 }),
 		Star = entry.Big and e(Icon, {
-			Name = "Shine",
+			Name = entry.Icon or "Shine",
 			Size = UDim2.fromOffset(54, 54),
 			Position = UDim2.fromOffset(Theme.Spacing.L + 4, Theme.Spacing.L),
 		}),

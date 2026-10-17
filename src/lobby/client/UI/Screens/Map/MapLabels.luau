@@ -43,11 +43,12 @@ local function NodeLabel(props: { Pad: Instance, Snapshot: Progress.Snapshot })
 		elseif open then Theme.Colors.Star
 		else Theme.Colors.CreamMuted
 	local found = (snapshot.Levels[def.Id] and snapshot.Levels[def.Id].Shards) or {}
+	local shardColor = Levels.worldOf(def.Id).ShardColor
 
 	local pips = {}
 	for index = 1, def.Shards do
 		pips["Pip" .. index] = e("Frame", {
-			BackgroundColor3 = if found[SHARD_IDS[index]] then Theme.Colors.Cyan else Theme.Colors.EnamelDeep,
+			BackgroundColor3 = if found[SHARD_IDS[index]] then shardColor else Theme.Colors.EnamelDeep,
 			Size = UDim2.fromScale(0.16, 0.16),
 			SizeConstraint = Enum.SizeConstraint.RelativeXX,
 			LayoutOrder = index,
@@ -121,6 +122,8 @@ local function ExitLabel(props: { Part: Instance })
 	if not props.Part:IsA("BasePart") then
 		return nil
 	end
+	-- (jede Karte hat ihren Rückweg: das Bauskript setzt Attribut Map am Ausgang)
+	local map = WorldMap.get(props.Part:GetAttribute("Map")) or WorldMap.Maps[WorldMap.Default]
 	return e("BillboardGui", {
 		Adornee = props.Part,
 		Size = UDim2.fromScale(11, 3),
@@ -138,7 +141,7 @@ local function ExitLabel(props: { Part: Instance })
 			Rim = e("UIStroke", { Color = Theme.Colors.Brass, Thickness = 2 }),
 			Name = e("TextLabel", {
 				BackgroundTransparency = 1,
-				Text = t("map.exit.name"),
+				Text = t(map.ExitKey),
 				FontFace = Theme.Fonts.Display,
 				TextScaled = true,
 				TextColor3 = Theme.Colors.Cream,

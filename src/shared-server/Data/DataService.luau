@@ -41,6 +41,10 @@ local profiles: { [Player]: Profile } = {}
 -- Wächter: laufen (und dürfen warten), bevor ein Spielstand freigegeben wird – z. B.
 -- bis ein gerade laufender Tausch gebucht ist (TradeService)
 local releaseGuards: { (player: Player) -> () } = {}
+-- Spielstände, deren Sitzung beendet ist, deren letzter Stand aber noch geschrieben wird
+-- (DataService.releaseAll wartet beim Herunterfahren darauf)
+local unsaved = 0
+local closing = false -- der Server fährt herunter (releaseAll lief)
 
 local function runGuards(player: Player)
 	for _, guard in releaseGuards do
@@ -116,16 +120,46 @@ local function loadProfile(player: Player)
 	end
 
 	profile:AddUserId(player.UserId)
-	profile:Reconcile()
-	Schema.migrate(profile.Data)
+	-- Ein Fehler beim Aufbereiten (kaputter alter Spielstand) darf die Sitzung nicht halten,
+	-- ohne dass der Spieler je Daten bekommt: freigeben (der Stand ist nur ergänzt, nichts
+	-- gelöscht) und den Spieler neu verbinden lassen
+	local prepared, prepareError = pcall(function()
+		profile:Reconcile()
+		Schema.migrate(profile.Data)
+	end)
+	if not prepared then
+		warn(`[DataService] Spielstand von {player.Name} nicht aufbereitet: {prepareError}`)
+		profile:EndSession()
+		if player.Parent == Players then
+			player:Kick("Your data could not be loaded. Please rejoin.")
+		end
+		return
+	end
 	if RunService:IsStudio() and Places.StudioMockData and Places.StudioMockComplete then
 		fillComplete(profile.Data)
 	end
 
+	local ending = 0 -- 0 = Sitzung läuft, 1 = letzter Stand unterwegs, 2 = geschrieben
 	profile.OnSessionEnd:Connect(function()
 		profiles[player] = nil
-		if player.Parent == Players and not player:GetAttribute("Teleporting") then
+		if ending == 0 then
+			ending = 1
+			unsaved += 1
+		end
+		-- fährt der Server herunter, kümmert sich Shared.Shutdown um die Spieler
+		if
+			player.Parent == Players
+			and not player:GetAttribute("Teleporting")
+			and not closing
+			and not ProfileStore.IsClosing
+		then
 			player:Kick("Your data session ended. Please rejoin.")
+		end
+	end)
+	profile.OnAfterSave:Connect(function()
+		if ending == 1 then
+			ending = 2
+			unsaved -= 1
 		end
 	end)
 
@@ -241,6 +275,32 @@ function DataService.release(player: Player)
 	end
 end
 
+-- Der Server fährt herunter (Shared.Shutdown): alle Spielstände speichern und freigeben.
+-- Wartet höchstens timeout Sekunden, bis jeder letzte Stand geschrieben ist – auch die,
+-- die ProfileStore beim Herunterfahren schon selbst freigegeben hat. true: alles bestätigt.
+function DataService.releaseAll(timeout: number): boolean
+	closing = true
+	local deadline = os.clock() + timeout
+	local loaded = {}
+	for player in profiles do
+		table.insert(loaded, player)
+	end
+	for _, player in loaded do
+		task.spawn(function()
+			runGuards(player)
+			local profile = profiles[player]
+			if profile then
+				profiles[player] = nil
+				profile:EndSession()
+			end
+		end)
+	end
+	while (unsaved > 0 or next(profiles) ~= nil) and os.clock() < deadline do
+		task.wait(0.05)
+	end
+	return unsaved == 0 and next(profiles) == nil
+end
+
 -- Vor jeder Freigabe eines Spielstands aufrufen lassen (darf warten)
 function DataService.addReleaseGuard(guard: (player: Player) -> ())
 	table.insert(releaseGuards, guard)
@@ -259,6 +319,40 @@ function DataService.saveNow(player: Player): boolean
 	end)
 	profile:Save()
 	local deadline = os.clock() + RELEASE_TIMEOUT
+	while not saved and profiles[player] == profile and os.clock() < deadline do
+		task.wait(0.05)
+	end
+	connection:Disconnect()
+	return saved
+end
+
+-- Der zuletzt wirklich in den DataStore geschriebene Stand (nur lesen!). Für Prüfungen der
+-- Art "ist dieser Kauf schon gespeichert?" (ShopService).
+function DataService.lastSaved(player: Player): Schema.PlayerData?
+	local profile = profiles[player]
+	return profile and profile.LastSavedData
+end
+
+-- Speichern und warten, bis ein geschriebener Stand die Prüfung besteht. Anders als saveNow
+-- lässt sich das nicht von einem Speichern täuschen, das schon unterwegs war, bevor die
+-- Änderung gemacht wurde: geprüft wird, was wirklich im DataStore steht (LastSavedData).
+function DataService.saveChecked(
+	player: Player,
+	check: (saved: Schema.PlayerData) -> boolean,
+	timeout: number?
+): boolean
+	local profile = profiles[player]
+	if not profile then
+		return false
+	end
+	local saved = false
+	local connection = profile.OnAfterSave:Connect(function(written)
+		if type(written) == "table" and check(written) then
+			saved = true
+		end
+	end)
+	profile:Save()
+	local deadline = os.clock() + (timeout or RELEASE_TIMEOUT)
 	while not saved and profiles[player] == profile and os.clock() < deadline do
 		task.wait(0.05)
 	end

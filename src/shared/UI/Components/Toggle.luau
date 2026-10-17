@@ -58,7 +58,7 @@ local function Toggle(props: Props)
 		Track = e("Frame", {
 			BackgroundColor3 = if props.Value then Theme.Colors.Brass else Theme.Colors.EnamelDeep,
 			Size = UDim2.fromOffset(WIDTH, HEIGHT),
-			Position = UDim2.new(1, 0, 0.5, 0),
+			Position = UDim2.fromScale(1, 0.5),
 			AnchorPoint = Vector2.new(1, 0.5),
 		}, {
 			Scale = e("UIScale", { Scale = press.scale }),

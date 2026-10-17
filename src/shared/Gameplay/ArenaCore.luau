@@ -115,8 +115,11 @@ end
 function ArenaCore.rollover(arena: Data, now: number): { Closed }
 	local closed: { Closed } = {}
 	if arena.Season == 0 then
+		-- (zwischen zwei Saisons: gleich in die nächste – nicht in die schon beendete, die
+		-- beim nächsten Wechsel sonst als gespielte Saison abgeschlossen würde)
+		local current = Seasons.current(now)
 		local latest = Seasons.latest(now)
-		arena.Season = if latest then latest.Number else 1
+		arena.Season = if current then current.Number elseif latest then latest.Number + 1 else 1
 		return closed
 	end
 	while true do
@@ -197,7 +200,7 @@ function ArenaCore.rewardFactor(arena: Data, day: number, reduced: boolean): num
 	if not reduced then
 		return 1
 	end
-	if arena.Daily.Day ~= day then
+	if day > arena.Daily.Day then -- (nur vorwärts: Uhren der Server gehen leicht verschieden)
 		arena.Daily.Day = day
 		arena.Daily.Reduced = 0
 	end

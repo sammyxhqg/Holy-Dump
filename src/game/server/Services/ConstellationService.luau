@@ -450,7 +450,15 @@ local function onDraw(player: Player, raw: unknown)
 
 	local session = LevelService.getSession(player)
 	local root = rootOf(player)
-	if not session or session.finished or session.pausedAt or session.out or not root then
+	-- (in der Sternblase und im Sturz wird nicht gezeichnet)
+	if
+		not session
+		or session.finished
+		or session.pausedAt
+		or session.out
+		or not root
+		or LevelService.isBubbled(player)
+	then
 		return
 	end
 

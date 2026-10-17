@@ -14,6 +14,7 @@ local Store = require(Shared.Util.Store)
 
 local AppStore = require(ReplicatedStorage.Shared.Client.Stores.AppStore)
 local CutsceneStore = require(ReplicatedStorage.Shared.Client.Stores.CutsceneStore)
+local HollowGateController = require(script.Parent.HollowGateController)
 local MapController = require(script.Parent.MapController)
 
 local CHECK_INTERVAL = 0.2
@@ -32,6 +33,9 @@ function AreaController.enter()
 		if def.Opens == "WorldMap" then
 			-- kein Menü: Übergang auf die begehbare Weltkarte
 			MapController.enter()
+		elseif def.Opens == "HollowMap" then
+			-- Kürbistor: durch das Tor auf die Karte des Laternentals
+			HollowGateController.enter()
 		else
 			AppStore:set({ modal = def.Opens })
 		end
@@ -57,8 +61,19 @@ local function updateBinding(state: AppStore.AppState)
 	end
 end
 
+-- gefundene PromptAnchor je Bereich (sonst fünfmal pro Sekunde eine Tiefensuche durch jedes
+-- Bereichsmodell); fehlt er noch (Streaming), wird weiter gesucht
+local anchors: { [Instance]: BasePart } = {}
+
 local function anchorPosition(area: Instance): Vector3?
-	local anchor = area:FindFirstChild("PromptAnchor", true)
+	local anchor: Instance? = anchors[area]
+	if not anchor or not anchor:IsDescendantOf(area) then
+		anchors[area] = nil
+		anchor = area:FindFirstChild("PromptAnchor", true)
+		if anchor and anchor:IsA("BasePart") then
+			anchors[area] = anchor
+		end
+	end
 	if anchor and anchor:IsA("BasePart") then
 		return anchor.Position
 	end
@@ -87,6 +102,9 @@ end
 
 function AreaController.start()
 	AppStore.Changed:Connect(updateBinding)
+	CollectionService:GetInstanceRemovedSignal("SF_Area"):Connect(function(area)
+		anchors[area] = nil
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(CHECK_INTERVAL)

@@ -38,7 +38,8 @@ local function ModifierMark(props: Props)
 			Name = if def then def.Icon else "Rift",
 			Color = accent,
 			Tint = true,
-			Size = UDim2.fromScale(0.62, 0.62),
+			Art = true, -- vollfarbiges Icon, falls hochgeladen
+			Size = UDim2.fromScale(0.74, 0.74),
 			Position = UDim2.fromScale(0.5, 0.5),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 		}),

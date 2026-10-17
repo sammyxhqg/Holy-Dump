@@ -41,6 +41,8 @@ export type Own = {
 	At: number,
 	Likes: number,
 	Liked: { string },
+	Unlocked: { [string]: boolean }, -- freigeschaltete besondere Deko (Sternenpass, Shop)
+	DecoLimit: number?, -- Deko-Grenze samt Game Pass (nil: die der Insel-Stufe)
 }
 
 export type Viewing = {
@@ -309,7 +311,9 @@ end
 
 local function makeGhost(kind: string): Model?
 	local folder = ReplicatedStorage:FindFirstChild("IslandDeco")
-	local template = folder and folder:FindFirstChild(kind)
+	local known = Deco.ById[kind]
+	-- (besondere Deko nutzt das Modell eines anderen Objekts)
+	local template = folder and folder:FindFirstChild((known and known.Model) or kind)
 	local model: Model
 	if template and template:IsA("Model") then
 		model = template:Clone()
@@ -455,7 +459,8 @@ local function updateGhost()
 	local def = Deco.ById[carry.Kind]
 	if valid and not carry.Id then
 		valid = (player:GetAttribute("Stardust") or 0) >= def.Price
-			and IslandCore.decoCount(island) < Config.Levels[own.Level].DecoLimit
+			-- (Deko-Grenze samt Game Pass, wie auf dem Server)
+			and IslandCore.decoCount(island) < (own.DecoLimit or Config.Levels[own.Level].DecoLimit)
 			and (def.Level or 1) <= own.Level
 	end
 	model:PivotTo(viewing.Origin * CFrame.new(x, 0.05, z) * CFrame.Angles(0, math.rad(carry.Rotation), 0))
@@ -655,6 +660,8 @@ local function onState(payload: { [string]: any })
 				At = payload.At or workspace:GetServerTimeNow(),
 				Likes = payload.Likes or 0,
 				Liked = payload.Liked or {},
+				Unlocked = if type(payload.Unlocked) == "table" then payload.Unlocked else {},
+				DecoLimit = if type(payload.DecoLimit) == "number" then payload.DecoLimit else nil,
 			},
 		})
 	elseif kind == "Island" then

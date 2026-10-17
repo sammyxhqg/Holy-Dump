@@ -10,8 +10,17 @@
 --   PipLight = { Reichweite, Helligkeit }   Stärke von Pips Licht (heller in dunklen Leveln,
 --                                           schwächer, wo es helle Flächen überstrahlen würde)
 --   Exposure                                Belichtung (negativ: dunkler, gegen Überstrahlen)
---   Sky                                     eigener Himmel: "dawn" | "sunset" | "gloom" | "aurora"
+--   Sky                                     eigener Himmel: "dawn" | "sunset" | "gloom" | "aurora" | "hollow"
 --                                           (tools/gen_sky.py; ohne Angabe der Nachthimmel)
+-- Erweitert (Shared.Client.LightingLook – fehlt ein Wert, gilt der Stand des Places):
+--   ClockTime / Latitude                    Richtung des Hauptlichts (nachts der Mond: tief
+--                                           stehend = lange Schatten, Gegenlicht)
+--   EnvironmentDiffuse / EnvironmentSpecular  wie stark Himmel und Umgebung Flächen aufhellen
+--                                           und spiegeln (realistisch: kräftiger)
+--   ShadowSoftness                          0 = harte, 1 = sehr weiche Schatten
+--   Atmosphere = { Density, Offset, Color, Decay, Glare, Haze }   Luft, Dunst, Horizont
+--   Bloom = { Intensity, Size, Threshold }  Leuchten heller Flächen (Laternen, Neon)
+--   SunRays = { Intensity, Spread }         Lichtstrahlen um Sonne / Mond
 
 export type Look = {
 	Ambient: Color3?,
@@ -27,6 +36,14 @@ export type Look = {
 	PipLight: { number }?,
 	Sky: string?,
 	Exposure: number?,
+	ClockTime: number?,
+	Latitude: number?,
+	EnvironmentDiffuse: number?,
+	EnvironmentSpecular: number?,
+	ShadowSoftness: number?,
+	Atmosphere: { [string]: any }?,
+	Bloom: { [string]: any }?,
+	SunRays: { [string]: any }?,
 }
 
 local rgb = Color3.fromRGB
@@ -99,6 +116,20 @@ local Looks: { [string]: Look } = {
 		OutdoorAmbient = rgb(96, 104, 190),
 		Brightness = 1.05,
 		Sky = "aurora",
+	},
+	-- Kürbisnacht (Halloween): violette Nacht, in der das Orange der Kürbisse und Laternen
+	-- leuchtet – so hell wie die anderen Riss-Themen, damit jede Kante lesbar bleibt
+	["Rift.Pumpkin"] = {
+		Tint = rgb(240, 224, 255),
+		Saturation = 0.1,
+		Contrast = 0.06,
+		FogColor = rgb(78, 44, 128),
+		FogStart = 190,
+		FogEnd = 980,
+		Ambient = rgb(98, 80, 136),
+		OutdoorAmbient = rgb(130, 106, 172),
+		Brightness = 1.25,
+		Sky = "gloom",
 	},
 	-- Modifikator "Ewige Nacht": nur Pips Licht (wie im Glühwürmchenwald)
 	["Rift.Night"] = {
@@ -231,6 +262,139 @@ local Looks: { [string]: Look } = {
 		FogColor = rgb(70, 150, 150),
 		FogStart = 500,
 		FogEnd = 2400,
+	},
+	-- Laternental (Welt 10, Kürbisnacht): Nacht in Violett, in der das Orange von Kürbissen,
+	-- Kerzen und Irrlichtern leuchtet. Hell genug, dass jede Kante lesbar bleibt (Kinder!) –
+	-- der Grusel kommt aus Nebel, Farbe und Mond, nicht aus Dunkelheit. Himmel "hollow"
+	-- (tools/gen_sky.py hollow: Kürbismond); solange er nicht hochgeladen ist, der Nachthimmel.
+	-- Weltkarte im Lobby-Place (MapController): nur Grundlicht, Nebel und Farbe gelten dort
+	["Map.Hollow"] = {
+		Sky = "hollow",
+		Tint = rgb(236, 222, 255),
+		Saturation = 0.06,
+		Contrast = 0.1,
+		FogColor = rgb(70, 44, 120),
+		FogStart = 140,
+		FogEnd = 1100,
+		Ambient = rgb(44, 36, 78),
+		OutdoorAmbient = rgb(92, 74, 146),
+		Brightness = 2.2,
+		-- Laternental-Licht: der tiefe Kürbismond ist das Hauptlicht (warm, lange weiche
+		-- Schatten), das Umgebungslicht kühl-violett – Laternen und Kürbisse leuchten dagegen an
+		ClockTime = 17.1,
+		Latitude = 25,
+		EnvironmentDiffuse = 0.55,
+		EnvironmentSpecular = 0.6,
+		ShadowSoftness = 0.25,
+		Bloom = { Intensity = 0.6, Size = 28, Threshold = 1.3 },
+		SunRays = { Intensity = 0.06, Spread = 0.6 },
+	},
+	-- H-1 Kürbisfelder: mondhelle Felder, weiter Blick bis zum Schloss
+	["H-1"] = {
+		Sky = "hollow",
+		Tint = rgb(240, 228, 255),
+		Saturation = 0.08,
+		Contrast = 0.1,
+		FogColor = rgb(80, 52, 130),
+		FogStart = 220,
+		FogEnd = 1400,
+		Ambient = rgb(52, 42, 86),
+		OutdoorAmbient = rgb(104, 84, 156),
+		Brightness = 2.4,
+		ClockTime = 17.2,
+		Latitude = 25,
+		EnvironmentDiffuse = 0.55,
+		EnvironmentSpecular = 0.6,
+		ShadowSoftness = 0.25,
+		Bloom = { Intensity = 0.6, Size = 28, Threshold = 1.3 },
+		SunRays = { Intensity = 0.06, Spread = 0.6 },
+		PipLight = { 16, 0.4 },
+	},
+	-- H-2 Wisperwald: dichter kühler Nebel zwischen den Bäumen, der Mond steht tief und wirft
+	-- lange Schatten – Laternenlicht zählt (Bloom etwas kräftiger: Lichter glühen im Dunst)
+	["H-2"] = {
+		Sky = "hollow",
+		Tint = rgb(220, 226, 255),
+		Saturation = -0.02,
+		Contrast = 0.12,
+		FogColor = rgb(54, 48, 100),
+		FogStart = 50,
+		FogEnd = 420,
+		Ambient = rgb(36, 34, 70),
+		OutdoorAmbient = rgb(70, 66, 120),
+		Brightness = 1.6,
+		ClockTime = 17.5,
+		Latitude = 20,
+		EnvironmentDiffuse = 0.5,
+		EnvironmentSpecular = 0.55,
+		ShadowSoftness = 0.35,
+		Bloom = { Intensity = 0.8, Size = 32, Threshold = 1.2 },
+		SunRays = { Intensity = 0.04, Spread = 0.5 },
+		PipLight = { 24, 0.8 },
+	},
+	-- H-3 Kerzensumpf: warmes Kerzenlicht über violettem Wasser, feuchter Dunst
+	["H-3"] = {
+		Sky = "gloom",
+		Tint = rgb(255, 232, 236),
+		Saturation = 0.08,
+		Contrast = 0.1,
+		FogColor = rgb(86, 42, 100),
+		FogStart = 80,
+		FogEnd = 560,
+		Ambient = rgb(60, 40, 70),
+		OutdoorAmbient = rgb(100, 70, 120),
+		Brightness = 1.7,
+		ClockTime = 17.3,
+		Latitude = 25,
+		EnvironmentDiffuse = 0.5,
+		EnvironmentSpecular = 0.65,
+		ShadowSoftness = 0.3,
+		Bloom = { Intensity = 0.9, Size = 30, Threshold = 1.2 },
+		SunRays = { Intensity = 0.05, Spread = 0.55 },
+		PipLight = { 20, 0.6 },
+	},
+	-- H-4 Hexenhimmel: klare Nacht über den Dächern, viel Himmel und Weite (Besenflug)
+	["H-4"] = {
+		Sky = "hollow",
+		Tint = rgb(238, 232, 255),
+		Saturation = 0.08,
+		Contrast = 0.08,
+		FogColor = rgb(100, 70, 160),
+		FogStart = 300,
+		FogEnd = 1700,
+		Ambient = rgb(56, 48, 96),
+		OutdoorAmbient = rgb(110, 94, 170),
+		Brightness = 2.5,
+		ClockTime = 16.9,
+		Latitude = 28,
+		EnvironmentDiffuse = 0.6,
+		EnvironmentSpecular = 0.6,
+		ShadowSoftness = 0.2,
+		Bloom = { Intensity = 0.55, Size = 26, Threshold = 1.3 },
+		SunRays = { Intensity = 0.07, Spread = 0.6 },
+		PipLight = { 14, 0.3 },
+	},
+	-- H-5 Kürbisschloss: unter dem riesigen Kürbismond, Orange gegen Violett, dramatisch –
+	-- starker Kontrast, dunkles Umgebungslicht, Fackeln und Kürberts Kern leuchten heraus
+	["H-5"] = {
+		Sky = "hollow",
+		Tint = rgb(244, 228, 236),
+		Saturation = 0.04,
+		Contrast = 0.14,
+		FogColor = rgb(90, 46, 86),
+		FogStart = 200,
+		FogEnd = 1100,
+		Ambient = rgb(46, 32, 66),
+		OutdoorAmbient = rgb(90, 62, 118),
+		Brightness = 1.9,
+		ClockTime = 17.4,
+		Latitude = 22,
+		EnvironmentDiffuse = 0.5,
+		EnvironmentSpecular = 0.6,
+		ShadowSoftness = 0.2,
+		Bloom = { Intensity = 0.5, Size = 26, Threshold = 1.35 },
+		SunRays = { Intensity = 0.06, Spread = 0.6 },
+		PipLight = { 16, 0.4 },
 	},
 	-- Geheimlevel: Sternengarten über den Wolken, traumhaft hell
 	["1-S"] = {

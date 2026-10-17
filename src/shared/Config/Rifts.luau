@@ -30,6 +30,9 @@ export type ThemeDef = {
 	Sea: string?,
 	SeaColor: Color3?,
 	SeaBase: Color3?,
+	-- Saison-Thema: kommt nur in diesem Zeitraum vor (Unix-Sekunden UTC, To ausschließlich).
+	-- Gerechnet wird allein mit dem Datum (Gameplay.RiftCore), nie mit dem Zustand eines Servers.
+	Window: { From: number, To: number }?,
 }
 
 export type ModifierDef = {
@@ -45,6 +48,10 @@ export type ModifierDef = {
 }
 
 local rgb = Color3.fromRGB
+
+local Halloween = require(script.Parent.Halloween)
+-- Riss-Thema "Kürbisnacht": Hauptschalter und eigener Schalter müssen beide an sein
+local pumpkinNight = Halloween.Enabled and Halloween.Rift.Enabled
 
 local Tiers: { TierDef } = {
 	{
@@ -152,6 +159,24 @@ local Themes: { ThemeDef } = {
 		Weight = 10,
 		Capsule = "Between",
 		Look = "Rift.Between",
+	},
+	-- Kürbisnacht (Halloween): Kürbisfeld-Inseln bei Nacht, violetter Dunst darunter. Nur im
+	-- Zeitraum aus Config.Halloween (dort auch der eigene Schalter Rift.Enabled und das
+	-- Gewicht); außerhalb davon wählt kein Seed dieses Thema. Belohnung: die Halloween-Kapsel.
+	{
+		Id = "Pumpkin",
+		NameKey = "rift.theme.Pumpkin",
+		FromTier = 1,
+		Weight = Halloween.Rift.Weight,
+		Capsule = Halloween.Capsule,
+		Look = "Rift.Pumpkin",
+		Sea = "Clouds",
+		SeaColor = rgb(170, 120, 240),
+		SeaBase = rgb(40, 20, 78),
+		Window = {
+			From = if pumpkinNight then Halloween.From else 0,
+			To = if pumpkinNight then Halloween.To else 0,
+		},
 	},
 }
 

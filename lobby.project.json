@@ -12,7 +12,7 @@
     },
     "ReplicatedFirst": {
       "Loading": {
-        "$path": "src/lobby/first"
+        "$path": "src/first"
       }
     },
     "ServerScriptService": {

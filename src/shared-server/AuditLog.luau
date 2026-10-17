@@ -72,6 +72,10 @@ local function flush()
 			-- später noch einmal versuchen (die Zeilen stehen ohnehin im Server-Log)
 			local again = pending[userId] or {}
 			for _, line in lines do
+				-- (gedeckelt: bei einem langen DataStore-Ausfall wüchse die Liste sonst endlos)
+				if #again >= MAX_PER_KEY then
+					break
+				end
 				table.insert(again, line)
 			end
 			pending[userId] = again

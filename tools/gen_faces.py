@@ -6,11 +6,14 @@ Platte mit SurfaceGui vor dem Körper, deren Bild je nach Ausdruck wechselt.
   face_lumi_<ausdruck>   Lumi (mit Wimpern)
   face_nox_<ausdruck>    Nox (leuchtende Augen: angry, smug, surprised)
   face_umbra_<ausdruck>  Umbra (nur Augen: idle, angry, hurt)
-Ausführen: python tools/gen_faces.py
+  face_grusella_<ausdruck>  Grusella (smug, angry, sad, happy, surprised)
+Ausführen: python tools/gen_faces.py [figur ...]   (ohne Angabe: alle, z. B. nur "grusella")
 """
 
 from __future__ import annotations
 
+import math
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -219,14 +222,135 @@ def umbra(expression: str) -> Image.Image:
     return Image.alpha_composite(glow, image)
 
 
+GRU_INK = (46, 26, 58, 255)
+GRU_IRIS = (232, 132, 40, 255)
+GRU_IRIS_DARK = (150, 64, 22, 255)
+GRU_BROW = (150, 54, 26, 255)
+GRU_FRECKLE = (196, 104, 70, 190)
+GRU_BLUSH = (255, 110, 120, 140)
+CLEAR = (0, 0, 0, 0)
+
+
+def grusella(expression: str) -> Image.Image:
+    """Grusella: große ausdrucksvolle Bernsteinaugen mit Wimpern, kupferne Brauen,
+    Sommersprossen und rosige Wangen; die Nase ist am Kopf modelliert (frei in der Mitte).
+    Ausdrücke: smug, angry, sad, happy, surprised."""
+    image, draw = canvas()
+
+    def eye_layer(cx, cy, rx, ry, look=(0, 0), pupil=1.0, cut=None):
+        """Ein Auge auf eigener Ebene; cut = Vieleck, das oben weggeschnitten wird (Lid)."""
+        layer = Image.new("RGBA", (S, S), CLEAR)
+        d = ImageDraw.Draw(layer)
+        d.ellipse(sc(cx - rx, cy - ry, cx + rx, cy + ry), fill=WHITE, outline=GRU_INK, width=int(8 * SS))
+        ix, iy = cx + look[0], cy + look[1] + 4
+        ir = rx * 0.68 * pupil
+        d.ellipse(sc(ix - ir, iy - ir * 1.12, ix + ir, iy + ir * 1.12), fill=GRU_IRIS_DARK)
+        d.ellipse(sc(ix - ir * 0.82, iy - ir * 0.9, ix + ir * 0.82, iy + ir * 0.98), fill=GRU_IRIS)
+        d.ellipse(sc(ix - ir * 0.45, iy - ir * 0.52, ix + ir * 0.45, iy + ir * 0.52), fill=GRU_INK)
+        d.ellipse(sc(ix - ir * 0.62, iy - ir * 0.78, ix - ir * 0.05, iy - ir * 0.2), fill=WHITE)
+        d.ellipse(sc(ix + ir * 0.25, iy + ir * 0.25, ix + ir * 0.52, iy + ir * 0.52), fill=WHITE)
+        if cut:
+            d.polygon([sc(*p) for p in cut], fill=CLEAR)
+            d.line([sc(*p) for p in cut[:2]], fill=GRU_INK, width=int(11 * SS))
+        image.alpha_composite(layer)
+
+    def lashes(cx, cy, rx, ry, side, lift=0):
+        for k in range(3):
+            a = math.radians(200 + k * 22) if side < 0 else math.radians(340 - k * 22)
+            x0, y0 = cx + math.cos(a) * rx * 0.98, cy + math.sin(a) * ry * 0.98 - lift
+            brow(draw, x0, y0, x0 + math.cos(a) * 22, y0 + math.sin(a) * 22 - 6, width=8)
+
+    def brows(left, right, width=15):
+        for (x0, y0, x1, y1) in (left, right):
+            draw.line(sc(x0, y0, x1, y1), fill=GRU_BROW, width=int(width * SS))
+            for x, y in ((x0, y0), (x1, y1)):
+                r = width / 2
+                draw.ellipse(sc(x - r, y - r, x + r, y + r), fill=GRU_BROW)
+
+    def cheeks(strong=1.0):
+        color = (GRU_BLUSH[0], GRU_BLUSH[1], GRU_BLUSH[2], int(GRU_BLUSH[3] * strong))
+        for cx in (108, 404):
+            draw.ellipse(sc(cx - 46, 296, cx + 46, 336), fill=color)
+        for cx, side in ((150, -1), (362, 1)):
+            for dx, dy in ((-16, 0), (6, -10), (14, 12)):
+                x, y = cx + side * dx, 300 + dy
+                draw.ellipse(sc(x - 5, y - 5, x + 5, y + 5), fill=GRU_FRECKLE)
+
+    left, right = (170, 222), (342, 222)
+    if expression == "smug":
+        # halb geschlossene Lider, Blick zur Seite, eine Braue hoch, schiefes Grinsen mit Zähnchen
+        eye_layer(*left, 50, 60, look=(14, 6), cut=[(110, 214), (232, 200), (232, 150), (110, 150)])
+        eye_layer(*right, 50, 60, look=(14, 6), cut=[(282, 196), (404, 212), (404, 150), (282, 150)])
+        lashes(*left, 50, 60, -1, lift=-12)
+        lashes(*right, 50, 60, 1, lift=-12)
+        brows((124, 150, 214, 140), (300, 126, 392, 142))
+        cheeks(0.7)
+        draw.arc(sc(214, 330, 330, 390), 15, 150, fill=GRU_INK, width=int(12 * SS))
+        draw.polygon([sc(292, 386), sc(306, 384), sc(300, 402)], fill=WHITE)
+    elif expression == "angry":
+        eye_layer(*left, 48, 56, cut=[(110, 168), (232, 206), (232, 150), (110, 150)])
+        eye_layer(*right, 48, 56, cut=[(282, 206), (404, 168), (404, 150), (282, 150)])
+        brows((114, 150, 222, 186), (398, 150, 290, 186), width=19)
+        cheeks(0.5)
+        # offen schimpfender Mund mit Eckzahn und Zunge
+        draw.rounded_rectangle(sc(212, 336, 300, 396), radius=26 * SS, fill=MOUTH, outline=GRU_INK, width=int(8 * SS))
+        draw.ellipse(sc(228, 366, 284, 400), fill=TONGUE)
+        draw.polygon([sc(270, 340), sc(286, 340), sc(278, 360)], fill=WHITE)
+    elif expression == "sad":
+        eye_layer(*left, 52, 62, look=(0, 8), pupil=1.08, cut=[(110, 186), (232, 166), (232, 150), (110, 150)])
+        eye_layer(*right, 52, 62, look=(0, 8), pupil=1.08, cut=[(282, 166), (404, 186), (404, 150), (282, 150)])
+        lashes(*left, 52, 62, -1, lift=-26)
+        lashes(*right, 52, 62, 1, lift=-26)
+        brows((122, 156, 208, 128), (390, 156, 304, 128))
+        cheeks(0.6)
+        draw.arc(sc(220, 352, 292, 398), 200, 340, fill=GRU_INK, width=int(10 * SS))
+        draw.ellipse(sc(380, 266, 404, 304), fill=TEAR)
+        draw.polygon(sc(392, 244, 381, 278, 403, 278), fill=TEAR)
+    elif expression == "happy":
+        # glücklich zugekniffene Augen mit Wimpern, großes Lachen
+        for (cx, cy), side in ((left, -1), (right, 1)):
+            draw.arc(sc(cx - 46, cy - 20, cx + 46, cy + 52), 200, 340, fill=GRU_INK, width=int(13 * SS))
+            for k in range(2):
+                a = math.radians(205 + k * 18) if side < 0 else math.radians(335 - k * 18)
+                x0, y0 = cx + math.cos(a) * 46, cy + 16 + math.sin(a) * 36
+                brow(draw, x0, y0, x0 + math.cos(a) * 18, y0 + math.sin(a) * 18, width=8)
+        brows((126, 146, 210, 132), (386, 146, 302, 132))
+        cheeks(1.25)
+        draw.chord(sc(196, 312, 316, 412), 0, 180, fill=MOUTH, outline=GRU_INK, width=int(8 * SS))
+        draw.ellipse(sc(226, 362, 286, 408), fill=TONGUE)
+        draw.rectangle(sc(212, 362, 300, 372), fill=WHITE)
+    elif expression == "surprised":
+        for (cx, cy), side in ((left, -1), (right, 1)):
+            draw.ellipse(sc(cx - 56, cy - 66, cx + 56, cy + 66), fill=WHITE, outline=GRU_INK, width=int(8 * SS))
+            draw.ellipse(sc(cx - 22, cy - 22, cx + 22, cy + 26), fill=GRU_IRIS)
+            draw.ellipse(sc(cx - 11, cy - 10, cx + 11, cy + 14), fill=GRU_INK)
+            draw.ellipse(sc(cx - 18, cy - 20, cx - 6, cy - 8), fill=WHITE)
+            lashes(cx, cy, 56, 66, side)
+        brows((122, 120, 210, 104), (390, 120, 302, 104))
+        cheeks(0.8)
+        draw.ellipse(sc(232, 344, 280, 400), fill=MOUTH, outline=GRU_INK, width=int(8 * SS))
+    return image
+
+
 def main() -> None:
-    for expression in ("happy", "sad", "angry", "scared"):
-        finish(face(expression), f"face_{expression}")
-        finish(face(expression, lumi=True), f"face_lumi_{expression}")
-    for expression in ("angry", "smug", "surprised"):
-        finish(nox(expression), f"face_nox_{expression}")
-    for expression in ("idle", "angry", "hurt"):
-        finish(umbra(expression), f"face_umbra_{expression}")
+    wanted = set(sys.argv[1:])
+
+    def want(name: str) -> bool:
+        return not wanted or name in wanted
+
+    if want("pip") or want("lumi"):
+        for expression in ("happy", "sad", "angry", "scared"):
+            finish(face(expression), f"face_{expression}")
+            finish(face(expression, lumi=True), f"face_lumi_{expression}")
+    if want("nox"):
+        for expression in ("angry", "smug", "surprised"):
+            finish(nox(expression), f"face_nox_{expression}")
+    if want("umbra"):
+        for expression in ("idle", "angry", "hurt"):
+            finish(umbra(expression), f"face_umbra_{expression}")
+    if want("grusella"):
+        for expression in ("smug", "angry", "sad", "happy", "surprised"):
+            finish(grusella(expression), f"face_grusella_{expression}")
     print("faces done")
 
 

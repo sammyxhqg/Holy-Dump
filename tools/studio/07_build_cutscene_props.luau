@@ -39,6 +39,26 @@ local PROPS = {
 	"CloudPlatformL",
 	"StarCrystalTree",
 	"FallenStar",
+	-- Laternental (Kürbisnacht, Config.CutscenesHollow). Im Gameplay-Place die Riss-Teile
+	-- (Pumpkin…) und die Hollow-Assets, im Lobby-Place die Deko der Sternwarte (Hw…) und das
+	-- Kürbistor – was in einem Place fehlt, wird nur genannt.
+	"PumpkinIsletS",
+	"PumpkinIsletM",
+	"PumpkinIsletL",
+	"PumpkinFence",
+	"PumpkinLamp",
+	"PumpkinTree",
+	"PumpkinArch",
+	"PumpkinBouncer",
+	"PumpkinBackdrop",
+	"HollowMapCastle",
+	"HollowLanternPost",
+	"HollowGate",
+	"HwPumpkinL",
+	"HwPumpkinM",
+	"HwPumpkinStack",
+	"HwLanternPost",
+	"HwBanner",
 }
 
 -- Vorlage (Model) mit diesem Namen suchen. Mesh-Teile heißen wie ihr Token und damit manchmal

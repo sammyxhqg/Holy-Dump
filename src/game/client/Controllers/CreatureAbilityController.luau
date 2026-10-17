@@ -41,6 +41,7 @@ local function refresh(state: CreatureController.CreatureState)
 			Creatures = state.creatures,
 			Equipped = state.equipped,
 			InventorySlots = state.slots,
+			MaxEquipped = state.maxEquipped,
 			Catalog = state.catalog,
 		} :: any)
 	CompanionController.setLanternBoost(bonuses.Lantern or 0)
@@ -65,10 +66,11 @@ local function scan()
 	local magnet = bonuses.Magnet or 0
 	if magnet > 0 then
 		for _, part in CollectionService:GetTagged(LevelTags.Stardust) do
+			-- (erst die billige Entfernung: die meisten Teile scheiden dort schon aus)
 			if
 				part:IsA("BasePart")
-				and not part:GetAttribute("Collected")
 				and (part.Position - position).Magnitude <= magnet
+				and not part:GetAttribute("Collected")
 				and part:IsDescendantOf(level)
 			then
 				LevelController.touch(part)

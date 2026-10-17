@@ -24,12 +24,15 @@ local CreatureCore = require(Shared.Gameplay.CreatureCore)
 local Creatures = require(Shared.Config.Creatures)
 local Net = require(Shared.Net)
 local Rifts = require(Shared.Config.Rifts)
+local ShopCore = require(Shared.Gameplay.ShopCore)
 local Signal = require(Shared.Util.Signal)
 local TradeCore = require(Shared.Gameplay.TradeCore)
 local Trading = require(Shared.Config.Trading)
 
+local Analytics = require(script.Parent.Analytics)
 local AuditLog = require(script.Parent.AuditLog)
 local DataService = require(script.Parent.Data.DataService)
+local Progress = require(script.Parent.Progress)
 local Schema = require(script.Parent.Data.Schema)
 local TradeJournal = require(script.Parent.Trade.TradeJournal)
 
@@ -60,6 +63,15 @@ end
 local function today(): { month: number, day: number }
 	local date = os.date("!*t") :: any
 	return { month = date.month, day = date.day }
+end
+
+-- Event-Faktor (1 = kein Event). Erst beim Aufruf geladen: der Event-Service vergibt selbst
+-- Belohnungen, die über diesen Service laufen – oben eingebunden wäre das ein Kreis.
+local function eventModifier(name: string): number
+	local ok, value = pcall(function()
+		return (require(script.Parent.EventService) :: any).modifier(name)
+	end)
+	return if ok and type(value) == "number" and value > 0 then value else 1
 end
 
 -- Hinweis an den Spieler (Locale-Schlüssel, erscheint als Toast)
@@ -100,7 +112,9 @@ function CreatureService.sync(player: Player)
 		Type = "State",
 		Creatures = data.Creatures,
 		Equipped = data.Equipped,
-		Slots = data.InventorySlots,
+		-- Plätze samt Game Passes (Grundgröße + Rucksack, drei oder vier Begleiter)
+		Slots = CreatureCore.slots(data),
+		MaxEquipped = CreatureCore.maxEquipped(data),
 		Catalog = data.Catalog,
 		Capsules = data.Capsules,
 		Titles = data.Titles,
@@ -175,6 +189,10 @@ function CreatureService.grantCapsule(
 		return false
 	end
 	local count = amount or 1
+	-- nur ganze, positive, endliche Mengen (ein Minus oder NaN würde den Vorrat zerstören)
+	if count ~= math.floor(count) or count < 1 or count >= math.huge then
+		return false
+	end
 	local ok = DataService.update(player, function(data)
 		data.Capsules[capsuleId] = (data.Capsules[capsuleId] or 0) + count
 	end)
@@ -251,6 +269,9 @@ local function openCapsules(
 	if not shop then
 		return
 	end
+	-- Event-Faktoren vorab lesen (zwischen Prüfen und Bezahlen darf nichts warten)
+	local luck = eventModifier("CapsuleLuck")
+	local novaFactor = eventModifier("NovaChance")
 	local capsule = type(capsuleId) == "string" and Capsules.ById[capsuleId]
 	if not capsule then
 		return fail(player, "capsule.error.unknown")
@@ -281,8 +302,10 @@ local function openCapsules(
 
 	-- alles geprüft: bezahlen und würfeln in einem Zug (ohne Warten dazwischen)
 	local results = {}
+	local paid = 0 -- so viele der geöffneten Kapseln stammen aus einem Robux-Kauf
 	DataService.update(player, function(current)
 		if owned then
+			paid = ShopCore.takePaidCapsules(current, capsule.Id, amount)
 			current.Capsules[capsule.Id] -= amount
 			if current.Capsules[capsule.Id] <= 0 then
 				current.Capsules[capsule.Id] = nil
@@ -291,24 +314,39 @@ local function openCapsules(
 			current.Stardust -= price
 		end
 		for _ = 1, amount do
-			local kind, nova = CapsuleCore.roll(capsule, random:NextNumber(), random:NextNumber())
+			local kind, nova =
+				CapsuleCore.roll(capsule, random:NextNumber(), random:NextNumber(), luck, novaFactor)
 			local uuid = newId()
 			local isNew = not current.Catalog.Seen[kind]
-			CreatureCore.grant(current, uuid, kind, "Capsule", capsule.Id, os.time(), nova)
+			local creature = CreatureCore.grant(current, uuid, kind, "Capsule", capsule.Id, os.time(), nova)
+			-- aus einer bezahlten Kapsel: Vermerk für die Tausch-Richtlinie von Roblox
+			if #results < paid then
+				creature.Paid = true
+			end
 			table.insert(results, { Uuid = uuid, Kind = kind, Nova = nova, New = isNew })
 		end
 		current.Collection.Capsules += amount
 	end)
 	local logged = {}
+	local novas = 0
 	for _, result in results do
 		table.insert(logged, { Id = result.Uuid, Kind = result.Kind, Nova = result.Nova })
 		announce(player, result.Kind, result.Nova)
+		novas += if result.Nova then 1 else 0
 	end
 	AuditLog.write(player.UserId, "Capsule", {
 		Capsule = capsule.Id,
 		Paid = if owned then "Owned" else price,
 		Results = logged,
 	})
+	if #results > 0 then
+		if not owned then
+			Analytics.economy(player, "Sink", "Stardust", price, data.Stardust, "CapsuleShop", capsule.Id)
+		end
+		Analytics.funnel(player, "FirstCapsule")
+		Progress.report(player, "CapsuleOpened", #results, capsule.Id)
+		Progress.report(player, "NovaFound", novas)
+	end
 	send(player, { Type = "Opened", Capsule = capsule.Id, Results = results })
 	CreatureService.sync(player)
 end
@@ -317,6 +355,7 @@ local function forge(player: Player, data: Schema.PlayerData, uuids: unknown, sp
 	if not shop then
 		return
 	end
+	local novaFactor = eventModifier("NovaChance")
 	-- ein Riss-Splitter als Zutat hebt die Supernova-Chance (nur, wenn einer da ist)
 	local useSplinter = splinter == true
 	if useSplinter and data.Rifts.Splinters < 1 then
@@ -339,6 +378,14 @@ local function forge(player: Player, data: Schema.PlayerData, uuids: unknown, sp
 	if not ok then
 		return fail(player, "forge.error." .. string.lower(reason or "invalid"))
 	end
+	-- war schon eine Zutat Supernova, ist das Ergebnis keine neu gefundene
+	local hadNova = false
+	for _, uuid in list do
+		local used = data.Creatures[uuid]
+		if used and used.Nova then
+			hadNova = true
+		end
+	end
 	local newUuid = newId()
 	local result: CreatureCore.Creature? = nil
 	DataService.update(player, function(current)
@@ -348,7 +395,11 @@ local function forge(player: Player, data: Schema.PlayerData, uuids: unknown, sp
 			newUuid,
 			os.time(),
 			random:NextNumber(),
-			if useSplinter then Rifts.SplinterNovaChance else nil
+			-- (Event "NovaChance": gedeckelt, siehe CapsuleCore.novaChance; Faktor 1 ändert nichts)
+			CapsuleCore.novaChance(
+				if useSplinter then Rifts.SplinterNovaChance else Trading.Forge.NovaChance,
+				novaFactor
+			)
 		)
 		if result then
 			current.Collection.Forges += 1
@@ -371,6 +422,10 @@ local function forge(player: Player, data: Schema.PlayerData, uuids: unknown, sp
 	})
 	if made.Nova then
 		announce(player, made.Kind, true)
+	end
+	Progress.report(player, "Forged")
+	if made.Nova and not hadNova then
+		Progress.report(player, "NovaFound")
 	end
 	send(
 		player,
@@ -399,6 +454,9 @@ local function claim(player: Player, data: Schema.PlayerData, id: unknown)
 				end
 			end)
 			AuditLog.write(player.UserId, "Milestone", { Id = id, Reward = reward })
+			if type(reward.Stardust) == "number" then
+				Analytics.economy(player, "Source", "Stardust", reward.Stardust, data.Stardust, "Catalog", id)
+			end
 			send(player, { Type = "Claimed", Id = id, Reward = reward })
 			CreatureService.sync(player)
 			return
@@ -461,11 +519,16 @@ end
 -- Offene Tausche nachholen (nach einem Server-Ausfall), dann ist der Spieler bereit
 local function onLoaded(player: Player)
 	local userId = player.UserId
-	local applied = TradeJournal.reconcile(userId, function(record)
+	local applied = TradeJournal.reconcile(userId, function(record): boolean?
 		local changed = false
-		DataService.update(player, function(data)
+		local loaded = DataService.update(player, function(data)
 			changed = TradeCore.applySide(data, record, userId)
 		end)
+		-- Spielstand inzwischen freigegeben (gegangen, Teleport): Vormerkung stehen lassen,
+		-- sonst ginge diese Seite des Tauschs für immer verloren
+		if not loaded then
+			return nil
+		end
 		return changed
 	end)
 	if player.Parent ~= Players then
@@ -476,10 +539,28 @@ local function onLoaded(player: Player)
 			AuditLog.write(userId, "TradeRecovered", { Id = record.Id, A = record.A, B = record.B })
 		end
 		-- erst speichern, dann austragen: sonst ginge der Tausch bei einem weiteren Ausfall verloren
-		if DataService.saveNow(player) then
+		-- (geprüft wird der wirklich geschriebene Stand: ein Speichern, das schon vor dem
+		-- Nachholen unterwegs war, zählt nicht)
+		local function allSaved(saved: any): boolean
+			local marks = type(saved) == "table" and saved.AppliedTrades
+			if type(marks) ~= "table" then
+				return false
+			end
+			for _, record in applied do
+				if marks[record.Id] == nil then
+					return false
+				end
+			end
+			return true
+		end
+		if DataService.saveChecked(player, allSaved) then
 			for _, record in applied do
 				TradeJournal.finish(userId, record.Id)
 			end
+		end
+		-- (saveChecked wartet: inzwischen gegangen = PlayerRemoving schon gelaufen, nicht mehr eintragen)
+		if player.Parent ~= Players then
+			return
 		end
 	end
 	ready[player] = true
@@ -517,6 +598,12 @@ function CreatureService.start(options: { Shop: boolean? }?)
 					data.PlayTime += PLAYTIME_INTERVAL
 					if not before and CreatureService.tradeUnlocked(data) then
 						CreatureService.sync(player)
+					end
+					-- jede volle Minute Spielzeit melden (Aufgaben, Sternenpass)
+					if
+						math.floor(data.PlayTime / 60) > math.floor((data.PlayTime - PLAYTIME_INTERVAL) / 60)
+					then
+						Progress.report(player, "PlayMinutes", 1)
 					end
 				end
 			end

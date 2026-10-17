@@ -34,3 +34,12 @@ __pycache__/
 
 # Hilfsdateien für den Transfer nach Studio (tools/changed_sources.py)
 /assets/export/_*.json
+/tools/.rojo_*.log
+
+# Einzelbilder der Trailer-Eröffnung (tools/render_opening.py erzeugt sie neu; das MP4 bleibt)
+/assets/trailer/opening_frames/
+
+# Trailer-Titelkarten: PNG-Folgen (tools/render_titles.py)
+assets/trailer/titles/*_frames/
+# Trailer-Titel als ProRes 4444 (100–165 MB je Datei, über dem GitHub-Limit): lokal neu erzeugen
+assets/trailer/titles/*.mov

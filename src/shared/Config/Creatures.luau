@@ -183,6 +183,48 @@ local List: { CreatureDef } = {
 		Trick = "Bounce",
 		Aura = rgb(255, 150, 50),
 	}),
+	-- Kürbisnacht (Phase 8): vier weitere, nur in der Halloween-Kapsel. Fähigkeiten wie bei
+	-- raren bis epischen Wesen, nichts Neues. (Der Wachsstern heißt "Waxy": "Flicker" gibt es
+	-- schon – Flacker aus 1-B bleibt, wie er ist.)
+	creature({
+		Id = "Batty",
+		Rarity = "Season",
+		Abilities = one("ArrowRange", 0.2),
+		Source = "Season:Halloween",
+		Trick = "Loop",
+	}),
+	creature({
+		Id = "Boo",
+		Rarity = "Season",
+		Abilities = one("RespawnGuard", 0.9),
+		Source = "Season:Halloween",
+		Trick = "Flip",
+	}),
+	creature({
+		Id = "Waxy",
+		Rarity = "Season",
+		Abilities = one("Lantern", 0.3),
+		Source = "Season:Halloween",
+		Trick = "Bounce",
+	}),
+	creature({
+		Id = "Hexa",
+		Rarity = "Season",
+		Abilities = one("ShieldTime", 0.3),
+		Source = "Season:Halloween",
+		Trick = "Spin",
+	}),
+	-- Laternental (Phase 9): Irrlichtstern – ein kleiner Irrlicht-Stern mit Kürbisstiel-Mütze
+	-- und Flammenschweif. Nur als Belohnung für alle 13 Irrlichter und den Sieg über Kürbert
+	-- (Config.Halloween.World.Creature, Gameplay-Place LevelService); in keiner Kapsel.
+	creature({
+		Id = "Willo",
+		Rarity = "Season",
+		Abilities = { { Type = "Lantern", Value = 0.3 }, { Type = "Magnet", Value = 6 } },
+		Source = "Hollow",
+		Trick = "Loop",
+		Aura = rgb(150, 255, 200), -- (mintgrüner Flammenschweif wie das Modell)
+	}),
 
 	-- Himmelsrisse (Phase 6): nur aus Riss-Kapseln und von Riss-Wächtern -------------------------
 	creature({ Id = "Wisp", Rarity = "Common", Abilities = one("Lantern", 0.18), Source = "Rift" }),

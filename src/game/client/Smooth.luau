@@ -12,7 +12,18 @@ local RunService = game:GetService("RunService")
 local Smooth = {}
 
 type PartPair = { source: BasePart, copy: BasePart }
-type ModelEntry = { source: Model, copy: Model, pairs: { PartPair }, pivot: CFrame }
+type ModelEntry = {
+	source: Model,
+	copy: Model,
+	pairs: { PartPair },
+	pivot: CFrame,
+	-- Ziel des letzten Bildes und ob das Abbild dort angekommen ist (dann ruht es, bis der
+	-- Server das Original wieder bewegt)
+	target: CFrame?,
+	resting: boolean,
+	-- Farbe/Transparenz des Originals kommen über Ereignisse (statt jedes Bild alle Teile zu lesen)
+	connections: { RBXScriptConnection },
+}
 type PartEntry = {
 	source: BasePart,
 	copy: BasePart,
@@ -69,6 +80,7 @@ function Smooth.model(source: Model): Model?
 		end
 	end
 	local pairs: { PartPair } = {}
+	local connections: { RBXScriptConnection } = {}
 	local index = 0
 	for _, descendant in copy:GetDescendants() do
 		strip(descendant)
@@ -77,6 +89,22 @@ function Smooth.model(source: Model): Model?
 			local original = sourceParts[index]
 			if original then
 				table.insert(pairs, { source = original, copy = descendant })
+				-- (gleich übernehmen, danach bei jeder Änderung)
+				descendant.Transparency = original.Transparency
+				descendant.Color = original.Color
+				local copyPart = descendant
+				table.insert(
+					connections,
+					original:GetPropertyChangedSignal("Transparency"):Connect(function()
+						copyPart.Transparency = original.Transparency
+					end)
+				)
+				table.insert(
+					connections,
+					original:GetPropertyChangedSignal("Color"):Connect(function()
+						copyPart.Color = original.Color
+					end)
+				)
 				original.LocalTransparencyModifier = 1
 				for _, child in original:GetChildren() do
 					if child:IsA("Light") or child:IsA("ParticleEmitter") then
@@ -87,7 +115,15 @@ function Smooth.model(source: Model): Model?
 		end
 	end
 	copy.Parent = container()
-	models[source] = { source = source, copy = copy, pairs = pairs, pivot = source:GetPivot() }
+	models[source] = {
+		source = source,
+		copy = copy,
+		pairs = pairs,
+		pivot = source:GetPivot(),
+		target = nil,
+		resting = false,
+		connections = connections,
+	}
 	return copy
 end
 
@@ -125,6 +161,9 @@ end
 function Smooth.clear()
 	for _, entry in models do
 		entry.copy:Destroy()
+		for _, connection in entry.connections do
+			connection:Disconnect()
+		end
 		for _, pair in entry.pairs do
 			if pair.source.Parent then
 				pair.source.LocalTransparencyModifier = 0
@@ -144,20 +183,28 @@ local function update(dt: number)
 	for source, entry in models do
 		if not source.Parent then
 			entry.copy:Destroy()
+			for _, connection in entry.connections do
+				connection:Disconnect()
+			end
 			models[source] = nil
 			continue
 		end
-		entry.pivot = entry.pivot:Lerp(source:GetPivot(), alpha)
-		entry.copy:PivotTo(entry.pivot)
-		for _, pair in entry.pairs do
-			local original = pair.source
-			if pair.copy.Transparency ~= original.Transparency then
-				pair.copy.Transparency = original.Transparency
-			end
-			if pair.copy.Color ~= original.Color then
-				pair.copy.Color = original.Color
-			end
+		local target = source:GetPivot()
+		if entry.resting and target == entry.target then
+			continue -- (steht still und ist angekommen: nichts zu tun)
 		end
+		entry.target = target
+		local pivot = entry.pivot:Lerp(target, alpha)
+		-- angekommen (weniger als ein Tausendstel Stud und praktisch gleich gedreht): einrasten
+		local resting = (pivot.Position - target.Position).Magnitude < 1e-3
+			and pivot.LookVector:Dot(target.LookVector) > 0.999999
+			and pivot.UpVector:Dot(target.UpVector) > 0.999999
+		if resting then
+			pivot = target
+		end
+		entry.resting = resting
+		entry.pivot = pivot
+		entry.copy:PivotTo(pivot)
 	end
 
 	local partAlpha = 1 - math.exp(-PART_SHARPNESS * dt)

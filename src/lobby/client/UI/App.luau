@@ -38,8 +38,15 @@ local RiftMenu = require(script.Parent.Screens.Rift.RiftMenu)
 local IslandHUD = require(script.Parent.Screens.Island.IslandHUD)
 local PedestalMenu = require(script.Parent.Screens.Island.PedestalMenu)
 local VisitMenu = require(script.Parent.Screens.Island.VisitMenu)
+local AdminPanel = require(ReplicatedStorage.Shared.UI.Screens.AdminPanel)
 local ArenaMenu = require(script.Parent.Screens.Arena.ArenaMenu)
+local LiveMenu = require(ReplicatedStorage.Shared.UI.Screens.Live.LiveMenu)
+local PassMenu = require(ReplicatedStorage.Shared.UI.Screens.Pass.PassMenu)
+local ShopMenu = require(ReplicatedStorage.Shared.UI.Screens.Shop.ShopMenu)
 local QueueBanner = require(script.Parent.Screens.Arena.QueueBanner)
+local MomentController = require(script.Parent.Parent.Controllers.MomentController)
+local MomentOverlay = require(script.Parent.Screens.Moment.MomentOverlay)
+local RaidHud = require(script.Parent.Screens.Raid.RaidHud)
 local ScaledScreen = require(ReplicatedStorage.Shared.UI.Components.ScaledScreen)
 local DevMessageBanner = require(ReplicatedStorage.Shared.UI.Screens.DevMessageBanner)
 local SettingsMenu = require(ReplicatedStorage.Shared.UI.Screens.SettingsMenu)
@@ -85,8 +92,13 @@ local function App()
 		return state.active ~= nil
 	end)
 
+	-- Kino-Moment (Kürbisnacht): Balken, gesperrte Steuerung – das HUD macht Platz
+	local cinema = useStore(MomentController.Store, function(state: MomentController.State)
+		return state.letterbox == true
+	end)
+
 	local inTitle = phase == "Title" or phase == "Transition"
-	local walking = (phase == "Lobby" or phase == "Map") and not cutscene
+	local walking = (phase == "Lobby" or phase == "Map") and not cutscene and not cinema
 	-- Title-Ebenen bleiben während des Übergangs, bis der Bildschirm verdeckt ist
 	local renderTitle = useMotion.useDelayedUnmount(inTitle, 0.1)
 
@@ -113,7 +125,7 @@ local function App()
 			Name = "SF_Hud",
 			DisplayOrder = 1,
 			Insets = Enum.ScreenInsets.CoreUISafeInsets,
-			Enabled = (phase == "Lobby" or phase == "Map") and not cutscene,
+			Enabled = (phase == "Lobby" or phase == "Map") and not cutscene and not cinema,
 		}, {
 			Hud = phase == "Lobby" and e(LobbyHUD),
 			-- Himmelsinsel: eigene Leiste, solange man auf einer Insel steht
@@ -123,8 +135,20 @@ local function App()
 			Party = walking and e(PartyPanel, {
 				Top = if phase == "Map" then Theme.Spacing.M + 70 else Theme.Spacing.M,
 			}),
+			-- Live-Events in der Lobby: Nox-Raid (Server-Momente: eigene Ebene SF_Moment)
+			Raid = phase == "Lobby" and e(RaidHud),
 			-- Tauschanfrage (im Trading-Menü steht sie in der Liste)
 			TradeRequest = walking and modal == nil and e(TradeRequestCard),
+		}),
+
+		-- Server-Momente: Banner, Dialog und Kinobalken über die ganze Fläche (ohne Ränder)
+		SF_Moment = e(ScaledScreen, {
+			Name = "SF_Moment",
+			DisplayOrder = 4,
+			Insets = Enum.ScreenInsets.None,
+			Enabled = phase == "Lobby" and not cutscene,
+		}, {
+			Moment = phase == "Lobby" and e(MomentOverlay),
 		}),
 
 		SF_Menus = e(ScaledScreen, {
@@ -164,6 +188,11 @@ local function App()
 			-- Arena (Phase 7): Modi, Rang und Saison, Ranglisten, Zeitjagd, private Runden
 			Arena = e(ArenaMenu, { Visible = modal == "Arena", OnClose = closeModal }),
 			ArenaQueue = walking and e(QueueBanner),
+			-- Live (Phase 8): Tägliches, Aufgaben, Erfolge, Codes; Admin-Werkzeug
+			Live = e(LiveMenu, { Visible = modal == "Live", OnClose = closeModal }),
+			Admin = e(AdminPanel, { Visible = modal == "Admin", OnClose = closeModal }),
+			Shop = e(ShopMenu, { Visible = modal == "Shop", OnClose = closeModal }),
+			Pass = e(PassMenu, { Visible = modal == "Pass", OnClose = closeModal }),
 			Opening = e(CapsuleOpening),
 			Gained = e(CollectionBanners.GainedCard),
 			Announce = e(CollectionBanners.AnnounceBanner),
@@ -204,7 +233,7 @@ local function App()
 			Overlay = e(CutsceneOverlay),
 		}),
 
-		WorldLabels = not cutscene and e(WorldLabels),
+		WorldLabels = not cutscene and not cinema and e(WorldLabels),
 		MapLabels = not cutscene and e(MapLabels),
 	})
 end

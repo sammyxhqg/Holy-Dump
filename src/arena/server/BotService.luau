@@ -210,7 +210,11 @@ local function apply(bot: Bot)
 		facing = Vector3.new(0, 0, -1)
 	end
 	local origin = bot.Position + Vector3.new(0, ROOT_HEIGHT, 0)
-	bot.Model:PivotTo(CFrame.lookAt(origin, origin + facing))
+	local target = CFrame.lookAt(origin, origin + facing)
+	-- (ein stehender Bot wird nicht jedes Bild neu gesetzt und an alle Clients geschickt)
+	if bot.Model:GetPivot() ~= target then
+		bot.Model:PivotTo(target)
+	end
 end
 
 -- Figur eines Bots anlegen (kann kurz dauern: Roblox baut die Figur)

@@ -37,6 +37,11 @@ local rate = Config.Trial.GhostRate
 local frames: { GhostCodec.Frame } = {}
 local opponent: GhostCodec.Ghost? = nil
 local figure: Model? = nil
+-- Die Zeit des Laufs läuft erst, wenn der Server nach dem Laden die Startzeit neu gesetzt hat
+-- ("Resumed" auf "Begin"). Vorher stünde im Store noch der Zeitpunkt, zu dem der Lauf angelegt
+-- wurde (vor dem Laden): die Aufzeichnung bekäme einen langen Stillstand vorn und wäre länger
+-- als die gemessene Zeit (der Server lehnt sie dann ab), der Geist liefe vorneweg.
+local timing = false
 
 local function rootPart(): BasePart?
 	local character = player.Character
@@ -124,7 +129,7 @@ end
 local function update()
 	local trial = TrialController.Store:get()
 	local level = LevelController.Store:get()
-	if not trial.active or level.result or level.startTime <= 0 then
+	if not trial.active or not timing or level.result or level.startTime <= 0 then
 		return
 	end
 	local elapsed = workspace:GetServerTimeNow() - level.startTime
@@ -193,8 +198,16 @@ function TrialController.start()
 		end
 	end)
 	LevelController.Event:Connect(function(kind, payload)
-		if kind == "Start" then
+		if kind == "Resumed" then
+			if not timing then
+				-- jetzt beginnt der Lauf wirklich: von hier an aufzeichnen
+				timing = true
+				table.clear(frames)
+			end
+		elseif kind == "Start" then
 			table.clear(frames)
+			-- ("Begin" ist gerade erst unterwegs: "Resumed" kommt danach)
+			timing = false
 			local level = workspace:FindFirstChild("Level")
 			if not level or level:GetAttribute("Trial") ~= true then
 				opponent = nil

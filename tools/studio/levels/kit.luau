@@ -71,6 +71,10 @@ function Kit.new(levelId: string, options: { [string]: any }?)
 	self.tint = (options and options.Tint) or {}
 	-- Grund des Levels und Stützen (siehe "Grund und Stützen")
 	self.ground = options and options.Ground
+	-- Laternental (Welt 10): Kometenscherben sind Irrlichter, Lumis Botschaft ist eine Seite
+	-- aus Grusellas Tagebuch (siehe shard / messageTrail). Von selbst für H-Level.
+	local hollow = options and options.Hollow
+	self.hollow = if hollow ~= nil then hollow == true else string.sub(levelId, 1, 2) == "H-"
 	return self
 end
 
@@ -878,6 +882,43 @@ end
 
 function Kit:shard(position: Vector3, shardId: string)
 	local trigger = pickupTrigger("Shard" .. shardId, 2.2, position, self.folders.Pickups)
+	if self.hollow then
+		-- Irrlicht: kleines Flackerlicht (HollowWisp), sonst die Scherbe in Kürbislicht
+		local wisp = self.templates.HollowWisp ~= nil
+		local visual = self:asset(
+			if wisp then "HollowWisp" else "CometShard",
+			CFrame.new(position + Vector3.new(0, if wisp then 0 else 0.8, 0)),
+			nil,
+			if wisp then 1 else 1.4
+		)
+		if not wisp then
+			for _, part in visual:GetDescendants() do
+				if part:IsA("MeshPart") then
+					part.Color = Color3.fromRGB(255, 196, 120)
+				end
+			end
+		end
+		attachVisual(visual, trigger, true)
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 170, 90)
+		light.Brightness = 1.6
+		light.Range = 14
+		light.Parent = trigger
+		local flicker = Instance.new("ParticleEmitter")
+		flicker.Texture = AssetIds.Images.fx_glow or ""
+		flicker.Color = ColorSequence.new(Color3.fromRGB(255, 190, 110), Color3.fromRGB(190, 140, 255))
+		flicker.LightEmission = 1
+		flicker.LightInfluence = 0
+		flicker.Size = NumberSequence.new(0.9, 0)
+		flicker.Lifetime = NumberRange.new(0.6, 1.1)
+		flicker.Speed = NumberRange.new(0.5, 1.5)
+		flicker.Rate = 8
+		flicker.Parent = trigger
+		tag(flicker, "SF_Particle")
+		tag(trigger, "SF_Shard", { ShardId = shardId })
+		self:count("Wisp")
+		return
+	end
 	attachVisual(
 		self:asset("CometShard", CFrame.new(position + Vector3.new(0, 0.8, 0)), nil, 1.4),
 		trigger,
@@ -917,6 +958,49 @@ function Kit:messageTrail(points: { Vector3 }, final: Vector3)
 		end
 	end
 	local orb = pickupTrigger("LumiMessage", 2.4, final, self.folders.Pickups)
+	if self.hollow then
+		-- Tagebuchseite (HollowDiaryPage), sonst ein Blatt aus Papier
+		orb.Name = "DiaryPage"
+		orb.Size = Vector3.one * 2.6
+		if self.templates.HollowDiaryPage then
+			attachVisual(self:asset("HollowDiaryPage", CFrame.new(final)), orb, true)
+		else
+			local page = Instance.new("Part")
+			page.Name = "Page"
+			page.Size = Vector3.new(1.6, 2.1, 0.1)
+			page.CFrame = CFrame.new(final) * CFrame.Angles(0.15, 0, 0.12)
+			page.Color = Color3.fromRGB(236, 222, 190)
+			page.Material = Enum.Material.Fabric
+			page.Anchored = false
+			page.Massless = true
+			page.CanCollide = false
+			page.CanQuery = false
+			page.CanTouch = false
+			page.Parent = orb
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = orb
+			weld.Part1 = page
+			weld.Parent = page
+		end
+		local glow = Instance.new("PointLight")
+		glow.Color = Color3.fromRGB(200, 150, 255)
+		glow.Brightness = 1.6
+		glow.Range = 14
+		glow.Parent = orb
+		for _, child in self.folders.Deco:GetChildren() do
+			-- die Lichtspur dazu leuchtet violett statt golden
+			if
+				child:IsA("BasePart")
+				and string.sub(child.Name, 1, 4) == "Mote"
+				and child.Color == MOTE_COLOR
+			then
+				child.Color = Color3.fromRGB(150, 110, 200)
+			end
+		end
+		tag(orb, "SF_Message")
+		self:count("DiaryPage")
+		return
+	end
 	orb.Transparency = 0.15
 	orb.Material = Enum.Material.Neon
 	orb.Color = Color3.fromRGB(176, 158, 112)
@@ -1187,7 +1271,9 @@ local PLATFORMS: { [string]: { Radius: number?, Size: Vector3?, Thickness: numbe
 
 -- Arena-Rennstrecken: Sonnenbahn, Mondbahn, Kometenbahn haben dieselben Maße
 -- (assets/blender/build_arena_sol.py, _luna.py, _blaze.py); nur der dritte Tritt heißt anders.
-for prefix, third in { Sol = "StepRay", Luna = "StepCrescent", Blaze = "StepShard" } do
+-- Das Riss-Set "Kürbisnacht" (build_halloween_rift.py, Präfix Pumpkin) ist nach denselben
+-- Maßen gebaut.
+for prefix, third in { Sol = "StepRay", Luna = "StepCrescent", Blaze = "StepShard", Pumpkin = "StepStump" } do
 	PLATFORMS[prefix .. "IsletS"] = { Radius = 7.6, Thickness = 3 }
 	PLATFORMS[prefix .. "IsletM"] = { Radius = 12.3, Thickness = 3 }
 	PLATFORMS[prefix .. "IsletL"] = { Radius = 18.9, Thickness = 3 }
@@ -1199,6 +1285,54 @@ for prefix, third in { Sol = "StepRay", Luna = "StepCrescent", Blaze = "StepShar
 	PLATFORMS[prefix .. "Blinker"] = { Size = Vector3.new(8.2, 0.85, 5.6) }
 	PLATFORMS[prefix .. "Rotor"] = { Radius = 6.4, Thickness = 1.2 }
 	PLATFORMS[prefix .. "Bouncer"] = { Radius = 2.25, Thickness = 3.2 }
+end
+
+-- Laternental (Halloween-Welt, assets/blender/build_hollow_*.py): Inseln wie oben, dazu die
+-- Plattformen der fünf Sets und die Mechanik-Requisiten (Maße in den Kopfkommentaren der Bauskripte)
+for _, set in { "Field", "Wood", "Bog", "Roof", "Castle" } do
+	PLATFORMS["Hollow" .. set .. "IsletS"] = { Radius = 7.6, Thickness = 3 }
+	PLATFORMS["Hollow" .. set .. "IsletM"] = { Radius = 12.3, Thickness = 3 }
+	PLATFORMS["Hollow" .. set .. "IsletL"] = { Radius = 18.9, Thickness = 3 }
+end
+local HOLLOW_PLATFORMS: { [string]: { Radius: number?, Size: Vector3?, Thickness: number? } } = {
+	-- H-1 Kürbisfelder
+	HollowHayStep = { Size = Vector3.new(6, 3, 4.4) },
+	HollowHayRoll = { Radius = 3.2, Thickness = 3.6 },
+	HollowHayWagon = { Size = Vector3.new(8.2, 1.2, 5.6) },
+	HollowHayRaft = { Size = Vector3.new(7.1, 0.9, 5.5) },
+	-- H-2 Wisperwald
+	HollowRootStep = { Radius = 3, Thickness = 1.2 },
+	HollowShroomStep = { Radius = 3.4, Thickness = 1 },
+	HollowWoodMover = { Radius = 4.4, Thickness = 1.2 },
+	HollowWoodFaller = { Size = Vector3.new(7.1, 0.9, 5.5) },
+	-- H-3 Kerzensumpf
+	HollowLilyStep = { Radius = 3.4, Thickness = 0.6 },
+	HollowCandleStack = { Radius = 2.6, Thickness = 6 },
+	HollowBogRaft = { Radius = 4.4, Thickness = 1 },
+	HollowBogFaller = { Size = Vector3.new(7.1, 0.9, 5.5) },
+	-- H-4 Hexenhimmel
+	HollowChimneyStep = { Size = Vector3.new(4.4, 6, 4.4) },
+	HollowDormerStep = { Size = Vector3.new(6, 3, 6) },
+	HollowRoofMover = { Size = Vector3.new(8.2, 1, 5.6) },
+	HollowRoofFaller = { Size = Vector3.new(7.1, 0.9, 5.5) },
+	-- H-5 Kürbisschloss
+	HollowCastleStep = { Size = Vector3.new(6, 2, 6) },
+	HollowTowerStep = { Radius = 3.6, Thickness = 4 },
+	HollowCastleMover = { Radius = 4.4, Thickness = 1.2 },
+	HollowCastleFaller = { Size = Vector3.new(7.1, 0.9, 5.5) },
+	HollowArenaCore = { Radius = 12, Thickness = 6 },
+	HollowBossArena = { Radius = 34, Thickness = 6 },
+	-- Mechanik-Requisiten
+	HollowGhostGlassS = { Size = Vector3.new(6, 0.8, 6) },
+	HollowGhostGlassM = { Size = Vector3.new(8.2, 0.8, 5.6) },
+	HollowGhostGlassL = { Size = Vector3.new(5.2, 0.8, 16) },
+	HollowBellBlockOrange = { Size = Vector3.new(6, 2, 6) },
+	HollowBellBlockViolet = { Size = Vector3.new(6, 2, 6) },
+	HollowMeltCandle = { Radius = 3, Thickness = 7 },
+	HollowBroomPad = { Radius = 4.4, Thickness = 1.2 },
+}
+for name, shape in HOLLOW_PLATFORMS do
+	PLATFORMS[name] = shape
 end
 
 Kit.PLATFORMS = PLATFORMS
@@ -2038,6 +2172,1211 @@ function Kit:stormFront(center: Vector3, rotY: number?, width: number, height: n
 end
 
 ---------------------------------------------------------------------------
+-- Laternental (Welt 10): Mechaniken (Logik: game/client/Hollow/*, HollowService; Werte
+-- in Config.HollowMechanics, Tags in Config.LevelTags)
+---------------------------------------------------------------------------
+-- Die Assets kommen aus assets/blender/build_hollow_levels.py (Präfix Hollow) und
+-- build_hollow_characters.py. Fehlt eines in ServerStorage.StarfallAssets, baut der Kit einen
+-- groben Platzhalter mit derselben Kollision – die Bauskripte brechen nie ab.
+
+local HOLLOW = {
+	Orange = Color3.fromRGB(255, 150, 50),
+	Violet = Color3.fromRGB(170, 110, 255),
+	Wood = Color3.fromRGB(110, 74, 52),
+	Wax = Color3.fromRGB(240, 226, 196),
+	Glass = Color3.fromRGB(214, 206, 255),
+	Flame = Color3.fromRGB(255, 196, 100),
+	Stone = Color3.fromRGB(104, 94, 140),
+}
+-- Größen der Mechanik-Bausteine (Lauffläche X × Z, Dicke)
+local GLASS_SIZE = {
+	S = Vector3.new(6, 0.8, 6),
+	M = Vector3.new(8.2, 0.8, 5.6),
+	L = Vector3.new(5.2, 0.8, 16),
+}
+local BELL_BLOCK = Vector3.new(6, 2, 6)
+local CANDLE_RADIUS, CANDLE_HEIGHT = 3, 7
+local ROLL_RADIUS = 2.5
+local PAD_RADIUS = 4.4
+
+-- für den Streckenbau (track.luau rechnet Abstände über PLATFORMS)
+PLATFORMS.HollowGhostGlassS = PLATFORMS.HollowGhostGlassS or { Size = GLASS_SIZE.S }
+PLATFORMS.HollowGhostGlassM = PLATFORMS.HollowGhostGlassM or { Size = GLASS_SIZE.M }
+PLATFORMS.HollowGhostGlassL = PLATFORMS.HollowGhostGlassL or { Size = GLASS_SIZE.L }
+PLATFORMS.HollowBellBlockOrange = PLATFORMS.HollowBellBlockOrange or { Size = BELL_BLOCK }
+PLATFORMS.HollowBellBlockViolet = PLATFORMS.HollowBellBlockViolet or { Size = BELL_BLOCK }
+PLATFORMS.HollowMeltCandle = PLATFORMS.HollowMeltCandle
+	or { Radius = CANDLE_RADIUS, Thickness = CANDLE_HEIGHT }
+PLATFORMS.HollowBroomPad = PLATFORMS.HollowBroomPad or { Radius = PAD_RADIUS, Thickness = 1.2 }
+
+-- Gibt es das Asset? (Bauskripte wählen damit zwischen neuem Set und Ersatz)
+function Kit:has(name: string): boolean
+	return self.templates[name] ~= nil
+end
+
+-- Das erste vorhandene Asset aus der Liste (nil = keins)
+function Kit:pick(names: { string }): string?
+	for _, name in names do
+		if self.templates[name] then
+			return name
+		end
+	end
+	return nil
+end
+
+-- Wie pick, aber nur Plattformen mit eingetragener Kollision (PLATFORMS)
+function Kit:pickPlatform(names: { string }): string?
+	for _, name in names do
+		if self.templates[name] and PLATFORMS[name] then
+			return name
+		end
+	end
+	return nil
+end
+
+-- Asset setzen oder, falls es fehlt, den Platzhalter build(model, frame) bauen lassen
+function Kit:assetOr(
+	name: string,
+	cframe: CFrame,
+	parent: Instance?,
+	scale: number?,
+	build: (Model, CFrame) -> ()
+): Model
+	if self.templates[name] then
+		return self:asset(name, cframe, parent, scale)
+	end
+	local model = Instance.new("Model")
+	model.Name = name
+	build(model, cframe)
+	model.WorldPivot = cframe
+	model.Parent = parent or self.folders.Deco
+	self:count("Placeholder")
+	self.missing = self.missing or {}
+	self.missing[name] = true
+	return model
+end
+
+-- Ein sichtbares Teil eines Platzhalters
+local function piece(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	material: Enum.Material?,
+	shape: Enum.PartType?
+): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.CFrame = cframe
+	part.Color = color
+	part.Material = material or Enum.Material.SmoothPlastic
+	part.Shape = shape or Enum.PartType.Block
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Parent = parent
+	return part
+end
+
+-- Vorlage im Level (z. B. der Kürbis einer Rutsche): unsichtbar, ihre Transparenz steht als
+-- Attribut ShownTransparency daneben – der Client klont sie und blendet die Kopie ein
+local function hideAsTemplate(model: Instance)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part:SetAttribute("ShownTransparency", part.Transparency)
+			part.Transparency = 1
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.CastShadow = false
+		elseif part:IsA("Light") or part:IsA("ParticleEmitter") then
+			(part :: any).Enabled = false
+		end
+	end
+end
+
+local function pointLight(
+	parent: Instance,
+	color: Color3,
+	range: number,
+	brightness: number,
+	enabled: boolean?
+)
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = range
+	light.Brightness = brightness
+	light.Shadows = false
+	light.Enabled = enabled ~= false
+	light.Parent = parent
+	return light
+end
+
+-- Weiche Kurve durch Punkte (wie HollowCore.smooth), alle step Studs ein Punkt
+local function catmull(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: number): Vector3
+	local t2, t3 = t * t, t * t * t
+	return (p1 * 2 + (p2 - p0) * t + (p0 * 2 - p1 * 5 + p2 * 4 - p3) * t2 + (p1 * 3 - p0 - p2 * 3 + p3) * t3)
+		* 0.5
+end
+
+local function smoothPath(points: { Vector3 }, step: number): { Vector3 }
+	if #points < 3 then
+		return points
+	end
+	local samples = { points[1] }
+	for index = 1, #points - 1 do
+		local p0 = points[math.max(1, index - 1)]
+		local p1, p2 = points[index], points[index + 1]
+		local p3 = points[math.min(#points, index + 2)]
+		local pieces = math.max(1, math.ceil((p2 - p1).Magnitude / step))
+		for k = 1, pieces do
+			table.insert(samples, catmull(p0, p1, p2, p3, k / pieces))
+		end
+	end
+	return samples
+end
+Kit.smoothPath = smoothPath
+
+local function setPoints(instance: Instance, points: { Vector3 })
+	instance:SetAttribute("Points", #points)
+	for index, point in points do
+		instance:SetAttribute("P" .. index, point)
+	end
+end
+
+-- 1. Laternenpfosten: ground = Fuß, die Laterne hängt zur Blickrichtung hin
+function Kit:lanternPost(ground: Vector3, rotY: number?, duration: number?)
+	local frame = CFrame.new(ground) * rot(rotY)
+	local trigger = Instance.new("Part")
+	trigger.Name = "LanternPost"
+	trigger.Size = Vector3.new(5.5, 8, 5.5)
+	trigger.CFrame = frame * CFrame.new(0, 4, 0)
+	trigger.Anchored = true
+	trigger.CanCollide = false
+	trigger.CanQuery = false
+	trigger.CanTouch = false
+	trigger.Transparency = 1
+	trigger.Parent = self.folders.Gameplay
+	local name = self:pick({ "HollowLanternPost", "HwLanternPost" }) or "HollowLanternPost"
+	-- (HollowLanternPost hängt seine Laterne nach +Z, der Platzhalter nach -Z)
+	local model = self:assetOr(
+		name,
+		if name == "HollowLanternPost" and self.templates[name] then frame * rot(180) else frame,
+		trigger,
+		nil,
+		function(holder, at)
+			piece(
+				holder,
+				"Post",
+				Vector3.new(0.7, 7, 0.7),
+				at * CFrame.new(0, 3.5, 0),
+				HOLLOW.Wood,
+				Enum.Material.Wood
+			)
+			piece(
+				holder,
+				"Arm",
+				Vector3.new(0.5, 0.5, 2.6),
+				at * CFrame.new(0, 6.8, -1.1),
+				HOLLOW.Wood,
+				Enum.Material.Wood
+			)
+			piece(
+				holder,
+				"Glow",
+				Vector3.new(1.6, 1.4, 1.6),
+				at * CFrame.new(0, 5.6, -2.2),
+				HOLLOW.Orange,
+				Enum.Material.Neon,
+				Enum.PartType.Ball
+			)
+		end
+	)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+		end
+	end
+	-- Licht in der Laterne (größtes leuchtendes Teil)
+	local best: BasePart? = nil
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.Material == Enum.Material.Neon then
+			if not best or part.Size.Magnitude > best.Size.Magnitude then
+				best = part
+			end
+		end
+	end
+	if best then
+		pointLight(best, HOLLOW.Orange, 16, 1.2)
+	end
+	-- Pfosten: man läuft nicht hindurch
+	local s, cf = flatCylinder(ground + Vector3.new(0, 7, 0), 0.5, 7)
+	self:collider(Enum.PartType.Cylinder, s, cf, trigger)
+	-- kleine Kürbislaterne, die Pip trägt (eine Vorlage je Level genügt)
+	if not self.pipLantern then
+		self.pipLantern = true
+		local lantern = Instance.new("Model")
+		lantern.Name = "PipLantern"
+		local small = self:pick({ "HollowRollPumpkin", "HwPumpkinS" })
+		if small then
+			local copy =
+				self:asset(small, CFrame.identity, lantern, if small == "HwPumpkinS" then 0.5 else 0.22)
+			for _, part in copy:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.Parent = lantern
+				end
+			end
+			copy:Destroy()
+		else
+			piece(
+				lantern,
+				"Shell",
+				Vector3.one * 1,
+				CFrame.identity,
+				HOLLOW.Orange,
+				Enum.Material.Neon,
+				Enum.PartType.Ball
+			)
+			piece(
+				lantern,
+				"Stem",
+				Vector3.new(0.18, 0.35, 0.18),
+				CFrame.new(0, 0.55, 0),
+				Color3.fromRGB(70, 110, 50)
+			)
+		end
+		lantern:PivotTo(trigger.CFrame)
+		hideAsTemplate(lantern)
+		lantern.Parent = trigger
+	end
+	tag(trigger, "SF_LanternPost", if duration then { Duration = duration } else nil)
+	self:count("LanternPost")
+	return trigger
+end
+
+-- 1b. Geisterglas: position = Mitte der Lauffläche. Fest nur im eigenen Laternenlicht.
+-- size: "S" | "M" | "L" (Assets HollowGhostGlassS/M/L) oder eigene Maße (Vector3, Platzhalter)
+function Kit:ghostGlass(size: any, position: Vector3, rotY: number?, parent: Instance?): Part
+	local custom = typeof(size) == "Vector3"
+	local dims: Vector3 = if custom then size else (GLASS_SIZE[size] or GLASS_SIZE.M)
+	local frame = CFrame.new(position) * rot(rotY)
+	local collider = self:collider(
+		Enum.PartType.Block,
+		dims,
+		frame * CFrame.new(0, -dims.Y / 2, 0),
+		parent or self.folders.Gameplay
+	)
+	collider.Name = "GhostGlass"
+	-- nicht fest, bis das Licht einer Laterne darauf fällt (der Client schaltet um)
+	collider.CanCollide = false
+	local visual = self:assetOr(
+		if custom then "SF_GhostGlassPiece" else "HollowGhostGlass" .. size,
+		frame,
+		nil,
+		nil,
+		function(holder, at)
+			local slab = piece(
+				holder,
+				"HlGhostGlass",
+				dims - Vector3.new(0.1, 0.1, 0.1),
+				at * CFrame.new(0, -dims.Y / 2, 0),
+				HOLLOW.Glass,
+				Enum.Material.Glass
+			)
+			slab.Transparency = 0.45
+			for _, side in { -1, 1 } do
+				local vein = piece(
+					holder,
+					"HlGhostVein",
+					Vector3.new(0.18, 0.12, dims.Z * 0.85),
+					at * CFrame.new(side * dims.X * 0.3, 0.02, 0) * CFrame.Angles(0, side * 0.12, 0),
+					Color3.fromRGB(190, 170, 255),
+					Enum.Material.Neon
+				)
+				vein.Transparency = 0.35
+			end
+		end
+	)
+	attachVisual(visual, collider, false)
+	pointLight(collider, Color3.fromRGB(255, 214, 160), 12, 0.9, false)
+	tag(collider, "SF_GhostGlass")
+	self:count("GhostGlass")
+	return collider
+end
+
+-- 2. Spukglocke: ground = Fuß des Glockengestells; group = Glocken-Gruppe (Standard "Main"),
+-- start = Phase, mit der die Gruppe beginnt
+function Kit:spookBell(ground: Vector3, rotY: number?, group: string?, start: string?)
+	local frame = CFrame.new(ground) * rot(rotY)
+	local holder = Instance.new("Model")
+	holder.Name = "SpookBell"
+	local model = self:assetOr("HollowBell", frame, holder, nil, function(bell, at)
+		for _, side in { -1, 1 } do
+			piece(
+				bell,
+				"Post",
+				Vector3.new(0.6, 8, 0.6),
+				at * CFrame.new(side * 2.6, 4, 0),
+				HOLLOW.Wood,
+				Enum.Material.Wood
+			)
+		end
+		piece(
+			bell,
+			"Beam",
+			Vector3.new(6, 0.7, 0.7),
+			at * CFrame.new(0, 8.2, 0),
+			HOLLOW.Wood,
+			Enum.Material.Wood
+		)
+		piece(
+			bell,
+			"BellBody",
+			Vector3.new(2.6, 3, 2.6),
+			at * CFrame.new(0, 6.2, 0),
+			Color3.fromRGB(196, 150, 70),
+			Enum.Material.Metal
+		)
+		piece(
+			bell,
+			"Button",
+			Vector3.new(2.4, 0.4, 2.4),
+			at * CFrame.new(0, 0.2, 0),
+			HOLLOW.Orange,
+			Enum.Material.Neon
+		)
+	end)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+		end
+	end
+	-- Pfosten links und rechts fest
+	for _, side in { -1, 1 } do
+		local s, cf = flatCylinder((frame * CFrame.new(side * 2.6, 8, 0)).Position, 0.45, 8)
+		self:collider(Enum.PartType.Cylinder, s, cf, holder)
+	end
+	-- Kugel um den Glockenkörper: hineinspringen, berühren oder darunter stampfen läutet
+	local trigger = Instance.new("Part")
+	trigger.Name = "BellTrigger"
+	trigger.Shape = Enum.PartType.Ball
+	trigger.Size = Vector3.one * 4.8
+	trigger.CFrame = frame * CFrame.new(0, 5.6, 0)
+	trigger.Anchored = true
+	trigger.CanCollide = false
+	trigger.CanQuery = false
+	trigger.CanTouch = false
+	trigger.Transparency = 1
+	trigger.Parent = holder
+	tag(trigger, "SF_SpookBell", { Group = group, Start = start })
+	holder.Parent = self.folders.Gameplay
+	self:count("SpookBell")
+end
+
+-- 2b. Glockenblock: position = Mitte der Oberkante; fest nur in seiner Phase
+function Kit:bellBlock(
+	position: Vector3,
+	phase: "Orange" | "Violet",
+	group: string?,
+	rotY: number?,
+	parent: Instance?
+): Part
+	local frame = CFrame.new(position) * rot(rotY)
+	local collider = self:collider(
+		Enum.PartType.Block,
+		BELL_BLOCK,
+		frame * CFrame.new(0, -BELL_BLOCK.Y / 2, 0),
+		parent or self.folders.Gameplay
+	)
+	collider.Name = "BellBlock" .. phase
+	local color = HOLLOW[phase] or HOLLOW.Orange
+	local visual = self:assetOr("HollowBellBlock" .. phase, frame, nil, nil, function(block, at)
+		piece(
+			block,
+			"Body",
+			BELL_BLOCK - Vector3.new(0.2, 0.2, 0.2),
+			at * CFrame.new(0, -1, 0),
+			color:Lerp(Color3.new(0, 0, 0), 0.25)
+		)
+		local inset = piece(
+			block,
+			"Glow",
+			Vector3.new(3.4, 0.12, 3.4),
+			at * CFrame.new(0, 0.02, 0),
+			color,
+			Enum.Material.Neon
+		)
+		inset.Transparency = 0.15
+	end)
+	attachVisual(visual, collider, false)
+	pointLight(collider, color, 10, 0.7)
+	tag(collider, "SF_BellBlock", { Phase = phase, Group = group })
+	self:floatGlow(collider, 3)
+	self:count("BellBlock")
+	return collider
+end
+
+-- 3. Schmelzkerze: top = Mitte der Oberkante (sinkt um bis zu MaxSink)
+function Kit:meltCandle(top: Vector3, rotY: number?, maxSink: number?, support: boolean?): Model
+	local frame = CFrame.new(top) * rot(rotY)
+	local holder = Instance.new("Model")
+	holder.Name = "MeltCandle"
+	local s, cf = flatCylinder(top, CANDLE_RADIUS, CANDLE_HEIGHT)
+	local collider = self:collider(Enum.PartType.Cylinder, s, cf, holder)
+	holder.PrimaryPart = collider
+	local visual = self:assetOr("HollowMeltCandle", frame, holder, nil, function(candle, at)
+		piece(
+			candle,
+			"Wax",
+			Vector3.new(CANDLE_HEIGHT, CANDLE_RADIUS * 2, CANDLE_RADIUS * 2),
+			at * CFrame.new(0, -CANDLE_HEIGHT / 2, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			HOLLOW.Wax,
+			Enum.Material.SmoothPlastic,
+			Enum.PartType.Cylinder
+		)
+		piece(
+			candle,
+			"Wick",
+			Vector3.new(0.2, 0.7, 0.2),
+			at * CFrame.new(2.1, 0.35, 0),
+			Color3.fromRGB(40, 30, 30)
+		)
+		piece(
+			candle,
+			"Flame",
+			Vector3.new(0.7, 1.2, 0.7),
+			at * CFrame.new(2.1, 1.1, 0),
+			HOLLOW.Flame,
+			Enum.Material.Neon,
+			Enum.PartType.Ball
+		)
+	end)
+	for _, part in visual:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.Parent = holder
+		end
+	end
+	visual:Destroy()
+	local flame = holder:FindFirstChild("HlMeltFlame") or holder:FindFirstChild("Flame")
+	if not flame then
+		for _, part in holder:GetChildren() do
+			if part:IsA("BasePart") and part.Material == Enum.Material.Neon then
+				flame = part
+			end
+		end
+	end
+	if flame then
+		pointLight(flame, HOLLOW.Flame, 14, 1.1)
+	end
+	-- Wachstropfen am Rand (der Client schaltet sie ein, solange sie sinkt)
+	local rim = Instance.new("Attachment")
+	rim.Name = "DripRim"
+	rim.WorldPosition = top - Vector3.new(0, 0.3, 0)
+	rim.Parent = collider
+	local drips = Instance.new("ParticleEmitter")
+	drips.Name = "Drips"
+	drips.Color = ColorSequence.new(HOLLOW.Wax)
+	drips.LightInfluence = 1
+	drips.Size = NumberSequence.new(0.35, 0.15)
+	drips.Lifetime = NumberRange.new(0.7, 1.2)
+	drips.Speed = NumberRange.new(0.5, 1.5)
+	drips.Acceleration = Vector3.new(0, -18, 0)
+	drips.Shape = Enum.ParticleEmitterShape.Cylinder
+	drips.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	drips.Rate = 10
+	drips.Enabled = false
+	drips.Parent = rim
+	holder.WorldPivot = frame
+	tag(holder, "SF_MeltCandle", if maxSink then { MaxSink = maxSink } else nil)
+	holder.Parent = self.folders.Gameplay
+	if support ~= false then
+		-- der Wachssockel darunter bleibt stehen (die Kerze sinkt in ihn hinein)
+		self:support(top - Vector3.new(0, CANDLE_HEIGHT + 5.5, 0), CANDLE_RADIUS * 0.75)
+	end
+	self:count("MeltCandle")
+	return holder
+end
+
+-- Kürbis-Vorlage (Mitte = Pivot) für Rutschen und den Boss
+function Kit:pumpkinTemplate(name: string, parent: Instance): Model
+	local template = Instance.new("Model")
+	template.Name = name
+	local center = piece(template, "Center", Vector3.one * 0.4, CFrame.identity, HOLLOW.Orange)
+	center.Transparency = 1
+	template.PrimaryPart = center
+	local asset = self:pick({ "HollowRollPumpkin", "HwPumpkinM" })
+	if asset == "HollowRollPumpkin" then
+		local copy = self:asset(asset, CFrame.identity, template)
+		for _, part in copy:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Parent = template
+			end
+		end
+		copy:Destroy()
+	elseif asset then
+		-- Deko-Kürbis (Ursprung unten): liegend und mittig, etwa 5 groß
+		local copy = self:asset(
+			asset,
+			CFrame.new(0, -ROLL_RADIUS, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			template,
+			1.5
+		)
+		for _, part in copy:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Parent = template
+			end
+		end
+		copy:Destroy()
+	else
+		piece(
+			template,
+			"Pumpkin",
+			Vector3.one * ROLL_RADIUS * 2,
+			CFrame.identity,
+			HOLLOW.Orange,
+			nil,
+			Enum.PartType.Ball
+		)
+		piece(
+			template,
+			"Stem",
+			Vector3.new(1.4, 0.5, 0.5),
+			CFrame.new(ROLL_RADIUS + 0.2, 0, 0),
+			Color3.fromRGB(80, 110, 50)
+		)
+	end
+	template.WorldPivot = CFrame.identity
+	hideAsTemplate(template)
+	template.Parent = parent
+	return template
+end
+
+-- 4. Rollkürbis-Rutsche: lane = Bodenpunkte der Bahn (vom Rutschen-Mund bis zum Ende).
+-- options: Interval, Speed, Phase (0 .. Interval)
+function Kit:pumpkinRoller(lane: { Vector3 }, options: { [string]: any }?): Model
+	local o = options or {}
+	local holder = Instance.new("Model")
+	holder.Name = "PumpkinRoller"
+	local points = {}
+	for _, point in lane do
+		table.insert(points, point + Vector3.new(0, ROLL_RADIUS, 0))
+	end
+	setPoints(holder, points)
+	holder:SetAttribute("Interval", o.Interval)
+	holder:SetAttribute("Speed", o.Speed)
+	holder:SetAttribute("Phase", o.Phase)
+	-- Rutsche hinter dem ersten Punkt, Mund zur Bahn
+	local first, second = lane[1], lane[2] or (lane[1] + Vector3.new(0, 0, -1))
+	local direction = Vector3.new(second.X - first.X, 0, second.Z - first.Z)
+	direction = if direction.Magnitude > 0.01 then direction.Unit else Vector3.new(0, 0, -1)
+	local mouth = CFrame.lookAt(first - direction * 3, first - direction * 3 + direction)
+	if self.templates.HollowPumpkinChute then
+		-- Asset: Mund zeigt nach +Z, Kürbis startet bei (0, 5.5, -1.2) und kommt bei (0, 3.2, 4.6)
+		-- heraus – den Weg durch die Rutsche vor die Bahn setzen
+		mouth = CFrame.lookAt(first - direction * 4.6, first - direction * 4.6 + direction)
+		local inside = (mouth * CFrame.new(0, 5.5, 1.2)).Position
+		local exit = (mouth * CFrame.new(0, math.max(3.2, ROLL_RADIUS), -4.6)).Position
+		table.insert(points, 1, exit)
+		table.insert(points, 1, inside)
+		setPoints(holder, points)
+	end
+	local chute = self:assetOr("HollowPumpkinChute", mouth * rot(180), holder, nil, function(model, at)
+		piece(
+			model,
+			"Back",
+			Vector3.new(6, 6, 1),
+			at * CFrame.new(0, 3, -2.5),
+			HOLLOW.Wood,
+			Enum.Material.Wood
+		)
+		for _, side in { -1, 1 } do
+			piece(
+				model,
+				"Side",
+				Vector3.new(0.8, 4, 5),
+				at * CFrame.new(side * 3, 2, 0),
+				HOLLOW.Wood,
+				Enum.Material.Wood
+			)
+		end
+		piece(
+			model,
+			"Pile",
+			Vector3.new(4.5, 3, 3),
+			at * CFrame.new(0, 4.5, -2.2),
+			HOLLOW.Orange,
+			nil,
+			Enum.PartType.Ball
+		)
+	end)
+	for _, part in chute:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CanQuery = false
+			part.CanTouch = false
+			part.CanCollide = false
+		end
+	end
+	-- die Rutsche selbst ist fest (man klettert nicht hinein)
+	self:collider(Enum.PartType.Block, Vector3.new(6.4, 6, 4), mouth * CFrame.new(0, 3, 1.4), holder)
+	self:pumpkinTemplate("Template", holder)
+	holder.WorldPivot = mouth
+	tag(holder, "SF_PumpkinRoller")
+	holder.Parent = self.folders.Shadows
+	self:count("PumpkinRoller")
+	return holder
+end
+
+-- 5. Schüchterling: ground = Boden unter seinem Platz (er schwebt darüber)
+function Kit:shyGhost(ground: Vector3, rotY: number?, range: number?): Model
+	-- (Ursprung des Shyling = Körpermitte, er ist ≈3.2 hoch: so schwebt er knapp über dem Boden)
+	local frame = CFrame.new(ground + Vector3.new(0, 2.6, 0)) * rot(rotY)
+	local model = self:assetOr("Shyling", frame, self.folders.Shadows, nil, function(ghost, at)
+		local body = piece(
+			ghost,
+			"ShylingBody",
+			Vector3.new(2.6, 3.2, 2.6),
+			at,
+			Color3.fromRGB(236, 232, 255),
+			Enum.Material.SmoothPlastic,
+			Enum.PartType.Ball
+		)
+		body.Transparency = 0.15
+		for _, side in { -1, 1 } do
+			piece(
+				ghost,
+				"Eye",
+				Vector3.new(0.4, 0.6, 0.2),
+				at * CFrame.new(side * 0.5, 0.5, -1.25),
+				Color3.fromRGB(40, 30, 70),
+				Enum.Material.SmoothPlastic
+			)
+		end
+		piece(
+			ghost,
+			"ShylingHands",
+			Vector3.new(2.2, 0.6, 0.6),
+			at * CFrame.new(0, -0.5, -0.9),
+			Color3.fromRGB(236, 232, 255),
+			Enum.Material.SmoothPlastic
+		)
+	end)
+	model.WorldPivot = frame
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+		end
+	end
+	if not model:GetAttribute("Cover") and not self.templates.Shyling then
+		-- Hände vors Gesicht (Platzhalter: vor die Augen)
+		model:SetAttribute("Cover", Vector3.new(0, 0.5, -1.4))
+	end
+	local glow = model:FindFirstChildWhichIsA("BasePart", true)
+	if glow then
+		pointLight(glow, Color3.fromRGB(200, 190, 255), 10, 0.6)
+	end
+	tag(model, "SF_ShyGhost", if range then { Range = range } else nil)
+	self:count("ShyGhost")
+	return model
+end
+
+-- 6. Besenflug, Startplatz: top = Mitte der Lauffläche; dort steht ein Besen am Gestell
+function Kit:broomStart(top: Vector3, rotY: number?, railId: string)
+	local frame = CFrame.new(top) * rot(rotY)
+	local pad = self:assetOr("HollowBroomPad", frame, self.folders.Ground, nil, function(model, at)
+		piece(
+			model,
+			"Pad",
+			Vector3.new(1.2, PAD_RADIUS * 2, PAD_RADIUS * 2),
+			at * CFrame.new(0, -0.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			HOLLOW.Wood,
+			Enum.Material.Wood,
+			Enum.PartType.Cylinder
+		)
+		piece(
+			model,
+			"Rune",
+			Vector3.new(0.1, 5, 5),
+			at * CFrame.new(0, 0.02, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			HOLLOW.Violet,
+			Enum.Material.Neon,
+			Enum.PartType.Cylinder
+		)
+	end)
+	pad.Name = "BroomPad"
+	self:platformCollider("HollowBroomPad", frame, 1)
+	self:support(top - Vector3.new(0, 1.2, 0), 2.6)
+	local zone = Instance.new("Part")
+	zone.Name = "BroomStart"
+	zone.Size = Vector3.new(6, 7, 6)
+	zone.CFrame = frame * CFrame.new(0, 3.5, 0)
+	zone.Anchored = true
+	zone.CanCollide = false
+	zone.CanQuery = false
+	zone.CanTouch = false
+	zone.Transparency = 1
+	zone.Parent = self.folders.Gameplay
+	-- der Besen lehnt aufrecht vorn auf dem Platz (zugleich die Vorlage für den Flug); das
+	-- Asset HollowBroomPad hat sein eigenes Gestell (hinter dem Platz, -Z) – dann ist der
+	-- Besen hier nur unsichtbare Vorlage
+	local padAsset = self.templates.HollowBroomPad ~= nil
+	local broomFrame = frame * CFrame.new(0, 3.2, -2.6) * CFrame.Angles(math.rad(75), 0, 0)
+	local broom = self:assetOr("GrusellaBroom", broomFrame, zone, nil, function(model, at)
+		piece(
+			model,
+			"Stick",
+			Vector3.new(0.35, 0.35, 6.2),
+			at,
+			Color3.fromRGB(120, 78, 44),
+			Enum.Material.Wood
+		)
+		piece(
+			model,
+			"Straw",
+			Vector3.new(1.1, 1.1, 1.8),
+			at * CFrame.new(0, 0, 3.6),
+			Color3.fromRGB(220, 170, 80),
+			Enum.Material.Fabric
+		)
+	end)
+	broom.Name = "Broom"
+	if not broom.PrimaryPart then
+		broom.PrimaryPart = broom:FindFirstChildWhichIsA("BasePart", true)
+	end
+	for _, part in broom:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+		end
+	end
+	if padAsset then
+		hideAsTemplate(broom)
+	end
+	local sparkle = Instance.new("ParticleEmitter")
+	sparkle.Texture = AssetIds.Images.fx_sparkle or ""
+	sparkle.Color = ColorSequence.new(HOLLOW.Violet, HOLLOW.Orange)
+	sparkle.LightEmission = 1
+	sparkle.LightInfluence = 0
+	sparkle.Size = NumberSequence.new(0.5, 0)
+	sparkle.Lifetime = NumberRange.new(0.8, 1.4)
+	sparkle.Speed = NumberRange.new(0.5, 2)
+	sparkle.SpreadAngle = Vector2.new(180, 180)
+	sparkle.Rate = 10
+	sparkle.Parent = zone
+	tag(sparkle, "SF_Particle")
+	pointLight(zone, HOLLOW.Violet, 14, 1)
+	tag(zone, "SF_BroomStart", { Rail = railId })
+	self:count("BroomStart")
+end
+
+-- 6b. Besenschiene: points = Mittellinie des Flugs (weich geglättet), finish = Landeplatz
+-- (Mitte der Lauffläche, dort steht ein Platz wie am Start). options: Speed, Tube
+function Kit:broomRail(railId: string, points: { Vector3 }, finish: Vector3, options: { [string]: any }?)
+	local o = options or {}
+	local holder = Instance.new("Model")
+	holder.Name = "BroomRail_" .. railId
+	setPoints(holder, points)
+	holder:SetAttribute("RailId", railId)
+	holder:SetAttribute("Finish", finish)
+	holder:SetAttribute("Speed", o.Speed)
+	holder:SetAttribute("Tube", o.Tube)
+	-- Wegweiser: kleine Irrlichter alle 26 Studs entlang der Schiene
+	local smooth = smoothPath(points, 3)
+	local travelled, nextAt = 0, 12
+	for index = 2, #smooth do
+		travelled += (smooth[index] - smooth[index - 1]).Magnitude
+		if travelled >= nextAt then
+			nextAt = travelled + 26
+			local mote = piece(
+				holder,
+				"Guide",
+				Vector3.one * 0.7,
+				CFrame.new(smooth[index] + Vector3.new(0, 4.5, 0)),
+				Color3.fromRGB(200, 160, 255),
+				Enum.Material.Neon,
+				Enum.PartType.Ball
+			)
+			mote.Transparency = 0.25
+		end
+	end
+	tag(holder, "SF_BroomRail")
+	holder.Parent = self.folders.Gameplay
+	-- Landeplatz
+	local frame = CFrame.new(finish)
+	self:assetOr("HollowBroomPad", frame, self.folders.Ground, nil, function(model, at)
+		piece(
+			model,
+			"Pad",
+			Vector3.new(1.2, PAD_RADIUS * 2, PAD_RADIUS * 2),
+			at * CFrame.new(0, -0.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			HOLLOW.Wood,
+			Enum.Material.Wood,
+			Enum.PartType.Cylinder
+		)
+	end)
+	self:platformCollider("HollowBroomPad", frame, 1)
+	self:support(finish - Vector3.new(0, 1.2, 0), 2.6)
+	self:count("BroomRail")
+	return holder
+end
+
+-- 7. Fledermausschwarm: path = Punkte (hin und zurück) oder options.Center + Radius (Kreis).
+-- options: Mode ("Path" | "Circle"), Speed, Phase (0..1), Count, Spread, Radius, Center
+function Kit:batSwarm(path: { Vector3 }?, options: { [string]: any }?): Model
+	local o = options or {}
+	local holder = Instance.new("Model")
+	holder.Name = "BatSwarm"
+	local mode = o.Mode or (if path and #path >= 2 then "Path" else "Circle")
+	holder:SetAttribute("Mode", mode)
+	if path then
+		setPoints(holder, path)
+	end
+	local center: Vector3 = o.Center or (path and path[1]) or Vector3.zero
+	holder:SetAttribute("Center", center)
+	holder:SetAttribute("Radius", o.Radius)
+	holder:SetAttribute("Speed", o.Speed)
+	holder:SetAttribute("Phase", o.Phase)
+	holder:SetAttribute("Spread", o.Spread)
+	local start = if mode == "Circle" then center + Vector3.new(o.Radius or 12, 0, 0) else center
+	for index = 1, o.Count or 7 do
+		local frame =
+			CFrame.new(start + Vector3.new(math.cos(index) * 2, math.sin(index * 2), math.sin(index) * 2))
+		local bat = self:assetOr("HollowBat", frame, holder, nil, function(model, at)
+			piece(
+				model,
+				"HollowBatBody",
+				Vector3.new(0.9, 0.9, 1.1),
+				at,
+				Color3.fromRGB(40, 28, 64),
+				Enum.Material.SmoothPlastic,
+				Enum.PartType.Ball
+			)
+			for _, side in { -1, 1 } do
+				local wing = piece(
+					model,
+					if side < 0 then "HollowBatWingL" else "HollowBatWingR",
+					Vector3.new(1.4, 0.1, 0.8),
+					at * CFrame.new(side * 1.05, 0.1, 0),
+					Color3.fromRGB(70, 46, 110)
+				)
+				wing:SetAttribute("Hinge", Vector3.new(side * 0.35, 0.1, 0))
+			end
+			for _, side in { -1, 1 } do
+				piece(
+					model,
+					"Eye",
+					Vector3.new(0.15, 0.15, 0.1),
+					at * CFrame.new(side * 0.2, 0.15, -0.5),
+					Color3.fromRGB(255, 200, 90),
+					Enum.Material.Neon
+				)
+			end
+		end)
+		bat.Name = "Bat" .. index
+		for _, part in bat:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
+				part.CanQuery = false
+				part.CanTouch = false
+				part.CastShadow = false
+			end
+		end
+	end
+	holder.WorldPivot = CFrame.new(center)
+	tag(holder, "SF_BatSwarm")
+	holder.Parent = self.folders.Shadows
+	self:count("BatSwarm")
+	return holder
+end
+
+-- 8. Hexenkessel: ground = Boden unter dem Kessel; der Aufwind hebt bis height darüber
+function Kit:cauldron(ground: Vector3, height: number, speed: number?)
+	local frame = CFrame.new(ground)
+	local name = self:pick({ "HollowCauldron", "HwCauldron" }) or "HollowCauldron"
+	local model = self:assetOr(name, frame, self.folders.Gameplay, nil, function(pot, at)
+		piece(
+			pot,
+			"Pot",
+			Vector3.new(3, 4.8, 4.8),
+			at * CFrame.new(0, 1.5, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color3.fromRGB(36, 30, 52),
+			Enum.Material.Metal,
+			Enum.PartType.Cylinder
+		)
+		piece(
+			pot,
+			"Brew",
+			Vector3.new(0.3, 4.2, 4.2),
+			at * CFrame.new(0, 2.9, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color3.fromRGB(140, 255, 90),
+			Enum.Material.Neon,
+			Enum.PartType.Cylinder
+		)
+	end)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+		end
+	end
+	-- der Kessel selbst ist fest (man steht auf dem Sud und wird gehoben)
+	-- HollowCauldron: Sud bei 4.26 (Rand 2.41, bis 4.82); HwCauldron und Platzhalter bei 3
+	local brew = if name == "HollowCauldron" and self.templates[name] then 4.26 else 3
+	local s, cf = flatCylinder(ground + Vector3.new(0, brew, 0), 2.3, brew)
+	self:collider(Enum.PartType.Cylinder, s, cf)
+	local zone = Instance.new("Part")
+	zone.Name = "Cauldron"
+	zone.Size = Vector3.new(6.5, height, 6.5)
+	zone.CFrame = CFrame.new(ground + Vector3.new(0, brew + height / 2, 0))
+	zone.Anchored = true
+	zone.CanCollide = false
+	zone.CanQuery = false
+	zone.CanTouch = false
+	zone.Transparency = 1
+	zone.Parent = self.folders.Gameplay
+	local bubbles = Instance.new("ParticleEmitter")
+	bubbles.Texture = AssetIds.Images.fx_glow or ""
+	bubbles.Color = ColorSequence.new(Color3.fromRGB(150, 255, 110), Color3.fromRGB(190, 140, 255))
+	bubbles.LightEmission = 1
+	bubbles.LightInfluence = 0
+	bubbles.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.15, 0.7),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	bubbles.Shape = Enum.ParticleEmitterShape.Box
+	bubbles.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	bubbles.EmissionDirection = Enum.NormalId.Top
+	bubbles.Speed = NumberRange.new(8, 16)
+	bubbles.Lifetime = NumberRange.new(1.2, 2.2)
+	bubbles.Rate = 30
+	bubbles.SpreadAngle = Vector2.new(8, 8)
+	bubbles.Parent = zone
+	tag(bubbles, "SF_Particle")
+	pointLight(zone, Color3.fromRGB(150, 255, 110), 14, 1)
+	-- Aufwind wie der Pollenstrom (ObstacleController), dazu Kessel-Optik/-Klang
+	tag(zone, "SF_Updraft", { Speed = speed or 30 })
+	tag(zone, "SF_Cauldron")
+	self:count("Cauldron")
+end
+
+---------------------------------------------------------------------------
+-- Boss-Arena Kürbert (Config.Boss.Kuerbert): Burgdach, Steinring über Geisterglas,
+-- Laternenpfosten, Glockentreppen, Fackeln
+---------------------------------------------------------------------------
+
+-- Stein-Ring aus Keilen (Kollision + Optik, falls es das Asset nicht gibt).
+-- Liefert die Kollisionsteile.
+function Kit:stoneRing(
+	center: Vector3,
+	inner: number,
+	outer: number,
+	thickness: number,
+	parent: Instance,
+	visible: boolean
+)
+	local pieces = math.max(8, math.floor(outer * 0.9))
+	local middle = (inner + outer) / 2
+	local width = 2 * math.pi * outer / pieces + 0.6
+	local list = {}
+	for index = 1, pieces do
+		local angle = index / pieces * math.pi * 2
+		local frame = CFrame.new(center) * CFrame.Angles(0, angle, 0) * CFrame.new(0, -thickness / 2, -middle)
+		local part =
+			self:collider(Enum.PartType.Block, Vector3.new(width, thickness, outer - inner), frame, parent)
+		if visible then
+			part.Transparency = 0
+			part.Material = Enum.Material.Slate
+			part.Color = HOLLOW.Stone:Lerp(Color3.fromRGB(70, 60, 100), (index % 3) * 0.2)
+		end
+		table.insert(list, part)
+	end
+	return list
+end
+
+-- center = Mitte des Bodens, rotY = Blickrichtung "Norden" (dort steht Kürbert in Phase 1;
+-- man kommt also am besten von Süden, aus Richtung rotY + 180)
+function Kit:hollowBossArena(center: Vector3, rotY: number?)
+	local Boss = require(ReplicatedStorage.Shared.Config.Boss:Clone()).Kuerbert
+	local layout = Boss.Layout
+	local tags = Boss.Tags
+	local gameplay = self.folders.Gameplay
+	local group = Boss.BellGroup
+	local frame0 = CFrame.new(center) * rot(rotY)
+	local yaw0 = rotY or 0
+	local function place(offset: Vector3): Vector3
+		return frame0:PointToWorldSpace(offset)
+	end
+
+	local anchor = Instance.new("Part")
+	anchor.Name = "BossAnchor"
+	anchor.Size = Vector3.one
+	anchor.CFrame = frame0
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	anchor.Parent = gameplay
+	tag(anchor, tags.Anchor, { BossId = "Kuerbert" })
+	-- Kürbis-Vorlage für die rollenden Kürbisse des Bosses
+	self:pumpkinTemplate("RollTemplate", anchor)
+
+	-- Boden: Mitte und Rand bleiben, der Ring dazwischen bricht in Phase 3 weg
+	local split = self:has("HollowArenaCore") and self:has("HollowArenaRing") and self:has("HollowArenaRim")
+	local core = self:collider(
+		Enum.PartType.Cylinder,
+		Vector3.new(6, layout.InnerRadius * 2, layout.InnerRadius * 2),
+		CFrame.new(center - Vector3.new(0, 3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		self.folders.Ground
+	)
+	core.Name = "ArenaCore"
+	self:stoneRing(center, layout.RingRadius, layout.FloorRadius, 6, self.folders.Ground, not split)
+	local ring = Instance.new("Model")
+	ring.Name = "ArenaRing"
+	self:stoneRing(center, layout.InnerRadius, layout.RingRadius, 2, ring, not split)
+	if split then
+		self:asset("HollowArenaCore", frame0, self.folders.Ground)
+		self:asset("HollowArenaRing", frame0, ring)
+		-- (die Lücke in den Zinnen liegt beim Asset im Norden: gedreht zeigt sie zum Eingang im Süden)
+		self:asset("HollowArenaRim", frame0 * rot(180), self.folders.Ground)
+	else
+		core.Transparency = 0
+		core.Material = Enum.Material.Slate
+		core.Color = HOLLOW.Stone
+	end
+	-- Zinnen am Rand halten im Kampf auf dem Dach (sichtbar nur ohne Asset); im Süden der Eingang
+	for index = 1, 24 do
+		local angle = index / 24 * math.pi * 2
+		if math.abs(angle - math.pi) > 0.3 then
+			local frame = frame0
+				* CFrame.Angles(0, angle, 0)
+				* CFrame.new(0, 1.6, -(layout.FloorRadius + 1.2))
+			local merlon = self:collider(Enum.PartType.Block, Vector3.new(4.6, 3.2, 2.4), frame)
+			if not split then
+				merlon.Transparency = 0
+				merlon.Size = Vector3.new(4.5, 3 + (index % 2) * 1.5, 2.4)
+				merlon.Material = Enum.Material.Slate
+				merlon.Color = HOLLOW.Stone:Lerp(Color3.new(0, 0, 0), 0.15)
+			end
+		end
+	end
+	ring.Parent = gameplay
+	tag(ring, tags.Ring)
+	-- der Burgturm darunter (steht auf dem Grund)
+	self:support(center - Vector3.new(0, 6, 0), layout.FloorRadius * 0.55, "SupportColumn")
+
+	-- Geisterglas unter dem Ring (knapp tiefer: bis Phase 3 liegt der Stein darüber)
+	local glassFolder = Instance.new("Folder")
+	glassFolder.Name = "ArenaGlass"
+	glassFolder.Parent = gameplay
+	local pieces = 16
+	local middle = (layout.InnerRadius + layout.RingRadius) / 2
+	for index = 1, pieces do
+		local angle = (index + 0.5) / pieces * 360
+		local position = (CFrame.new(center) * CFrame.Angles(0, math.rad(angle), 0) * CFrame.new(
+			0,
+			-0.35,
+			-middle
+		)).Position
+		local dims = Vector3.new(
+			2 * math.pi * layout.RingRadius / pieces + 0.4,
+			0.8,
+			layout.RingRadius - layout.InnerRadius + 1
+		)
+		local pane = self:ghostGlass(dims, position, angle, glassFolder)
+		tag(pane, tags.Glass)
+	end
+
+	-- Laternenpfosten am Rand
+	for _, offset in layout.Posts do
+		local flat = Vector3.new(offset.X, 0, offset.Z)
+		-- die Laterne hängt zur Mitte hin
+		self:lanternPost(place(offset), math.deg(math.atan2(flat.X, flat.Z)) + yaw0)
+	end
+
+	-- Glockentreppen West und Ost (Ost gespiegelt)
+	local stairs = layout.Stairs
+	for _, side in { 1, -1 } do
+		local function at(offset: Vector3): Vector3
+			return place(Vector3.new(offset.X * side, offset.Y, offset.Z))
+		end
+		self:spookBell(at(stairs.Bell) - Vector3.new(0, 3.5, 0), yaw0 + side * 90, group, "Orange")
+		for _, block in stairs.Blocks do
+			self:bellBlock(at(block.Position), block.Phase, group, yaw0)
+		end
+		self:block(
+			Vector3.new(6, 1.4, 6),
+			CFrame.new(at(stairs.Ledge) - Vector3.new(0, 0.7, 0)) * rot(yaw0),
+			HOLLOW.Stone,
+			Enum.Material.Slate
+		)
+		self:support(at(stairs.Ledge) - Vector3.new(0, 1.4, 0), 1.2, "SupportColumn")
+		self:spookBell(at(stairs.LedgeBell) - Vector3.new(0, 3.5, 0), yaw0, group, "Orange")
+		for _, block in stairs.Upper do
+			self:bellBlock(at(block.Position), block.Phase, group, yaw0)
+		end
+		self:block(
+			Vector3.new(6, 1.4, 6),
+			CFrame.new(at(stairs.Perch) - Vector3.new(0, 0.7, 0)) * rot(yaw0),
+			HOLLOW.Stone,
+			Enum.Material.Slate
+		)
+		self:support(at(stairs.Perch) - Vector3.new(0, 1.4, 0), 1.2, "SupportColumn")
+	end
+
+	-- Fackeln (gehen in Phase 3 aus)
+	local lampName = self:pick({ "HollowCastleTorch", "PumpkinLamp", "HwLanternPost" })
+	for index, offset in layout.Torches do
+		local torch: Model
+		if lampName then
+			torch = self:lamp(lampName, place(offset), index * 60, HOLLOW.Orange, 26, 1.4)
+		else
+			torch = self:assetOr("ArenaTorch", CFrame.new(place(offset)), nil, nil, function(model, at)
+				piece(
+					model,
+					"Post",
+					Vector3.new(0.8, 5, 0.8),
+					at * CFrame.new(0, 2.5, 0),
+					HOLLOW.Wood,
+					Enum.Material.Wood
+				)
+				local flame = piece(
+					model,
+					"Flame",
+					Vector3.new(1.2, 1.6, 1.2),
+					at * CFrame.new(0, 5.6, 0),
+					HOLLOW.Flame,
+					Enum.Material.Neon,
+					Enum.PartType.Ball
+				)
+				pointLight(flame, HOLLOW.Orange, 26, 1.4)
+			end)
+		end
+		torch.Parent = gameplay
+		tag(torch, tags.Torch)
+	end
+	self:count("BossArena")
+end
+
+---------------------------------------------------------------------------
 -- Boss-Arena (Config.Boss): Boden, Bruchstücke, Sterne, Fackeln, Aufstieg
 ---------------------------------------------------------------------------
 
@@ -2146,7 +3485,16 @@ function Kit:finish(): string
 		table.insert(parts, `{kind}={n}`)
 	end
 	table.sort(parts)
-	return `{self.levelId} gebaut: ` .. table.concat(parts, ", ")
+	-- fehlende Assets (Platzhalter gebaut) am Ende nennen
+	local missing = {}
+	for name in self.missing or {} do
+		if string.sub(name, 1, 3) ~= "SF_" then
+			table.insert(missing, name)
+		end
+	end
+	table.sort(missing)
+	local note = if #missing > 0 then " | Platzhalter für: " .. table.concat(missing, ", ") else ""
+	return `{self.levelId} gebaut: ` .. table.concat(parts, ", ") .. note
 end
 
 return Kit

@@ -80,6 +80,23 @@ add("Between", "Mid", "B_Storm", 4, { "Wind", "Timing" })
 add("Between", "Mid", "B_Mirror", 5, { "Shield", "Arrow" })
 add("Between", "Mid", "B_Fracture", 5, { "Timing", "Jump" })
 
+-- Kürbisnacht (Halloween; tools/studio/rifts/chunks_pumpkin.luau) ---------------------------
+add("Pumpkin", "Start", "P_Start", 1, {})
+add("Pumpkin", "End", "P_End", 1, {})
+add("Pumpkin", "Mid", "P_Stumps", 1, { "Jump" })
+add("Pumpkin", "Mid", "P_Carts", 1, { "Moving" })
+add("Pumpkin", "Mid", "P_Hayride", 1, { "Bounce" })
+add("Pumpkin", "Mid", "P_Planks", 2, { "Timing" })
+add("Pumpkin", "Mid", "P_Lanterns", 2, { "Bridge" })
+add("Pumpkin", "Mid", "P_Ghosts", 2, { "Enemy", "Jump" })
+add("Pumpkin", "Mid", "P_Wheels", 3, { "Moving", "Timing" })
+add("Pumpkin", "Mid", "P_Vines", 3, { "Rope" })
+add("Pumpkin", "Mid", "P_GhostGlass", 3, { "Timing", "Jump" })
+add("Pumpkin", "Mid", "P_Scarecrows", 4, { "Shield", "Enemy" })
+add("Pumpkin", "Mid", "P_Gale", 4, { "Wind", "Jump" })
+add("Pumpkin", "Mid", "P_Harvest", 5, { "Enemy", "Arrow" })
+add("Pumpkin", "Mid", "P_Midnight", 5, { "Timing", "Moving" })
+
 -- Arenen der Riss-Wächter (gehören zu keinem Thema) -----------------------------------------
 add("Any", "Arena", "A_Warden", 3, {}, "Warden")
 add("Any", "Arena", "A_Devourer", 5, {}, "Devourer")

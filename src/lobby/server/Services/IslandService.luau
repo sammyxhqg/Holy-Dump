@@ -31,9 +31,11 @@ local Places = require(Shared.Config.Places)
 local RiftCore = require(Shared.Gameplay.RiftCore)
 
 local SharedServer = ServerScriptService:WaitForChild("Shared")
+local Analytics = require(SharedServer.Analytics)
 local AuditLog = require(SharedServer.AuditLog)
 local CreatureService = require(SharedServer.CreatureService)
 local DataService = require(SharedServer.Data.DataService)
+local Progress = require(SharedServer.Progress)
 
 local PlayerService = require(script.Parent.PlayerService)
 
@@ -310,7 +312,8 @@ local function buildDeco(plot: Plot, id: string)
 	end
 	local cframe = spot(plot, placed.X, placed.Z, placed.R)
 	local model = place(
-		placed.K,
+		-- (besondere Deko nutzt das Modell eines anderen Objekts)
+		def.Model or placed.K,
 		cframe,
 		decoFolder,
 		Vector3.new(def.Radius * 1.4, if def.Flat then 0.2 else 2.5, def.Radius * 1.4),
@@ -318,6 +321,14 @@ local function buildDeco(plot: Plot, id: string)
 	)
 	model.Name = id
 	model:SetAttribute("Kind", placed.K)
+	if def.Tint then
+		-- ... in eigener Farbe: die leuchtenden Teile werden umgefärbt
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") and part.Material == Enum.Material.Neon then
+				part.Color = def.Tint
+			end
+		end
+	end
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	CollectionService:AddTag(model, "SF_IsleDeco")
 	if def.Light then
@@ -566,6 +577,9 @@ local function sendState(player: Player)
 		At = workspace:GetServerTimeNow(),
 		Likes = island.Likes,
 		Liked = liked,
+		-- Phase 8: freigeschaltete besondere Deko, Deko-Grenze samt Game Pass
+		Unlocked = data.Live.Deco,
+		DecoLimit = IslandCore.decoLimit(owner),
 	})
 end
 
@@ -636,12 +650,34 @@ local function resolveName(userId: number): string
 	local ok, infos = pcall(function()
 		return UserService:GetUserInfosByUserIdsAsync({ userId })
 	end)
-	local name = "?"
 	if ok and type(infos) == "table" and infos[1] then
-		name = if infos[1].DisplayName ~= "" then infos[1].DisplayName else infos[1].Username
+		local info = infos[1]
+		local name = if info.DisplayName ~= "" then info.DisplayName else info.Username
+		names[userId] = name
+		return name
 	end
-	names[userId] = name
-	return name
+	return "?" -- (nicht merken: eine kurze Störung soll den Namen nicht für immer verdecken)
+end
+
+-- Namen vieler Spieler auf einmal holen (eine Anfrage statt einer pro Eintrag)
+local function prefetchNames(userIds: { number })
+	local missing = {}
+	for _, userId in userIds do
+		if not names[userId] and not Players:GetPlayerByUserId(userId) and userId > 0 then
+			table.insert(missing, userId)
+		end
+	end
+	if #missing == 0 then
+		return
+	end
+	local ok, infos = pcall(function()
+		return UserService:GetUserInfosByUserIdsAsync(missing)
+	end)
+	if ok and type(infos) == "table" then
+		for _, info in infos do
+			names[info.Id] = if info.DisplayName ~= "" then info.DisplayName else info.Username
+		end
+	end
 end
 
 local function topIslands(): { { UserId: number, Name: string, Likes: number } }
@@ -669,6 +705,11 @@ local function topIslands(): { { UserId: number, Name: string, Likes: number } }
 			return if cached then cached.list else {}
 		end
 	end
+	local ids = {}
+	for _, entry in list do
+		table.insert(ids, entry.UserId)
+	end
+	prefetchNames(ids)
 	for _, entry in list do
 		entry.Name = resolveName(entry.UserId)
 	end
@@ -757,15 +798,33 @@ local function peekIsland(userId: number): (boolean, any)
 	return done, saved
 end
 
+-- Die Insel steht schon (als Momentaufnahme oder von einem früheren Besuch dieses Spielers):
+-- mit dem frisch geladenen Spielstand neu aufbauen und den Besuchern Bescheid geben
+local function promotePlot(plot: Plot, owner: Player, ownerData: any)
+	plot.guest = false
+	plot.ownerName = owner.DisplayName
+	plot.public = IslandCore.public(ownerData)
+	plot.public.Likes = ownerData.Island.Likes
+	rebuild(plot)
+	for visitor in plot.visitors do
+		sendIsland(visitor, plot)
+	end
+end
+
 -- Sucht die Insel für einen Besuch und baut sie auf, falls sie noch nicht steht.
 -- Rückgabe: die Insel oder (nil, Grund als Text-Schlüssel).
 local function findPlot(player: Player, ownerId: number): (Plot?, string?)
 	local plot = plots[ownerId]
-	if plot then
-		return plot, nil
-	end
 	local owner = Players:GetPlayerByUserId(ownerId)
 	local ownerData = owner and DataService.get(owner)
+	if plot then
+		-- Momentaufnahme eines abwesenden Freundes, der inzwischen hier ist: ab jetzt die echte
+		-- Insel (sonst könnte der Besitzer auf seiner eigenen Insel nichts verändern)
+		if plot.guest and owner and ownerData then
+			promotePlot(plot, owner, ownerData)
+		end
+		return plot, nil
+	end
 	if owner and ownerData then
 		return createPlot(ownerId, owner.DisplayName, IslandCore.public(ownerData :: any), false), nil
 	elseif owner then
@@ -847,6 +906,8 @@ local function visit(player: Player, ownerId: number)
 	sendIsland(player, plot)
 	if ownerId == player.UserId then
 		sendState(player)
+	else
+		Progress.report(player, "IslandVisit")
 	end
 end
 
@@ -877,7 +938,12 @@ local function ownPlot(player: Player): (Plot?, any)
 end
 
 local function reasonKey(reason: string?): string
-	return "island.error." .. string.lower(reason or "invalid")
+	local key = string.lower(reason or "invalid")
+	-- (unbekannte Deko gibt es nur bei manipulierten Anfragen: kein eigener Text)
+	if key == "unknown" then
+		key = "invalid"
+	end
+	return "island.error." .. key
 end
 
 local Actions: { [string]: (player: Player, a: unknown, b: unknown, c: unknown, d: unknown) -> () } = {}
@@ -913,6 +979,8 @@ function Actions.Collect(player)
 	end)
 	if amount > 0 then
 		AuditLog.write(player.UserId, "IslandCollect", { Stardust = amount })
+		Analytics.economy(player, "Source", "Stardust", amount, data.Stardust, "Island")
+		Progress.report(player, "IslandCollect", amount)
 		send(player, { Type = "Collected", Amount = amount, Stardust = data.Stardust })
 		setJar(plot, 0)
 	end
@@ -955,6 +1023,7 @@ function Actions.Place(player, a, b, c, d)
 		return
 	end
 	local id: string?, reason: string? = nil, nil
+	local before = data.Stardust
 	DataService.update(player, function(current: any)
 		id, reason = IslandCore.place(current, a, b :: number, c :: number, d :: number)
 	end)
@@ -962,6 +1031,7 @@ function Actions.Place(player, a, b, c, d)
 		return fail(player, reasonKey(reason))
 	end
 	AuditLog.write(player.UserId, "IslandBuy", { Deco = a, Price = Deco.ById[a].Price })
+	Analytics.economy(player, "Sink", "Stardust", before - data.Stardust, data.Stardust, "IslandDeco", a)
 	plot.public.Deco = data.Island.Deco
 	buildDeco(plot, id)
 	send(player, { Type = "Placed", Id = id })
@@ -997,6 +1067,7 @@ function Actions.Remove(player, a)
 	if refund == nil then
 		return
 	end
+	Analytics.economy(player, "Source", "Stardust", refund, data.Stardust, "IslandDeco")
 	plot.public.Deco = data.Island.Deco
 	local old = (plot.model:FindFirstChild("Deco") :: Folder):FindFirstChild(a)
 	if old then
@@ -1012,6 +1083,7 @@ function Actions.Upgrade(player)
 		return
 	end
 	local ok, reason = false, nil :: string?
+	local before = data.Stardust
 	DataService.update(player, function(current: any)
 		ok, reason = IslandCore.upgrade(current)
 	end)
@@ -1019,6 +1091,15 @@ function Actions.Upgrade(player)
 		return fail(player, reasonKey(reason))
 	end
 	AuditLog.write(player.UserId, "IslandUpgrade", { Level = data.Island.Level })
+	Analytics.economy(
+		player,
+		"Sink",
+		"Stardust",
+		before - data.Stardust,
+		data.Stardust,
+		"IslandUpgrade",
+		"Level" .. tostring(data.Island.Level)
+	)
 	plot.public = IslandCore.public(data)
 	rebuild(plot)
 	tellVisitors(plot, { Type = "Upgraded", Owner = plot.owner, Level = data.Island.Level })
@@ -1050,6 +1131,7 @@ function Actions.Like(player)
 	if not addLike(ownerId) then
 		return fail(player, "island.error.likefailed")
 	end
+	Progress.report(player, "IslandLike")
 	plot.public.Likes += 1
 	local owner = Players:GetPlayerByUserId(ownerId)
 	if owner then
@@ -1100,6 +1182,11 @@ local function onLoaded(player: Player)
 		DataService.update(player, function(current: any)
 			current.Island.Likes = likes
 		end)
+	end
+	-- steht seine Insel hier noch (Momentaufnahme oder Stand vom letzten Besuch)? Neu aufbauen
+	local plot = plots[player.UserId]
+	if plot and player.Parent == Players and DataService.get(player) then
+		promotePlot(plot, player, DataService.get(player))
 	end
 	sendState(player)
 end

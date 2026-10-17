@@ -214,8 +214,10 @@ return function(match: Types.Match): Types.Rules
 		for _, tile in tiles do
 			if tile.State == "Warn" and clock >= tile.At then
 				tile.State = "Gone"
-				tile.Part:SetAttribute("Warn", nil)
+				-- (erst Gone, dann Warn löschen: der Client spielt beim Ende der Warnung den
+				-- Ton nur, wenn die Plattform schon als verschwunden gilt)
 				setVisible(tile, false)
+				tile.Part:SetAttribute("Warn", nil)
 			end
 		end
 		if clock >= nextVanish then
@@ -323,8 +325,18 @@ return function(match: Types.Match): Types.Rules
 			return ownA.Takedowns > ownB.Takedowns
 		end)
 		local list: { Types.Standing } = {}
-		for place, member in order do
+		local place = 0
+		for index, member in order do
 			local own = data(member)
+			-- Gleichstand (Zeit um, beide stehen noch, gleich viele Abschüsse): gleicher Platz
+			local previous = order[index - 1]
+			local tied = previous ~= nil
+				and own.OutOrder == nil
+				and data(previous).OutOrder == nil
+				and own.Takedowns == data(previous).Takedowns
+			if not tied then
+				place = index
+			end
 			table.insert(list, {
 				Member = member,
 				Place = place,

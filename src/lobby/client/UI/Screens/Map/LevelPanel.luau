@@ -1,18 +1,21 @@
 --!strict
 -- Info-Panel am Level-Punkt der Weltkarte: Name, Sammelfortschritt, Bestzeit
 -- und Start-Button – oder der Grund, warum das Level noch gesperrt ist.
--- Am Hub-Knoten: Rückweg zur Sternwarte.
+-- Am Hub-Knoten: Rückweg zur Sternwarte (im Laternental: zurück durchs Kürbistor).
+-- Scherben und Botschaft zeigen das Zeichen ihrer Welt (Irrlichter, Tagebuchseite).
 
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
+local Locale = require(Shared.Locale)
 local Format = require(Shared.Util.Format)
 local Levels = require(Shared.Config.Levels)
 local Net = require(Shared.Net)
 local Progress = require(Shared.Gameplay.Progress)
 local Theme = require(Shared.Theme)
+local WorldMap = require(Shared.Config.WorldMap)
 
 local AudioController = require(Shared.Client.Controllers.AudioController)
 local CutsceneStore = require(Shared.Client.Stores.CutsceneStore)
@@ -66,6 +69,9 @@ type View = {
 	Number: string?,
 	Accent: Color3,
 	Shards: { boolean }?,
+	ShardIcon: string?,
+	ShardColor: Color3?,
+	MessageIcon: string?,
 	Message: boolean?,
 	ShowMessage: boolean,
 	ActionText: string?,
@@ -75,13 +81,15 @@ type View = {
 
 local function buildView(nodeId: string, t: (string) -> string, state: any): View?
 	if nodeId == "Hub" then
+		local map = MapController.current()
+		local hollow = map.Id ~= WorldMap.Default
 		return {
-			Title = t("map.exit.name"),
-			Status = t("map.exit.hint"),
+			Title = t(map.ExitKey),
+			Status = t(if hollow then "map.hollow.exit.hint" else "map.exit.hint"),
 			Icon = "Home",
 			Accent = Theme.Colors.Star,
 			ShowMessage = false,
-			ActionText = t("map.exit.button"),
+			ActionText = t(if hollow then "map.hollow.exit.button" else "map.exit.button"),
 			OnAction = MapController.leave,
 		}
 	end
@@ -90,6 +98,7 @@ local function buildView(nodeId: string, t: (string) -> string, state: any): Vie
 		return nil
 	end
 	local snapshot: Progress.Snapshot = state.snapshot
+	local worldDef = Levels.worldOf(def.Id)
 	local progress = snapshot.Levels[def.Id] or {}
 	local found = progress.Shards or {}
 	local shards = {}
@@ -113,6 +122,9 @@ local function buildView(nodeId: string, t: (string) -> string, state: any): Vie
 			else nil,
 		Accent = Theme.Colors.Star,
 		Shards = if def.Shards > 0 then shards else nil,
+		ShardIcon = worldDef.ShardIcon,
+		ShardColor = worldDef.ShardColor,
+		MessageIcon = worldDef.MessageIcon,
 		Message = progress.Message == true,
 		ShowMessage = def.HasMessage,
 	}
@@ -128,7 +140,11 @@ local function buildView(nodeId: string, t: (string) -> string, state: any): Vie
 		view.BadgeText = t("levels.locked")
 	elseif reason == "Shards" then
 		view.Status = string.format(
-			t("map.locked.shards"),
+			t(
+				if worldDef.Number == 1
+					then "map.locked.shards"
+					else Locale.countKey("map.locked.wisps", def.RequiresShards or 0)
+			),
 			def.RequiresShards or 0,
 			Progress.shardCount(snapshot, def.World)
 		)
@@ -220,8 +236,8 @@ local function LevelPanel()
 	local collectibles = {}
 	for index, found in view.Shards or {} do
 		collectibles["Shard" .. index] = e(Icon, {
-			Name = "Shard",
-			Color = if found then Theme.Colors.Cyan else Theme.Colors.CreamMuted,
+			Name = view.ShardIcon or "Shard",
+			Color = if found then (view.ShardColor or Theme.Colors.Cyan) else Theme.Colors.CreamMuted,
 			Tint = true,
 			Transparency = if found then 0 else 0.65,
 			Size = UDim2.fromOffset(24, 24),
@@ -230,7 +246,7 @@ local function LevelPanel()
 	end
 	if view.ShowMessage then
 		collectibles.Message = e(Icon, {
-			Name = "Shine",
+			Name = view.MessageIcon or "Shine",
 			Size = UDim2.fromOffset(24, 24),
 			Transparency = if view.Message then 0 else 0.75,
 			LayoutOrder = 10,

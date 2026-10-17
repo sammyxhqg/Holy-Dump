@@ -28,6 +28,8 @@ local MovementController = require(Shared.Client.Controllers.MovementController)
 type Spinner = { instance: PVInstance, base: CFrame, speed: number, axis: Vector3, parts: { BasePart } }
 type Blinker = {
 	shown: boolean?,
+	look: number?, -- zuletzt gesetzter Zustand: 0 = weg, 1 = flackert, 2 = da
+	lookTick: number?,
 	parts: { BasePart },
 	period: number,
 	phase: number,
@@ -52,6 +54,7 @@ type Wind = {
 	onTime: number,
 	phase: number,
 	emitters: { ParticleEmitter },
+	blowing: boolean?, -- zuletzt gesetzter Zustand der Partikel
 }
 
 local ObstacleController = {}
@@ -257,10 +260,21 @@ local function update(dt: number)
 		-- kurz vor dem Verschwinden flackern
 		local warning = visible and local01 > blinker.onTime - 0.12
 		local flicker = warning and (math.floor(t * 14) % 2 == 0)
-		for _, part in blinker.parts do
-			local base = part:GetAttribute("BaseTransparency") or 0
-			part.Transparency = if not visible then 0.88 elseif flicker then math.min(1, base + 0.5) else base
-			part.CanCollide = visible and blinker.collide[part] == true
+		-- Teile nur anfassen, wenn sich der Zustand ändert (und zur Sicherheit einige Male pro
+		-- Sekunde, falls jemand anders an ihnen gedreht hat) – nicht jeden Frame jedes Teil
+		local look = if not visible then 0 elseif flicker then 1 else 2
+		local tick = math.floor(t * 4)
+		if look ~= blinker.look or tick ~= blinker.lookTick then
+			blinker.look = look
+			blinker.lookTick = tick
+			for _, part in blinker.parts do
+				local base = part:GetAttribute("BaseTransparency") or 0
+				part.Transparency = if not visible
+					then 0.88
+					elseif flicker then math.min(1, base + 0.5)
+					else base
+				part.CanCollide = visible and blinker.collide[part] == true
+			end
 		end
 	end
 
@@ -291,8 +305,11 @@ local function update(dt: number)
 		if zone.period then
 			blowing = ((t / zone.period + zone.phase) % 1) < zone.onTime
 		end
-		for _, emitter in zone.emitters do
-			emitter.Enabled = blowing
+		if blowing ~= zone.blowing then
+			zone.blowing = blowing
+			for _, emitter in zone.emitters do
+				emitter.Enabled = blowing
+			end
 		end
 		if blowing and inside(zone.part, root.Position, Vector3.zero) then
 			push += zone.part.CFrame.LookVector * zone.speed
@@ -309,7 +326,7 @@ local function update(dt: number)
 	end
 
 	local state = LevelController.Store:get()
-	if state.result or state.fading then
+	if state.result or state.fading or state.bubble then
 		return
 	end
 	local now = os.clock()

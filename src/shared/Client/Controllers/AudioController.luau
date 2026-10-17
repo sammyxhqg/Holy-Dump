@@ -48,7 +48,23 @@ local function makeSound(name: string): Sound?
 	return sound
 end
 
+-- laufende Überblendung je Klang: eine neue (oder ein neues Abspielen) bricht die alte ab,
+-- sonst zöge die alte die Lautstärke weiter auf 0 und stoppte den Klang danach
+local fades: { [Sound]: Tween } = {}
+-- Faktor der Musik-Absenkung (duckMusic); die Lautstärke-Einstellung rechnet ihn mit ein
+local duckFactor = 1
+local duckTween: Tween? = nil
+
+local function cancelFade(sound: Sound)
+	local running = fades[sound]
+	if running then
+		fades[sound] = nil
+		running:Cancel()
+	end
+end
+
 local function fade(sound: Sound, volume: number, onDone: (() -> ())?, time: number?)
+	cancelFade(sound)
 	local tween = TweenService:Create(
 		sound,
 		TweenInfo.new(
@@ -58,9 +74,16 @@ local function fade(sound: Sound, volume: number, onDone: (() -> ())?, time: num
 		),
 		{ Volume = volume }
 	)
-	if onDone then
-		tween.Completed:Once(onDone)
-	end
+	fades[sound] = tween
+	tween.Completed:Once(function(state)
+		if fades[sound] == tween then
+			fades[sound] = nil
+		end
+		-- (nur wenn die Überblendung wirklich durchlief – nicht abgebrochen)
+		if onDone and state == Enum.PlaybackState.Completed then
+			onDone()
+		end
+	end)
 	tween:Play()
 end
 
@@ -79,8 +102,10 @@ local function switchMusic(name: string?, time: number?)
 	currentMusic = name
 	local nextSound = name and instances[name]
 	if nextSound then
-		nextSound.Volume = 0
+		-- (läuft das Stück noch – z. B. gerade am Ausblenden –, von der jetzigen Lautstärke aus
+		-- wieder hoch statt mit einem hörbaren Loch von 0)
 		if not nextSound.IsPlaying then
+			nextSound.Volume = 0
 			nextSound.TimePosition = 0
 			nextSound:Play()
 		end
@@ -163,9 +188,15 @@ function AudioController.duckMusic(factor: number, fadeTime: number?)
 	if not group then
 		return
 	end
-	TweenService:Create(group, TweenInfo.new(fadeTime or 0.3), {
-		Volume = SettingsStore.get("MusicVolume") * math.clamp(factor, 0, 1),
-	}):Play()
+	duckFactor = math.clamp(factor, 0, 1)
+	if duckTween then
+		duckTween:Cancel()
+	end
+	local tween = TweenService:Create(group, TweenInfo.new(fadeTime or 0.3), {
+		Volume = SettingsStore.get("MusicVolume") * duckFactor,
+	})
+	duckTween = tween
+	tween:Play()
 end
 
 -- Dauer-Effekt (Schleife) weich ein- oder ausblenden, z. B. Wind
@@ -206,7 +237,11 @@ function AudioController.stop(name: string, fadeTime: number?)
 end
 
 local function applyVolumes()
-	groups.Music.Volume = SettingsStore.get("MusicVolume")
+	if duckTween then
+		duckTween:Cancel()
+		duckTween = nil
+	end
+	groups.Music.Volume = SettingsStore.get("MusicVolume") * duckFactor
 	groups.Sfx.Volume = SettingsStore.get("SfxVolume")
 end
 
@@ -216,6 +251,7 @@ function AudioController.play(name: string, pitch: number?)
 	local sound = instances[name]
 	if sound then
 		local def = Sounds[name]
+		cancelFade(sound)
 		sound.PlaybackSpeed = (def and def.PlaybackSpeed or 1) * (pitch or 1)
 		sound.Volume = if def then def.Volume else sound.Volume
 		sound.TimePosition = 0

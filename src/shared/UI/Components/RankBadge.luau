@@ -69,7 +69,8 @@ local function RankBadge(props: Props)
 					Name = def.Icon,
 					Color = color,
 					Tint = true,
-					Size = UDim2.fromScale(0.66, 0.66),
+					Art = true, -- vollfarbiges Rangabzeichen, falls hochgeladen
+					Size = UDim2.fromScale(0.8, 0.8),
 					Position = UDim2.fromScale(0.5, 0.5),
 					AnchorPoint = Vector2.new(0.5, 0.5),
 				})

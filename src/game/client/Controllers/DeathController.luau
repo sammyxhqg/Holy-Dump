@@ -16,9 +16,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AppStore = require(Shared.Client.Stores.AppStore)
 local AudioController = require(Shared.Client.Controllers.AudioController)
 local DragonFlight = require(Shared.Config.DragonFlight)
 local HapticsController = require(Shared.Client.Controllers.HapticsController)
+local HollowMechanics = require(Shared.Config.HollowMechanics)
 local LevelTags = require(Shared.Config.LevelTags)
 local Ragdoll = require(Shared.Gameplay.Ragdoll)
 local MovementController = require(Shared.Client.Controllers.MovementController)
@@ -66,6 +68,10 @@ local function doomed(root: BasePart): boolean
 	-- als Sternbild-Drache sinkt man absichtlich tief über die Wolken
 	local character = player.Character
 	if character and character:GetAttribute(DragonFlight.Attributes.Flying) ~= nil then
+		return false
+	end
+	-- auf dem Besen (Laternental) geht es die Schiene auch steil hinab
+	if character and character:GetAttribute(HollowMechanics.Broom.Attribute) ~= nil then
 		return false
 	end
 	local position = root.Position
@@ -127,12 +133,21 @@ local function standUp()
 	end
 end
 
+-- Steuerung zurückgeben – nicht, solange das Pause-Menü (oder ein anderes Fenster) offen ist
+-- (dort gibt "Weiter" sie frei) und nicht auf dem Ergebnis-Screen
+local function release()
+	local app = AppStore:get()
+	if app.modal == nil and app.phase == "Playing" then
+		MovementController.setEnabled(true)
+	end
+end
+
 local function finish()
 	lastGroundY = math.huge
 	if bubbled then
 		-- aus der Blase befreit (oder Neustart): wieder selbst steuern
 		bubbled = false
-		MovementController.setEnabled(true)
+		release()
 	end
 	if falling and not dying then
 		falling = false
@@ -144,7 +159,7 @@ local function finish()
 	dying = false
 	falling = false
 	standUp()
-	MovementController.setEnabled(true)
+	release()
 	CameraController.setEnabled(true)
 	AudioController.duckMusic(1, 0.6)
 end

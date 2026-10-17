@@ -23,6 +23,7 @@ local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Admins = require(Shared.Config.Admins)
 local Capsules = require(Shared.Config.Capsules)
 local Developers = require(Shared.Config.Developers)
 local DevGifts = require(Shared.Config.DevGifts)
@@ -35,6 +36,7 @@ local Schema = require(script.Parent.Data.Schema)
 
 local ACTION_COOLDOWN = 3
 
+local Analytics = require(script.Parent.Analytics)
 local AuditLog = require(script.Parent.AuditLog)
 local CreatureService = require(script.Parent.CreatureService)
 local Creatures = require(Shared.Config.Creatures)
@@ -110,6 +112,10 @@ local function give(player: Player, gift: Gift, by: number): boolean
 		end)
 		if ok then
 			Net.event(Net.Events.DevResult):FireClient(player, "Received", gift.Amount)
+			local saved = DataService.get(player)
+			if saved then
+				Analytics.economy(player, "Source", "Stardust", gift.Amount, saved.Stardust, "Dev")
+			end
 		end
 	elseif not CreatureService.isReady(player) then
 		return false
@@ -329,7 +335,12 @@ local function onMessageRelay(raw: unknown)
 	if type(id) ~= "string" or type(by) ~= "number" or data.Job == game.JobId or seen[id] then
 		return
 	end
-	if not RunService:IsStudio() and not table.find(Developers.UserIds, by) then
+	-- (Ansagen aus dem Admin-Panel kommen von Admins, siehe DevService.announce)
+	if
+		not RunService:IsStudio()
+		and not table.find(Developers.UserIds, by)
+		and not table.find(Admins.UserIds, by)
+	then
 		return
 	end
 	local text = cleanText(data.Text)
@@ -386,6 +397,40 @@ local function onMessage(player: Player, raw: unknown)
 	end
 end
 
+-- Ansage aus dem Admin-Panel (AdminService prüft vorher die Berechtigung): derselbe Weg wie
+-- die Entwickler-Nachricht – Textfilter, Karte bei allen hier, mit everywhere auch auf allen
+-- anderen Servern. Wartet auf den Filter. Liefert (angekommen, andere Server erreicht, Text).
+function DevService.announce(player: Player, raw: unknown, everywhere: boolean): (boolean, boolean, string?)
+	local text = cleanText(raw)
+	if not text then
+		return false, false, nil
+	end
+	local ok, filtered = pcall(function()
+		return TextService:FilterStringAsync(text, player.UserId, Enum.TextFilterContext.PublicChat)
+			:GetNonChatStringForBroadcastAsync()
+	end)
+	if not ok or type(filtered) ~= "string" or filtered == "" then
+		return false, false, nil
+	end
+	local message: Message =
+		{ UserId = player.UserId, Name = player.Name, Display = player.DisplayName, Text = filtered }
+	showMessage(message)
+	local sent = false
+	if everywhere then
+		local id = HttpService:GenerateGUID(false)
+		seen[id] = true
+		sent = publish(DevMessages.Topic, {
+			Id = id,
+			Job = game.JobId,
+			By = message.UserId,
+			Name = message.Name,
+			Display = message.Display,
+			Text = message.Text,
+		})
+	end
+	return true, sent, filtered
+end
+
 function DevService.start()
 	for _, player in Players:GetPlayers() do
 		onPlayer(player)
@@ -433,6 +478,10 @@ function DevService.start()
 				data.Stardust += 2000
 			end)
 			AuditLog.write(player.UserId, "DevGrant", { Stardust = 2000 })
+			local saved = DataService.get(player)
+			if ok and saved then
+				Analytics.economy(player, "Source", "Stardust", 2000, saved.Stardust, "Dev")
+			end
 			Net.event(Net.Events.DevResult):FireClient(player, "Grant", ok)
 		elseif action == "GrantCapsules" then
 			local ok = CreatureService.grantCapsule(player, "Normal", 5, "Dev")

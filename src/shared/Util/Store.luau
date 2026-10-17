@@ -28,19 +28,23 @@ function Store.new<S>(initial: S): Store<S>
 	end
 
 	function self.set(_: any, partial: { [string]: any })
-		local nextState = table.clone(state)
+		-- erst prüfen, dann kopieren: viele Aufrufe ändern nichts (jeden Frame gesetzt)
 		local dirty = false
 		for key, value in partial do
 			if value == Store.None then
 				value = nil
 			end
-			if nextState[key] ~= value then
-				nextState[key] = value
+			if state[key] ~= value then
 				dirty = true
+				break
 			end
 		end
 		if not dirty then
 			return
+		end
+		local nextState = table.clone(state)
+		for key, value in partial do
+			nextState[key] = if value == Store.None then nil else value
 		end
 		local previous = state
 		state = table.freeze(nextState)

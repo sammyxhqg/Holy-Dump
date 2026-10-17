@@ -28,6 +28,9 @@ local controllers = {
 	require(Controllers.CloudSeaController),
 	require(Controllers.TutorialController),
 	require(Controllers.BossController),
+	-- Laternental: Laterne, Geisterglas, Glocken, Kerzen, Rollkürbisse, Geister, Besen; Boss Kürbert
+	require(Controllers.HollowController),
+	require(Controllers.KuerbertController),
 	require(Controllers.DeathController),
 	require(Controllers.CoopController),
 	require(Controllers.DragonController),

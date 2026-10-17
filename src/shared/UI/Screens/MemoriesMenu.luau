@@ -1,12 +1,15 @@
 --!strict
 -- "Erinnerungen": Liste aller Cutscenes. Schon gesehene lassen sich noch
--- einmal abspielen, die anderen bleiben ein Geheimnis ("???").
+-- einmal abspielen, die anderen bleiben ein Geheimnis ("???"). Szenen der Event-Welten
+-- (Laternental) stehen erst da, wenn man sie gesehen hat. Wer im Laternental war, findet
+-- darunter "Grusellas Tagebuch": die gefundenen Seiten zum Nachlesen.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
 local Cutscenes = require(Shared.Config.Cutscenes)
+local Levels = require(Shared.Config.Levels)
 local Theme = require(Shared.Theme)
 
 local Button = require(Shared.UI.Components.Button)
@@ -28,6 +31,60 @@ local sorted = table.clone(Cutscenes.List)
 table.sort(sorted, function(a, b)
 	return a.Order < b.Order
 end)
+
+-- Tagebuchseiten: die Botschaften der Event-Welten (Laternental), in Level-Reihenfolge
+local DIARY_WORLD = 10
+local pages: { Levels.LevelDef } = {}
+for _, def in Levels.List do
+	if def.World == DIARY_WORLD and def.HasMessage then
+		table.insert(pages, def)
+	end
+end
+table.sort(pages, function(a, b)
+	return a.Order < b.Order
+end)
+
+local function Page(props: { Index: number, Order: number, Text: string?, LockedText: string })
+	local found = props.Text ~= nil
+	return e("Frame", {
+		BackgroundColor3 = Theme.Colors.EnamelDeep,
+		BackgroundTransparency = 0.25,
+		Size = UDim2.new(1, 0, 0, if found then 104 else 56),
+		LayoutOrder = props.Index,
+	}, {
+		Corner = e("UICorner", { CornerRadius = UDim.new(0, Theme.Radius.M) }),
+		Rim = e("UIStroke", {
+			Color = Color3.fromRGB(255, 150, 60),
+			Thickness = 1.5,
+			Transparency = if found then 0.4 else 0.8,
+		}),
+		Icon = e(Icon, {
+			Name = if found then Levels.Worlds[DIARY_WORLD].MessageIcon else "Lock",
+			Color = if found then Color3.fromRGB(255, 170, 80) else Theme.Colors.CreamMuted,
+			Tint = true,
+			Size = UDim2.fromOffset(30, 30),
+			Position = UDim2.fromOffset(20, if found then 18 else 13),
+		}),
+		Number = e(Label, {
+			Text = tostring(props.Order),
+			Font = Theme.Fonts.Display,
+			TextSize = Theme.TextSize.Tiny,
+			TextColor3 = Theme.Colors.CreamMuted,
+			Size = UDim2.fromOffset(30, 18),
+			Position = UDim2.fromOffset(20, if found then 50 else 38),
+		}),
+		Text = e(Label, {
+			Text = props.Text or props.LockedText,
+			Font = Theme.Fonts.BodyBold,
+			TextSize = Theme.TextSize.Tiny + 1,
+			TextColor3 = if found then Theme.Colors.StarPale else Theme.Colors.CreamMuted,
+			XAlignment = Enum.TextXAlignment.Left,
+			Wrapped = true,
+			Size = UDim2.new(1, -90, 1, -16),
+			Position = UDim2.fromOffset(66, 8),
+		}),
+	})
+end
 
 local function Row(props: {
 	Index: number,
@@ -97,10 +154,15 @@ local function MemoriesMenu(props: Props)
 
 	local rows: { [string]: any } = {}
 	for index, def in sorted do
+		local seen = progress.snapshot.Cutscenes[def.Id] == true
+		-- (Szenen der Event-Welten bleiben unsichtbar, bis man sie erlebt hat)
+		if def.World and not seen then
+			continue
+		end
 		rows[def.Id] = e(Row, {
 			Index = index + 1,
 			Title = t(def.TitleKey),
-			Seen = progress.snapshot.Cutscenes[def.Id] == true,
+			Seen = seen,
 			WatchText = t("memories.watch"),
 			LockedText = t("memories.locked"),
 			OnWatch = function()
@@ -109,6 +171,34 @@ local function MemoriesMenu(props: Props)
 				task.spawn(CutscenePlayer.play, def.Id, true)
 			end,
 		})
+	end
+
+	-- Grusellas Tagebuch: sobald man im Laternental war (ein Level begonnen oder eine Szene gesehen)
+	local visited = false
+	for _, def in Levels.List do
+		if def.World == DIARY_WORLD and progress.snapshot.Levels[def.Id] ~= nil then
+			visited = true
+		end
+	end
+	if visited and #pages > 0 then
+		rows.DiaryTitle = e(Label, {
+			Text = t("memories.diary"),
+			Font = Theme.Fonts.Display,
+			TextSize = Theme.TextSize.Small + 2,
+			TextColor3 = Color3.fromRGB(255, 170, 80),
+			XAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, 0, 0, 40),
+			LayoutOrder = 1000,
+		})
+		for index, def in pages do
+			local own = progress.snapshot.Levels[def.Id]
+			rows["Diary_" .. def.Id] = e(Page, {
+				Index = 1000 + index,
+				Order = index,
+				Text = if own and own.Message then t(def.MessageKey) else nil,
+				LockedText = t("memories.diary.locked"),
+			})
+		end
 	end
 
 	return e(Modal, {

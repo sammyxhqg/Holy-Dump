@@ -37,7 +37,15 @@ export type TradeState = {
 	result: { Success: boolean, Reason: string }?,
 }
 
-local CLOSE_REASONS = { Done = true, Cancelled = true, Left = true, Storage = true, Changed = true }
+local CLOSE_REASONS = {
+	Done = true,
+	Cancelled = true,
+	Left = true,
+	Storage = true,
+	Changed = true,
+	Full = true,
+	Invalid = true,
+}
 
 local TradeController = {}
 
@@ -132,8 +140,11 @@ local function onState(payload: { [string]: any })
 			outgoing = Store.None,
 			result = Store.None,
 		})
-		-- der Tausch beginnt: das Fenster geht von selbst auf
-		if first and AppStore:get().phase == "Lobby" then
+		-- der Tausch beginnt: das Fenster geht von selbst auf (auch auf der Weltkarte – dort
+		-- gibt es keinen Weg zum Trading-Platz, ohne Fenster bliebe der Tausch unsichtbar hängen)
+		local phase = AppStore:get().phase
+		if first and (phase == "Lobby" or phase == "Map") then
+			AudioController.play("Open") -- (wie jedes Menü, das sich öffnet)
 			AppStore:set({ modal = "Trade" })
 		end
 	elseif kind == "Closed" then
@@ -167,6 +178,21 @@ function TradeController.start()
 		if now ~= allowed then
 			allowed = now
 			act("Allow", now)
+		end
+	end)
+
+	-- Das Fenster verschwindet, weil der Spieler die Sternwarte verlässt (Weltkarte, Insel,
+	-- Reise, Abblende): der Tausch bricht ab, statt unsichtbar weiterzulaufen
+	AppStore.Changed:Connect(function(state, previous)
+		local session = TradeController.Store:get().session
+		if
+			session
+			and not session.Executing
+			and previous.modal == "Trade"
+			and state.modal ~= "Trade"
+			and (state.phase ~= previous.phase or state.travel ~= nil or state.fade == true)
+		then
+			TradeController.cancel()
 		end
 	end)
 

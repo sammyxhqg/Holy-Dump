@@ -1,54 +1,49 @@
 --!strict
--- Übernimmt im Ziel-Place den mitgebrachten Ladebildschirm (Teleport-GUI) und
--- blendet ihn aus, sobald der Place bereit ist (Attribut "SF_Ready" am
--- LocalPlayer, gesetzt vom Level- bzw. Lobby-Ablauf). Wird von den
--- ReplicatedFirst-Skripten beider Places aufgerufen.
+-- Absprache zwischen dem Beitritts-Ladebildschirm (ReplicatedFirst, Skript "Loading" aus
+-- src/first – er übernimmt auch den mitgebrachten Teleport-Bildschirm) und dem Spielablauf.
+-- Alles über Attribute am LocalPlayer, weil ReplicatedFirst vor diesem Modul läuft:
+--
+--   SF_Joining    true, solange der Ladebildschirm steht (der Title Screen wartet darauf,
+--                 siehe UI/Hooks/useJoinDone)
+--   SF_Preloaded  true, sobald das Vorladen fertig ist oder seine Frist abgelaufen ist
+--   SF_Ready      vom Spielablauf gesetzt (markReady): der Spieler soll jetzt etwas sehen –
+--                 der Ladebildschirm blendet aus, sobald auch das Vorladen fertig ist
 
 local Players = game:GetService("Players")
-local ReplicatedFirst = game:GetService("ReplicatedFirst")
-local TweenService = game:GetService("TweenService")
 
 local READY_ATTRIBUTE = "SF_Ready"
-local TIMEOUT = 45
-local FADE_TIME = 0.6
+local JOINING_ATTRIBUTE = "SF_Joining"
+local PRELOADED_ATTRIBUTE = "SF_Preloaded"
 
 local ArrivalScreen = {}
 
 ArrivalScreen.ReadyAttribute = READY_ATTRIBUTE
-
-function ArrivalScreen.adopt(gui: ScreenGui?)
-	if not gui then
-		return
-	end
-	local player = Players.LocalPlayer
-	gui.DisplayOrder = 100
-	gui.Parent = player:WaitForChild("PlayerGui")
-	ReplicatedFirst:RemoveDefaultLoadingScreen()
-
-	local deadline = os.clock() + TIMEOUT
-	while not player:GetAttribute(READY_ATTRIBUTE) and os.clock() < deadline do
-		task.wait(0.1)
-	end
-
-	-- Wurzel ist eine CanvasGroup (siehe UI/Screens/LoadingScreen)
-	local root = gui:FindFirstChildWhichIsA("CanvasGroup", true)
-	if root then
-		-- wie beim Einblenden: der Himmel weitet sich, während er verblasst
-		local info = TweenInfo.new(FADE_TIME, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-		local zoom = root:FindFirstChild("Zoom")
-		if zoom and zoom:IsA("UIScale") then
-			TweenService:Create(zoom, info, { Scale = 1.08 }):Play()
-		end
-		local tween = TweenService:Create(root, info, { GroupTransparency = 1 })
-		tween:Play()
-		tween.Completed:Wait()
-	end
-	gui:Destroy()
-end
+ArrivalScreen.JoiningAttribute = JOINING_ATTRIBUTE
+ArrivalScreen.PreloadedAttribute = PRELOADED_ATTRIBUTE
 
 -- Vom Spielablauf aufrufen, sobald der Spieler etwas sehen soll
 function ArrivalScreen.markReady()
 	Players.LocalPlayer:SetAttribute(READY_ATTRIBUTE, true)
+end
+
+-- Steht der Beitritts-Ladebildschirm noch?
+function ArrivalScreen.isJoining(): boolean
+	return Players.LocalPlayer:GetAttribute(JOINING_ATTRIBUTE) == true
+end
+
+-- Wartet (höchstens timeout Sekunden), bis das Vorladen beim Beitritt fertig ist. Kehrt
+-- sofort zurück, wenn gar kein Ladebildschirm steht (z. B. nächstes Level im selben Server).
+-- Das Level nutzt das, damit seine Zeit erst läuft, wenn alles geladen ist.
+function ArrivalScreen.awaitPreload(timeout: number?)
+	local player = Players.LocalPlayer
+	local deadline = os.clock() + (timeout or 25)
+	while
+		player:GetAttribute(JOINING_ATTRIBUTE) == true
+		and player:GetAttribute(PRELOADED_ATTRIBUTE) ~= true
+		and os.clock() < deadline
+	do
+		task.wait(0.1)
+	end
 end
 
 return ArrivalScreen

@@ -614,6 +614,46 @@
     "hash": "",
     "type": "Mesh"
   },
+  "Batty_CrEye": {
+    "assetId": "132589073184917",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Batty_CrPink": {
+    "assetId": "122121608488721",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Batty_CrStitch": {
+    "assetId": "101075845910448",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Batty_CrThread": {
+    "assetId": "86604863466162",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Batty_CrWhite": {
+    "assetId": "76378445627950",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Batty_HcBatty": {
+    "assetId": "98767149836980",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Batty_HcBattyDark": {
+    "assetId": "79873513065917",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Batty_HcBattyWing": {
+    "assetId": "99655884719547",
+    "hash": "",
+    "type": "Mesh"
+  },
   "Beacon_CrEye": {
     "assetId": "78174321925181",
     "hash": "",
@@ -1166,6 +1206,46 @@
   },
   "Bloom_CrWhite": {
     "assetId": "89907350326645",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Boo_CrEye": {
+    "assetId": "118656262441323",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Boo_CrPink": {
+    "assetId": "80475959973970",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Boo_CrThread": {
+    "assetId": "86253912218961",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Boo_CrWhite": {
+    "assetId": "92247379136392",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Boo_HcBoo": {
+    "assetId": "82448559026688",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Boo_HcBooGlow": {
+    "assetId": "135175937002261",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Boo_HcBooStar": {
+    "assetId": "100622197451247",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Boo_HcBooTrim": {
+    "assetId": "87995597218379",
     "hash": "",
     "type": "Mesh"
   },
@@ -2909,6 +2989,96 @@
     "hash": "",
     "type": "Mesh"
   },
+  "GrusellaBroom_GbBrass": {
+    "assetId": "99884629798682",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GrusellaBroom_GbLight": {
+    "assetId": "131586996139824",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GrusellaBroom_GbStraw": {
+    "assetId": "73765828428239",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GrusellaBroom_GbTrim": {
+    "assetId": "102860275373575",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "GrusellaBroom_GbWood": {
+    "assetId": "93400782130859",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Grusella_GbBrass": {
+    "assetId": "74085158662714",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Grusella_GbLight": {
+    "assetId": "75757773937737",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Grusella_GbStraw": {
+    "assetId": "105831711687180",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Grusella_GbTrim": {
+    "assetId": "73238564966834",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Grusella_GbWood": {
+    "assetId": "135525723929068",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Grusella_GrusellaBag": {
+    "assetId": "90098572577418",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Grusella_GrusellaBagGlow": {
+    "assetId": "111933693259450",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Grusella_GrusellaBody": {
+    "assetId": "94149640716389",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Grusella_GrusellaHair": {
+    "assetId": "137114463063080",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Grusella_GrusellaHandL": {
+    "assetId": "87276805903561",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Grusella_GrusellaHandR": {
+    "assetId": "96867691772396",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Grusella_GrusellaHat": {
+    "assetId": "120578035444853",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Grusella_GrusellaHead": {
+    "assetId": "130656486360398",
+    "hash": "",
+    "type": "Mesh"
+  },
   "HangingCage_CageGold": {
     "assetId": "107090499619078",
     "hash": "",
@@ -3019,6 +3189,56 @@
     "hash": "",
     "type": "Mesh"
   },
+  "Hexa_CrEye": {
+    "assetId": "104003269637103",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Hexa_CrGold": {
+    "assetId": "121907020973366",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Hexa_CrPink": {
+    "assetId": "92743158043604",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Hexa_CrThread": {
+    "assetId": "114491740341570",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Hexa_CrWhite": {
+    "assetId": "109721982952616",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Hexa_CrWood": {
+    "assetId": "100466399246557",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Hexa_HcHexa": {
+    "assetId": "76915794114565",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Hexa_HcHexaHat": {
+    "assetId": "76769061890903",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Hexa_HcHexaStraw": {
+    "assetId": "77187218466812",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Hexa_HcHexaTrim": {
+    "assetId": "115719393266868",
+    "hash": "",
+    "type": "Mesh"
+  },
   "HillIsletL_HillEarth": {
     "assetId": "129282474621568",
     "hash": "",
@@ -3059,6 +3279,2131 @@
     "hash": "",
     "type": "Mesh"
   },
+  "HollowArenaCore_HlCastleStone": {
+    "assetId": "111654471116839",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaCore_HlCastleStoneDark": {
+    "assetId": "88911522100095",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaCore_HlEmblemStone": {
+    "assetId": "124679763059033",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaCore_HlRock": {
+    "assetId": "121478547454326",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaCore_HlViolet": {
+    "assetId": "75292591707445",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRim_HlBrass": {
+    "assetId": "123214299564445",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRim_HlCastleRoof": {
+    "assetId": "129978660528748",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRim_HlCastleStoneDark": {
+    "assetId": "125329406387985",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRim_HlCastleStone_1": {
+    "assetId": "111519436981455",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRim_HlCastleStone_2": {
+    "assetId": "77574607646696",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRim_HlClothOrange": {
+    "assetId": "135239784714579",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRim_HlClothViolet": {
+    "assetId": "86494063718609",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRim_HlGlow": {
+    "assetId": "104633291775870",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRim_HlRock": {
+    "assetId": "81736020938639",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRim_HlWindow": {
+    "assetId": "88442960728502",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRim_HwFlesh": {
+    "assetId": "72442726318278",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRim_HwPumpkin": {
+    "assetId": "74798237623302",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRim_HwStem": {
+    "assetId": "99647189385433",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRing_HlCastleStone": {
+    "assetId": "136119903803708",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRing_HlCastleStoneDark": {
+    "assetId": "103711174593564",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRing_HlRock": {
+    "assetId": "125671154077072",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowArenaRing_HlViolet": {
+    "assetId": "140394490938486",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBat_HollowBatBody": {
+    "assetId": "121800640139458",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBat_HollowBatEye": {
+    "assetId": "137349566609771",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBat_HollowBatFang": {
+    "assetId": "95202510111303",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBat_HollowBatPink": {
+    "assetId": "123009518596552",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBat_HollowBatWingL": {
+    "assetId": "109943899249761",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBat_HollowBatWingR": {
+    "assetId": "73412800631744",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBellBlockOrange_HlBellBlockOrange": {
+    "assetId": "109642012460595",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBellBlockOrange_HlBellOrange": {
+    "assetId": "92749484339780",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBellBlockOrange_HlIron": {
+    "assetId": "112966626687783",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBellBlockViolet_HlBellBlockViolet": {
+    "assetId": "74724155563874",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBellBlockViolet_HlBellViolet": {
+    "assetId": "80932366522806",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBellBlockViolet_HlIron": {
+    "assetId": "95069565563881",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBell_HlBark": {
+    "assetId": "73182964352080",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBell_HlBell": {
+    "assetId": "114150124456439",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBell_HlBellButton": {
+    "assetId": "127577920069580",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBell_HlBellGlow": {
+    "assetId": "108876665311601",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBell_HlIron": {
+    "assetId": "105124759887295",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBell_HlStone": {
+    "assetId": "98949795730210",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBell_HlWood": {
+    "assetId": "118359955159781",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBell_HwPumpkin": {
+    "assetId": "132294509444466",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBell_HwStem": {
+    "assetId": "97503344494156",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogBackdrop_HlBark": {
+    "assetId": "77829368624364",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogBackdrop_HlBogMist": {
+    "assetId": "77469032971893",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogBackdrop_HlFlame": {
+    "assetId": "80534254945057",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogBackdrop_HlShadowFar": {
+    "assetId": "89040513762661",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogBackdrop_HlWax": {
+    "assetId": "123059384808455",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogBackdrop_HlWaxViolet": {
+    "assetId": "103075461155479",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogFaller_HlBark": {
+    "assetId": "91578208502229",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogFaller_HlBogMoss": {
+    "assetId": "82678700068545",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogFaller_HlPeat": {
+    "assetId": "104690908049841",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogFaller_HlPuddle": {
+    "assetId": "113359480152145",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogFaller_HlReed": {
+    "assetId": "106844795352609",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HlBark": {
+    "assetId": "101278633804124",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HlBogMist": {
+    "assetId": "120728236313137",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HlBogMoss": {
+    "assetId": "120409579880140",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HlCattail": {
+    "assetId": "83981154873279",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HlFlame": {
+    "assetId": "75803185868383",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HlGlow": {
+    "assetId": "120999133384135",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HlLily": {
+    "assetId": "140604926600007",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HlPeat": {
+    "assetId": "112883306074256",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HlPuddle": {
+    "assetId": "73365320837238",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HlReed": {
+    "assetId": "134237868844165",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HlRock": {
+    "assetId": "89610228243504",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HlWax": {
+    "assetId": "140375457931520",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HlWaxViolet": {
+    "assetId": "127052659180712",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HwFlesh": {
+    "assetId": "87811284407642",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HwPumpkin": {
+    "assetId": "97418330965706",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletL_HwStem": {
+    "assetId": "112158245975798",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HlBark": {
+    "assetId": "72920897264526",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HlBogMist": {
+    "assetId": "131104722304645",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HlBogMoss": {
+    "assetId": "136965946977786",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HlCattail": {
+    "assetId": "99664718951502",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HlFlame": {
+    "assetId": "136386467350619",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HlGlow": {
+    "assetId": "105485700522300",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HlLily": {
+    "assetId": "109433921924132",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HlPeat": {
+    "assetId": "108207280119062",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HlPuddle": {
+    "assetId": "101367425818592",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HlReed": {
+    "assetId": "77834461537465",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HlRock": {
+    "assetId": "124043516747539",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HlWax": {
+    "assetId": "118595177262416",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HlWaxViolet": {
+    "assetId": "80323862699268",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HwFlesh": {
+    "assetId": "132903167297800",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HwPumpkin": {
+    "assetId": "81608278178922",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletM_HwStem": {
+    "assetId": "107273605043416",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HlBark": {
+    "assetId": "99744196832155",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HlBogMist": {
+    "assetId": "85551904974296",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HlBogMoss": {
+    "assetId": "84935616549191",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HlCattail": {
+    "assetId": "97461245665188",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HlFlame": {
+    "assetId": "75636231060710",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HlGlow": {
+    "assetId": "116169625779316",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HlLily": {
+    "assetId": "124261181423396",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HlPeat": {
+    "assetId": "121238042582725",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HlPuddle": {
+    "assetId": "76271712379747",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HlReed": {
+    "assetId": "137528614484983",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HlRock": {
+    "assetId": "85995201381684",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HlWax": {
+    "assetId": "102942338224005",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HlWaxViolet": {
+    "assetId": "96099018567206",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HwFlesh": {
+    "assetId": "111360961605124",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HwPumpkin": {
+    "assetId": "124254057321290",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogIsletS_HwStem": {
+    "assetId": "101095683844839",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogPool_HlBogMoss": {
+    "assetId": "111685966633789",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogPool_HlBogWater": {
+    "assetId": "133217386416105",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogPool_HlCattail": {
+    "assetId": "122897299187935",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogPool_HlLily": {
+    "assetId": "123109001915980",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogPool_HlPeat": {
+    "assetId": "123711733546006",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogPool_HlReed": {
+    "assetId": "118553915568245",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogPool_HlStone": {
+    "assetId": "124691969353928",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogRaft_HlBark": {
+    "assetId": "82688876075705",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogRaft_HlCattail": {
+    "assetId": "79756929078172",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogRaft_HlGlow": {
+    "assetId": "84325028912995",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogRaft_HlIron": {
+    "assetId": "133891250192109",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogRaft_HlReed": {
+    "assetId": "139898825659965",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogRaft_HlStraw": {
+    "assetId": "134888087660863",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogTree_HlBark": {
+    "assetId": "125755705586700",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogTree_HlBogMoss": {
+    "assetId": "131807684567392",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogTree_HlFlame": {
+    "assetId": "121362449195688",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogTree_HlGlow": {
+    "assetId": "121836210135765",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogTree_HlIron": {
+    "assetId": "119276797664844",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogTree_HlWax": {
+    "assetId": "85855723478427",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBogTree_HlWaxViolet": {
+    "assetId": "101912016341387",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HlBrass": {
+    "assetId": "103560770168660",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HlCastleRoof": {
+    "assetId": "127784241305602",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HlCastleStoneDark_1": {
+    "assetId": "109730915732782",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HlCastleStoneDark_2": {
+    "assetId": "134327049686622",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HlCastleStone_1": {
+    "assetId": "99193904697279",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HlCastleStone_2": {
+    "assetId": "129395054249512",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HlClothOrange": {
+    "assetId": "76506870053654",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HlClothViolet": {
+    "assetId": "92747299998891",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HlEmblemStone": {
+    "assetId": "100887965815644",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HlGlow": {
+    "assetId": "90279294282262",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HlRock": {
+    "assetId": "124896991301628",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HlViolet": {
+    "assetId": "139514991541777",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HlWindow": {
+    "assetId": "80705518767408",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HwFlesh": {
+    "assetId": "122635151856152",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HwPumpkin": {
+    "assetId": "126344244082267",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBossArena_HwStem": {
+    "assetId": "90261142064457",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBroomPad_HlBark": {
+    "assetId": "89266403282102",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBroomPad_HlBroomRune": {
+    "assetId": "123765740302492",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBroomPad_HlClothOrange": {
+    "assetId": "115493717041434",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBroomPad_HlClothViolet": {
+    "assetId": "124757604748326",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBroomPad_HlGlow": {
+    "assetId": "136479041458007",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBroomPad_HlIron": {
+    "assetId": "83837623264729",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBroomPad_HlRackBroom": {
+    "assetId": "133469259315065",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBroomPad_HlRackHandle": {
+    "assetId": "76078269931270",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowBroomPad_HlWood": {
+    "assetId": "132821978242106",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCandleCluster_HlBark": {
+    "assetId": "139849651069368",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCandleCluster_HlBogMoss": {
+    "assetId": "96208188279491",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCandleCluster_HlFlame": {
+    "assetId": "74871339499534",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCandleCluster_HlWax": {
+    "assetId": "99109768800843",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCandleCluster_HlWaxViolet": {
+    "assetId": "82586535214908",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCandleStack_HlBark": {
+    "assetId": "101726198710129",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCandleStack_HlFlame": {
+    "assetId": "76723041179376",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCandleStack_HlWax": {
+    "assetId": "84303480292734",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCandleStack_HlWaxPool": {
+    "assetId": "108235745862970",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCandleStack_HlWaxViolet": {
+    "assetId": "109866783413382",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFaller_HlCastleStone": {
+    "assetId": "98070253151446",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFaller_HlRock": {
+    "assetId": "98980745407206",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFaller_HlViolet": {
+    "assetId": "83751358599758",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFar_HlBark": {
+    "assetId": "115304978639670",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFar_HlBrass": {
+    "assetId": "98940648078607",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFar_HlCastleRoof": {
+    "assetId": "71283254769550",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFar_HlGlow": {
+    "assetId": "79157116144680",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFar_HlMist": {
+    "assetId": "78986658360915",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFar_HlRock": {
+    "assetId": "116302213809711",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFar_HlShadowFar": {
+    "assetId": "130098984995025",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFar_HlStone": {
+    "assetId": "83673456423958",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFar_HlViolet": {
+    "assetId": "105256772760244",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFar_HlWindow": {
+    "assetId": "106510568077283",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFar_HwFlesh": {
+    "assetId": "121059308562802",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFar_HwPumpkin": {
+    "assetId": "108985757710770",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleFar_HwStem": {
+    "assetId": "104826207356647",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleGateway_HlBark": {
+    "assetId": "137939780363674",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleGateway_HlBrass": {
+    "assetId": "92700483310822",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleGateway_HlCastleRoof": {
+    "assetId": "118753432071936",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleGateway_HlCastleStone": {
+    "assetId": "128523967803663",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleGateway_HlCastleStoneDark": {
+    "assetId": "119431498992159",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleGateway_HlClothViolet": {
+    "assetId": "100426426439749",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleGateway_HlGlow": {
+    "assetId": "81138958948680",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleGateway_HlIron": {
+    "assetId": "116485551518976",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleGateway_HlWindow": {
+    "assetId": "113734758702221",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleGateway_HwFlesh": {
+    "assetId": "107147192153952",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleGateway_HwPumpkin": {
+    "assetId": "88879073686569",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleGateway_HwStem": {
+    "assetId": "78020816879034",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletL_HlCastleStone": {
+    "assetId": "86635235893933",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletL_HlCastleStoneDark": {
+    "assetId": "119700117365039",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletL_HlEmblemStone": {
+    "assetId": "109303645178120",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletL_HlGlow": {
+    "assetId": "102797766287163",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletL_HlIron": {
+    "assetId": "91746689554797",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletL_HlIvy": {
+    "assetId": "140235101534830",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletL_HlMist": {
+    "assetId": "103453958106331",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletL_HlRock": {
+    "assetId": "99064992900041",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletL_HlWindow": {
+    "assetId": "110303858895178",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletM_HlCastleStone": {
+    "assetId": "72909961861449",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletM_HlCastleStoneDark": {
+    "assetId": "109518838100250",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletM_HlEmblemStone": {
+    "assetId": "120952832897047",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletM_HlGlow": {
+    "assetId": "135290460694164",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletM_HlIron": {
+    "assetId": "87444915798357",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletM_HlIvy": {
+    "assetId": "115350283151287",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletM_HlMist": {
+    "assetId": "94579220773141",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletM_HlRock": {
+    "assetId": "111332848880130",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletM_HlWindow": {
+    "assetId": "118288539433129",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletS_HlCastleStone": {
+    "assetId": "104238866883815",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletS_HlCastleStoneDark": {
+    "assetId": "71709492439147",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletS_HlGlow": {
+    "assetId": "72960968943093",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletS_HlIron": {
+    "assetId": "101799814723366",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletS_HlIvy": {
+    "assetId": "121870911543971",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletS_HlMist": {
+    "assetId": "101352783976397",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletS_HlRock": {
+    "assetId": "87593476808418",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleIsletS_HlWindow": {
+    "assetId": "131421681764711",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleMover_HlCastleStone": {
+    "assetId": "96781653406717",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleMover_HlCastleStoneDark": {
+    "assetId": "124312403458811",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleMover_HlEmblemStone": {
+    "assetId": "126696813019766",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleMover_HlGlow": {
+    "assetId": "71430848773267",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleMover_HlIron": {
+    "assetId": "140564269395747",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleMover_HlRock": {
+    "assetId": "92332304549423",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleMover_HlVine": {
+    "assetId": "96235775616465",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleMover_HlViolet": {
+    "assetId": "136241503043710",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleMover_HwFlesh": {
+    "assetId": "104279681021510",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleMover_HwPumpkin": {
+    "assetId": "78845137582558",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleMover_HwStem": {
+    "assetId": "126061632001305",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleStair_HlCastleStone": {
+    "assetId": "109157900130637",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleStair_HlCastleStoneDark": {
+    "assetId": "93152725747811",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleStair_HlRock": {
+    "assetId": "100318963837136",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleStep_HlCastleStone": {
+    "assetId": "86482489277993",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleStep_HlCastleStoneDark": {
+    "assetId": "95428652124831",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleStep_HlEmblemStone": {
+    "assetId": "116725333297933",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleStep_HlIron": {
+    "assetId": "84277984688760",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleStep_HlRock": {
+    "assetId": "132667768172792",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleTower_HlBrass": {
+    "assetId": "133562363593497",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleTower_HlCastleRoof": {
+    "assetId": "95610810439938",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleTower_HlCastleStone": {
+    "assetId": "109981492981590",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleTower_HlCastleStoneDark": {
+    "assetId": "122984324149265",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleTower_HlClothViolet": {
+    "assetId": "124594965728449",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleTower_HlIron": {
+    "assetId": "137215136726757",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleTower_HlWindow": {
+    "assetId": "88812144625672",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleTower_HwPumpkin": {
+    "assetId": "114581310119560",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleTower_HwStem": {
+    "assetId": "99668434056982",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleWall_HlCastleStone": {
+    "assetId": "95467506900433",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleWall_HlCastleStoneDark": {
+    "assetId": "122855677435860",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleWall_HlClothViolet": {
+    "assetId": "123755858613283",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleWall_HlIron": {
+    "assetId": "132958061179693",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleWall_HlIvy": {
+    "assetId": "113631981185608",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleWall_HlWindow": {
+    "assetId": "139921056741817",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCastleWall_HwPumpkin": {
+    "assetId": "72122359559826",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCauldron_HlBark": {
+    "assetId": "131448172948667",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCauldron_HlCauldronBrew": {
+    "assetId": "74451214987020",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCauldron_HlFlame": {
+    "assetId": "139340782025121",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCauldron_HlIron": {
+    "assetId": "77117809249334",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCauldron_HlStone": {
+    "assetId": "118216485474638",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCauldron_HlWood": {
+    "assetId": "91968319143242",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowChimneyStep_HlBark": {
+    "assetId": "105882899263260",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowChimneyStep_HlBrick": {
+    "assetId": "113263472788051",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowChimneyStep_HlGlow": {
+    "assetId": "139174515926077",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowChimneyStep_HlIron": {
+    "assetId": "123391139469150",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowChimneyStep_HlShingle": {
+    "assetId": "109606394766574",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowChimneyStep_HlStone": {
+    "assetId": "100825161924288",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCornSheaf_HlCornHusk": {
+    "assetId": "76788310618840",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCornSheaf_HlGlow": {
+    "assetId": "77402431857895",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCornSheaf_HlStraw": {
+    "assetId": "78379091369888",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCornSheaf_HwFlesh": {
+    "assetId": "113849841377670",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCornSheaf_HwPumpkin": {
+    "assetId": "139912527523349",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowCornSheaf_HwStem": {
+    "assetId": "75701105286704",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowDiaryPage_HollowDiaryGlow": {
+    "assetId": "75542245876785",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowDiaryPage_HollowDiaryInk": {
+    "assetId": "122488556855691",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowDiaryPage_HollowDiaryPaper": {
+    "assetId": "83342915777041",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowDiaryPage_HollowDiaryRibbon": {
+    "assetId": "124014630240924",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowDiaryPage_HollowDiarySeal": {
+    "assetId": "78056703567131",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowDormerStep_HlBark": {
+    "assetId": "123812473755563",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowDormerStep_HlIron": {
+    "assetId": "136345794543958",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowDormerStep_HlPlaster": {
+    "assetId": "105297219294505",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowDormerStep_HlShingle": {
+    "assetId": "127811881420213",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowDormerStep_HlShingleRust": {
+    "assetId": "133732206589829",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowDormerStep_HlWindow": {
+    "assetId": "82096077767818",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowDormerStep_HlWood": {
+    "assetId": "139126015043189",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldFence_HlBark": {
+    "assetId": "110584943149692",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldFence_HlGlow": {
+    "assetId": "129326973972738",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldFence_HlIron": {
+    "assetId": "118366873935540",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldFence_HlVine": {
+    "assetId": "96842619153213",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldFence_HlWood": {
+    "assetId": "123170115176488",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldFence_HwLeaf": {
+    "assetId": "126030584939830",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldFence_HwPumpkin": {
+    "assetId": "126909383547410",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldFence_HwStem": {
+    "assetId": "99259594965998",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletL_HlBark": {
+    "assetId": "93717422237892",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletL_HlEarth": {
+    "assetId": "83615067478248",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletL_HlGlow": {
+    "assetId": "90399517815079",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletL_HlLeafFall": {
+    "assetId": "120769280205726",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletL_HlLeafRust": {
+    "assetId": "97386576076104",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletL_HlMist": {
+    "assetId": "104864790408136",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletL_HlRock": {
+    "assetId": "103629552353928",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletL_HlSod": {
+    "assetId": "71098284706205",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletL_HlStone": {
+    "assetId": "97715128719799",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletL_HlStraw": {
+    "assetId": "86502362040478",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletL_HlVine": {
+    "assetId": "108016330814944",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletL_HwFlesh": {
+    "assetId": "119893025279751",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletL_HwPumpkin": {
+    "assetId": "117334550929988",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletL_HwStem": {
+    "assetId": "136733094472935",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletM_HlBark": {
+    "assetId": "105209058661067",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletM_HlEarth": {
+    "assetId": "109020843413126",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletM_HlGlow": {
+    "assetId": "113208274554202",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletM_HlLeafFall": {
+    "assetId": "105420058022951",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletM_HlLeafRust": {
+    "assetId": "81845764101948",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletM_HlMist": {
+    "assetId": "139309595710126",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletM_HlRock": {
+    "assetId": "86891542066634",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletM_HlSod": {
+    "assetId": "88971454421103",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletM_HlStone": {
+    "assetId": "79513922460124",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletM_HlStraw": {
+    "assetId": "100795822554304",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletM_HlVine": {
+    "assetId": "83423896015574",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletM_HwFlesh": {
+    "assetId": "76343908735086",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletM_HwPumpkin": {
+    "assetId": "114821427383214",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletM_HwStem": {
+    "assetId": "105946555092842",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletS_HlBark": {
+    "assetId": "111539554348703",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletS_HlEarth": {
+    "assetId": "74670056607875",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletS_HlGlow": {
+    "assetId": "108674914641132",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletS_HlLeafFall": {
+    "assetId": "123344000384025",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletS_HlLeafRust": {
+    "assetId": "74436350091704",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletS_HlMist": {
+    "assetId": "119025426314167",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletS_HlRock": {
+    "assetId": "117851196617037",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletS_HlSod": {
+    "assetId": "113257782899852",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletS_HlStone": {
+    "assetId": "95835416044545",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletS_HlStraw": {
+    "assetId": "137193752484188",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletS_HlVine": {
+    "assetId": "130942231925841",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletS_HwFlesh": {
+    "assetId": "81178142121290",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletS_HwPumpkin": {
+    "assetId": "96739221751190",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFieldIsletS_HwStem": {
+    "assetId": "101603499112073",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFogBush_HlBark": {
+    "assetId": "85638336642502",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFogBush_HlBushLeaf": {
+    "assetId": "79687527568922",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFogBush_HlViolet": {
+    "assetId": "136473282386499",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowFogBush_HlWoodMist": {
+    "assetId": "115974536137818",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGate_HlGateBark": {
+    "assetId": "120635683175019",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGate_HlGateFace": {
+    "assetId": "100277601356097",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGate_HlGateLantern": {
+    "assetId": "75040072609750",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGate_HlGateRunes": {
+    "assetId": "137483947534770",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGate_HlIron": {
+    "assetId": "96957254384985",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGate_HlShadow": {
+    "assetId": "116708180771904",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGate_HlStone": {
+    "assetId": "127840575250997",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGate_HlVine": {
+    "assetId": "120913964251808",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGate_HlWeb": {
+    "assetId": "110749260114863",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGate_HwFlesh": {
+    "assetId": "96504175491534",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGate_HwLeaf": {
+    "assetId": "72860494945615",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGate_HwPumpkin": {
+    "assetId": "102848860668086",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGate_HwStem": {
+    "assetId": "130258693451945",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGate_Portal": {
+    "assetId": "99055929616589",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGhostGlassL_HlGhostGlass": {
+    "assetId": "136646934667927",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGhostGlassL_HlGhostVein": {
+    "assetId": "132171270691787",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGhostGlassM_HlGhostGlass": {
+    "assetId": "100918710691246",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGhostGlassM_HlGhostVein": {
+    "assetId": "78733539174148",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGhostGlassS_HlGhostGlass": {
+    "assetId": "121792382953282",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGhostGlassS_HlGhostVein": {
+    "assetId": "72296390905454",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGhostTree_HlBark": {
+    "assetId": "89379356140701",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGhostTree_HlGhostBark": {
+    "assetId": "84211048311728",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGhostTree_HlGlow": {
+    "assetId": "109157548443129",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGhostTree_HlIron": {
+    "assetId": "73181879256928",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGhostTree_HlMoss": {
+    "assetId": "117777963185584",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGhostTree_HlShroomCap": {
+    "assetId": "80866522697172",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGhostTree_HlShroomStalk": {
+    "assetId": "127651333200148",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGhostTree_HlViolet": {
+    "assetId": "75642342827855",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGlowShrooms_HlMoss": {
+    "assetId": "108186630550582",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGlowShrooms_HlShroomCap": {
+    "assetId": "94336464541366",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGlowShrooms_HlShroomStalk": {
+    "assetId": "138913185910845",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGlowShrooms_HlStone": {
+    "assetId": "128572802262596",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowGlowShrooms_HlViolet": {
+    "assetId": "130815995790595",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHangLantern_HlGlow": {
+    "assetId": "76119746159461",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHangLantern_HlIron": {
+    "assetId": "131846463126288",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHangLantern_HlMoss": {
+    "assetId": "128890396534263",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHangLantern_HlRoot": {
+    "assetId": "128789313114847",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHangLantern_HlShroomCap": {
+    "assetId": "101809545099618",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHangLantern_HlShroomStalk": {
+    "assetId": "122159439288188",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHangLantern_HlStone": {
+    "assetId": "129877171668730",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHangLantern_HlViolet": {
+    "assetId": "75193026476086",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayRaft_HlBark": {
+    "assetId": "138549627375646",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayRaft_HlStraw": {
+    "assetId": "104730114969707",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayRaft_HlWood": {
+    "assetId": "121463012554293",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayRoll_HlBark": {
+    "assetId": "125287109349087",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayRoll_HlStraw": {
+    "assetId": "136722819078224",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayStack_HlBark": {
+    "assetId": "99178376776014",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayStack_HlIron": {
+    "assetId": "98265856897427",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayStack_HlStraw": {
+    "assetId": "78446701506753",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayStack_HlWood": {
+    "assetId": "77192681455776",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayStack_HwPumpkin": {
+    "assetId": "106807368183331",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayStack_HwStem": {
+    "assetId": "104510394012660",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayStep_HlBark": {
+    "assetId": "87370888524587",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayStep_HlStraw": {
+    "assetId": "81134469382534",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayWagon_HlBark": {
+    "assetId": "76473703151832",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayWagon_HlGlow": {
+    "assetId": "71829337943271",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayWagon_HlIron": {
+    "assetId": "84522841256730",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayWagon_HlStraw": {
+    "assetId": "95224434179007",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowHayWagon_HlWood": {
+    "assetId": "75821492587543",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLanternPost_HlBark": {
+    "assetId": "133548826714889",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLanternPost_HlIron": {
+    "assetId": "106100154064815",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLanternPost_HlLanternLight": {
+    "assetId": "107659493325545",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLanternPost_HlStone": {
+    "assetId": "126839923180955",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLanternPost_HlStraw": {
+    "assetId": "95421724182281",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLanternPost_HwFlesh": {
+    "assetId": "100925094892488",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLanternPost_HwPumpkin": {
+    "assetId": "92879543862969",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLanternPost_HwStem": {
+    "assetId": "71540494328164",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouseTall_HlBark": {
+    "assetId": "120855085509342",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouseTall_HlBrass": {
+    "assetId": "76967204696321",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouseTall_HlBrick": {
+    "assetId": "108717098402546",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouseTall_HlClothViolet": {
+    "assetId": "125247773342787",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouseTall_HlMist": {
+    "assetId": "122105754228077",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouseTall_HlPlaster": {
+    "assetId": "138560937477109",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouseTall_HlShingleRust": {
+    "assetId": "115582509911164",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouseTall_HlStone": {
+    "assetId": "111545304680785",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouseTall_HlWindow": {
+    "assetId": "109753222691863",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouseTall_HlWood": {
+    "assetId": "98156055929247",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouse_HlBark": {
+    "assetId": "80773815628879",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouse_HlBrick": {
+    "assetId": "109259174414271",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouse_HlGlow": {
+    "assetId": "133484998514363",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouse_HlIron": {
+    "assetId": "73053713166834",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouse_HlMist": {
+    "assetId": "132290800723207",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouse_HlPlaster": {
+    "assetId": "76223671503730",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouse_HlShingle": {
+    "assetId": "118025813728959",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouse_HlStone": {
+    "assetId": "90553340139115",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouse_HlWindow": {
+    "assetId": "127887429375319",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouse_HlWood": {
+    "assetId": "106071752463260",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouse_HwFlesh": {
+    "assetId": "126465587444780",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouse_HwPumpkin": {
+    "assetId": "74037564368980",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLeanHouse_HwStem": {
+    "assetId": "96810711388717",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLilyStep_HlBark": {
+    "assetId": "95831874109625",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLilyStep_HlFlame": {
+    "assetId": "99335910834742",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLilyStep_HlLily": {
+    "assetId": "136334149842263",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLilyStep_HlLilyBloom": {
+    "assetId": "90510389588219",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowLilyStep_HlLilyVein": {
+    "assetId": "129954108983218",
+    "hash": "",
+    "type": "Mesh"
+  },
   "HollowLog_BarkCut": {
     "assetId": "129908137400464",
     "hash": "",
@@ -3076,6 +5421,1246 @@
   },
   "HollowLog_ShroomStem": {
     "assetId": "137309031904945",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapCastle_HlBark": {
+    "assetId": "93660975797588",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapCastle_HlBrass": {
+    "assetId": "133095875342456",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapCastle_HlCastleRoof": {
+    "assetId": "80451346366682",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapCastle_HlCastleStone": {
+    "assetId": "99981155769172",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapCastle_HlGlow": {
+    "assetId": "132805153581368",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapCastle_HlMist": {
+    "assetId": "82888096379394",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapCastle_HlRock": {
+    "assetId": "94937817791908",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapCastle_HlStone": {
+    "assetId": "97796841712815",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapCastle_HlWindow": {
+    "assetId": "114306498307263",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapCastle_HwFlesh": {
+    "assetId": "102064397179151",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapCastle_HwPumpkin": {
+    "assetId": "78781182421092",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapCastle_HwStem": {
+    "assetId": "76042118907731",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleB_HlGlow": {
+    "assetId": "112910906246239",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleB_HlIron": {
+    "assetId": "123027614212321",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleB_HlLeafPale": {
+    "assetId": "74501655766605",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleB_HlMoss": {
+    "assetId": "84256496292213",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleB_HlRock": {
+    "assetId": "109519358480433",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleB_HlRoot": {
+    "assetId": "76952604489546",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleB_HlShroomCap": {
+    "assetId": "123780224703362",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleB_HlStone": {
+    "assetId": "109290648805076",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleB_HlViolet": {
+    "assetId": "131171541801470",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleB_HlWoodMist": {
+    "assetId": "88236759197187",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HlBark": {
+    "assetId": "89453128824521",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HlBogMist": {
+    "assetId": "93299762926716",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HlBogMoss": {
+    "assetId": "114897102535716",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HlCattail": {
+    "assetId": "82344999861256",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HlFlame": {
+    "assetId": "114002778394876",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HlGlow": {
+    "assetId": "120647365826470",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HlLily": {
+    "assetId": "71045306293364",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HlPeat": {
+    "assetId": "115443313294396",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HlPuddle": {
+    "assetId": "92683056657198",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HlReed": {
+    "assetId": "100483833257551",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HlRock": {
+    "assetId": "118241508214955",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HlWax": {
+    "assetId": "122067415835747",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HlWaxViolet": {
+    "assetId": "120190393760648",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HwFlesh": {
+    "assetId": "90522154055430",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HwPumpkin": {
+    "assetId": "77571170100905",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleC_HwStem": {
+    "assetId": "88535493315913",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleHub_HlBark": {
+    "assetId": "112360879489393",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleHub_HlEarth": {
+    "assetId": "104432173079919",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleHub_HlGlow": {
+    "assetId": "101861584094327",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleHub_HlLeafFall": {
+    "assetId": "94590363397825",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleHub_HlLeafRust": {
+    "assetId": "118869255074436",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleHub_HlMist": {
+    "assetId": "134722173890356",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleHub_HlRock": {
+    "assetId": "78907461012507",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleHub_HlSod": {
+    "assetId": "80354307187763",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleHub_HlStone": {
+    "assetId": "120665153545664",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleHub_HlStraw": {
+    "assetId": "127965592506347",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleHub_HlVine": {
+    "assetId": "101333800750559",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleHub_HwFlesh": {
+    "assetId": "125322004569523",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleHub_HwPumpkin": {
+    "assetId": "127038282584246",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleHub_HwStem": {
+    "assetId": "88740472442885",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleL_HlBark": {
+    "assetId": "137102798646124",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleL_HlEarth": {
+    "assetId": "104346790986932",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleL_HlGlow": {
+    "assetId": "85005259052272",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleL_HlLeafFall": {
+    "assetId": "89201922023407",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleL_HlLeafRust": {
+    "assetId": "137638866231433",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleL_HlMist": {
+    "assetId": "95139762848649",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleL_HlRock": {
+    "assetId": "93620438313554",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleL_HlSod": {
+    "assetId": "139413366535851",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleL_HlStone": {
+    "assetId": "84194144818169",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleL_HlStraw": {
+    "assetId": "81395066564811",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleL_HlVine": {
+    "assetId": "110927742306785",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleL_HwFlesh": {
+    "assetId": "122640840963104",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleL_HwPumpkin": {
+    "assetId": "110275614517650",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsleL_HwStem": {
+    "assetId": "97436592789984",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsle_HlBark": {
+    "assetId": "134627935014336",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsle_HlEarth": {
+    "assetId": "80108595525700",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsle_HlGlow": {
+    "assetId": "72823171619701",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsle_HlLeafFall": {
+    "assetId": "98905541193955",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsle_HlLeafRust": {
+    "assetId": "111959456504534",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsle_HlMist": {
+    "assetId": "77094451847090",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsle_HlRock": {
+    "assetId": "83170317207565",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsle_HlSod": {
+    "assetId": "114336190897271",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsle_HlStone": {
+    "assetId": "103421498824094",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsle_HlStraw": {
+    "assetId": "102209697372946",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsle_HlVine": {
+    "assetId": "99904773751491",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsle_HwFlesh": {
+    "assetId": "126299900924184",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsle_HwPumpkin": {
+    "assetId": "84212658905134",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMapIsle_HwStem": {
+    "assetId": "79364113709982",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMeltCandle_HlBark": {
+    "assetId": "95539186338511",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMeltCandle_HlIron": {
+    "assetId": "80404322839614",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMeltCandle_HlMeltFlame": {
+    "assetId": "122809737923807",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMeltCandle_HlMeltPool": {
+    "assetId": "91608646430549",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowMeltCandle_HlMeltWax": {
+    "assetId": "137088285880062",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinChute_HlBark": {
+    "assetId": "74423384266032",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinChute_HlGlow": {
+    "assetId": "72175419724104",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinChute_HlIron": {
+    "assetId": "103599178273435",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinChute_HlStraw": {
+    "assetId": "108522362312784",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinChute_HlWood": {
+    "assetId": "73336286574857",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinChute_HwFlesh": {
+    "assetId": "93414438315580",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinChute_HwLeaf": {
+    "assetId": "130292066816187",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinChute_HwPumpkin": {
+    "assetId": "76822812015751",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinChute_HwStem": {
+    "assetId": "122032664696866",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinMoon_HlCloud": {
+    "assetId": "98613840264608",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinMoon_HlFlame": {
+    "assetId": "77676556354022",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinMoon_HlGlow": {
+    "assetId": "121847041470129",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinMoon_HlMoonPumpkin": {
+    "assetId": "100398425707421",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinMoon_HlShadowFar": {
+    "assetId": "93978613994870",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinMoon_HlViolet": {
+    "assetId": "84862305618357",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinMoon_HwFlesh": {
+    "assetId": "88800111188990",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinMoon_HwLeaf": {
+    "assetId": "88463783272081",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinMoon_HwStem": {
+    "assetId": "135295545744527",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinPatch_HlEarth": {
+    "assetId": "113637743462368",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinPatch_HlGlow": {
+    "assetId": "76702952542734",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinPatch_HlVine": {
+    "assetId": "95490238419357",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinPatch_HlWood": {
+    "assetId": "123491922759170",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinPatch_HwFlesh": {
+    "assetId": "96243040617018",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinPatch_HwLeaf": {
+    "assetId": "140675392499524",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinPatch_HwPumpkin": {
+    "assetId": "98700180367796",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowPumpkinPatch_HwStem": {
+    "assetId": "86853902717886",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowReeds_HlCattail": {
+    "assetId": "122261354365552",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowReeds_HlPeat": {
+    "assetId": "128816773426214",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowReeds_HlReed": {
+    "assetId": "123119466679035",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRollPumpkin_HlRollFace": {
+    "assetId": "74004708147313",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRollPumpkin_HlRollPumpkin": {
+    "assetId": "126755359676478",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRollPumpkin_HwFlesh": {
+    "assetId": "103647162256630",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRollPumpkin_HwStem": {
+    "assetId": "128197465737625",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofFaller_HlBark": {
+    "assetId": "92035202770770",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofFaller_HlIron": {
+    "assetId": "116450411930517",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofFaller_HlShingle": {
+    "assetId": "132815394886010",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofFaller_HlWood": {
+    "assetId": "72543811455289",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletL_HlBark": {
+    "assetId": "108753871561973",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletL_HlBrick": {
+    "assetId": "116375365997204",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletL_HlGlow": {
+    "assetId": "71884632857502",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletL_HlIron": {
+    "assetId": "104778221259683",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletL_HlMist": {
+    "assetId": "125003352440978",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletL_HlPlaster": {
+    "assetId": "104439285658924",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletL_HlRock": {
+    "assetId": "103127366969926",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletL_HlShingle": {
+    "assetId": "120321529231883",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletL_HlStone": {
+    "assetId": "120108767749003",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletL_HlWindow": {
+    "assetId": "119052558782103",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletL_HlWood": {
+    "assetId": "112040046516696",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletM_HlBark": {
+    "assetId": "108274298519738",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletM_HlBrick": {
+    "assetId": "114011437976829",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletM_HlGlow": {
+    "assetId": "128483393797975",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletM_HlIron": {
+    "assetId": "137379032803962",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletM_HlMist": {
+    "assetId": "125809752543696",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletM_HlPlaster": {
+    "assetId": "105252807197523",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletM_HlRock": {
+    "assetId": "81815475510704",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletM_HlShingle": {
+    "assetId": "137580844628540",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletM_HlStone": {
+    "assetId": "108792589449609",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletM_HlWindow": {
+    "assetId": "75528126728324",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletM_HlWood": {
+    "assetId": "91320052544815",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletS_HlBark": {
+    "assetId": "116113661644603",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletS_HlBrick": {
+    "assetId": "90862053952339",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletS_HlGlow": {
+    "assetId": "75997136692248",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletS_HlIron": {
+    "assetId": "106872143547786",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletS_HlMist": {
+    "assetId": "135586682039431",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletS_HlPlaster": {
+    "assetId": "127489277319221",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletS_HlRock": {
+    "assetId": "79471658723281",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletS_HlShingle": {
+    "assetId": "123172687666055",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletS_HlStone": {
+    "assetId": "76614086700947",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletS_HlWindow": {
+    "assetId": "96327316839819",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofIsletS_HlWood": {
+    "assetId": "104460285874871",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofMover_HlBark": {
+    "assetId": "113203937600546",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofMover_HlGlow": {
+    "assetId": "105041739803710",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofMover_HlIron": {
+    "assetId": "102704102406990",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofMover_HlShingle": {
+    "assetId": "82780859218896",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofMover_HlShingleRust": {
+    "assetId": "103085887122177",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofMover_HlWindow": {
+    "assetId": "126407087681394",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRoofMover_HlWood": {
+    "assetId": "111588155573412",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRootStep_HlMoss": {
+    "assetId": "70732775651507",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRootStep_HlRock": {
+    "assetId": "99181241420401",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRootStep_HlRoot": {
+    "assetId": "119127130727880",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowRootStep_HlViolet": {
+    "assetId": "136923239954028",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowShroomStep_HlRoot": {
+    "assetId": "139030069903627",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowShroomStep_HlShroomCap": {
+    "assetId": "81483831741562",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowShroomStep_HlShroomStalk": {
+    "assetId": "92519755983838",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowShroomStep_HlViolet": {
+    "assetId": "129523630449340",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowSkyCloudS_HlCloud": {
+    "assetId": "127735254830122",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowSkyCloud_HlCloud": {
+    "assetId": "71098941172691",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowTowerStep_HlCastleStone": {
+    "assetId": "111696139691975",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowTowerStep_HlCastleStoneDark": {
+    "assetId": "88982203843269",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowTowerStep_HlIron": {
+    "assetId": "119940842739746",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowTowerStep_HlRock": {
+    "assetId": "85155248696282",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowTowerStep_HlWindow": {
+    "assetId": "76695603708170",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowVillageBackdrop_HlBark": {
+    "assetId": "88900646460613",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowVillageBackdrop_HlBrick": {
+    "assetId": "103182106105518",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowVillageBackdrop_HlIron": {
+    "assetId": "94599790207516",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowVillageBackdrop_HlMist": {
+    "assetId": "74847199520036",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowVillageBackdrop_HlPlaster": {
+    "assetId": "77992952878215",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowVillageBackdrop_HlShadowFar": {
+    "assetId": "112735674454243",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowVillageBackdrop_HlShingle": {
+    "assetId": "115889069899665",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowVillageBackdrop_HlShingleRust": {
+    "assetId": "71020997615721",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowVillageBackdrop_HlStone": {
+    "assetId": "78641549530937",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowVillageBackdrop_HlWindow": {
+    "assetId": "87615216322072",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowVillageBackdrop_HlWood": {
+    "assetId": "139197067058891",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWashLine_HlBark": {
+    "assetId": "134689047459092",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWashLine_HlClothGreen": {
+    "assetId": "101257731885449",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWashLine_HlClothOrange": {
+    "assetId": "134227972165120",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWashLine_HlClothPale": {
+    "assetId": "86469690798807",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWashLine_HlClothViolet": {
+    "assetId": "128273243421438",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWashLine_HlStone": {
+    "assetId": "94046058090901",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWashLine_HlWood": {
+    "assetId": "97430529075720",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWeathervane_HlBark": {
+    "assetId": "138129714024599",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWeathervane_HlBrass": {
+    "assetId": "124097440434361",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWeathervane_HlIron": {
+    "assetId": "134546605589636",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWeathervane_HlShingle": {
+    "assetId": "118129282679160",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWisp_HollowWispCore": {
+    "assetId": "93731607380576",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWisp_HollowWispEye": {
+    "assetId": "138524475568174",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWisp_HollowWispFlame": {
+    "assetId": "76359773370131",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodBackdrop_HlBark": {
+    "assetId": "123686404817311",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodBackdrop_HlGhostBark": {
+    "assetId": "119867101443040",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodBackdrop_HlGlow": {
+    "assetId": "89104174545354",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodBackdrop_HlIron": {
+    "assetId": "131924543901518",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodBackdrop_HlShadowFar": {
+    "assetId": "107797160599796",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodBackdrop_HlViolet": {
+    "assetId": "100082723822653",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodBackdrop_HlWoodMist": {
+    "assetId": "75579709755133",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodFaller_HlGhostBark": {
+    "assetId": "109887253662569",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodFaller_HlMoss": {
+    "assetId": "120034934154479",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodFaller_HlRoot": {
+    "assetId": "138458455856771",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodFaller_HlShroomCap": {
+    "assetId": "95624061183479",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodFaller_HlViolet": {
+    "assetId": "85332791662269",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletL_HlGlow": {
+    "assetId": "115465210947621",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletL_HlIron": {
+    "assetId": "130886195257716",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletL_HlLeafPale": {
+    "assetId": "76636048886841",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletL_HlMoss": {
+    "assetId": "83367735060365",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletL_HlRock": {
+    "assetId": "71426254979950",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletL_HlRoot": {
+    "assetId": "121163490326503",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletL_HlShroomCap": {
+    "assetId": "89455117482265",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletL_HlStone": {
+    "assetId": "77488147326971",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletL_HlViolet": {
+    "assetId": "113693825075215",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletL_HlWoodMist": {
+    "assetId": "134469135625484",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletM_HlGlow": {
+    "assetId": "112653359350229",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletM_HlIron": {
+    "assetId": "114901499078071",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletM_HlLeafPale": {
+    "assetId": "70564505882542",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletM_HlMoss": {
+    "assetId": "132275146492169",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletM_HlRock": {
+    "assetId": "104059730943301",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletM_HlRoot": {
+    "assetId": "78845919355576",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletM_HlShroomCap": {
+    "assetId": "140183682914995",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletM_HlStone": {
+    "assetId": "81684835655371",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletM_HlViolet": {
+    "assetId": "129436066093328",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletM_HlWoodMist": {
+    "assetId": "138179424745919",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletS_HlLeafPale": {
+    "assetId": "88482547733588",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletS_HlMoss": {
+    "assetId": "98720553329959",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletS_HlRock": {
+    "assetId": "130183043376485",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletS_HlRoot": {
+    "assetId": "122145665036616",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletS_HlShroomCap": {
+    "assetId": "135196347764803",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletS_HlStone": {
+    "assetId": "85199326146966",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletS_HlViolet": {
+    "assetId": "82920844529555",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodIsletS_HlWoodMist": {
+    "assetId": "114905325548692",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodMover_HlGlow": {
+    "assetId": "76446247093734",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodMover_HlIron": {
+    "assetId": "83437638903931",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodMover_HlMoss": {
+    "assetId": "93298693478450",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodMover_HlRock": {
+    "assetId": "101664619085049",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodMover_HlRoot": {
+    "assetId": "72973225125709",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HollowWoodMover_HlViolet": {
+    "assetId": "119671233679845",
     "hash": "",
     "type": "Mesh"
   },
@@ -3634,6 +7219,316 @@
     "hash": "",
     "type": "Mesh"
   },
+  "HwArch_HwBrass": {
+    "assetId": "118237782918659",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwArch_HwFlesh": {
+    "assetId": "84817768383558",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwArch_HwGlow": {
+    "assetId": "111745882037849",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwArch_HwIron": {
+    "assetId": "87805245431209",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwArch_HwPumpkin": {
+    "assetId": "122498282503393",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwArch_HwStem": {
+    "assetId": "98906605257848",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwArch_HwStraw": {
+    "assetId": "128999563549145",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwArch_HwWeb": {
+    "assetId": "95621010271894",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwArch_HwWoodDark": {
+    "assetId": "107714750951251",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwBanner_HwCloth": {
+    "assetId": "87887086414539",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwBanner_HwClothOrange": {
+    "assetId": "140463264758545",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwBanner_HwGlow": {
+    "assetId": "92999598199604",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwBanner_HwIron": {
+    "assetId": "70648224112191",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwBanner_HwStone": {
+    "assetId": "76562465849321",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwBanner_HwStraw": {
+    "assetId": "120566221618611",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwBanner_HwWoodDark": {
+    "assetId": "120908243919310",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwBatSwarm_HwShadow": {
+    "assetId": "123692010231213",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwCandles_HwFlame": {
+    "assetId": "137086725983766",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwCandles_HwStone": {
+    "assetId": "102890044826066",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwCandles_HwWax": {
+    "assetId": "127877485076741",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwCauldron_HwBrew": {
+    "assetId": "116297161861366",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwCauldron_HwFlame": {
+    "assetId": "129436119036986",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwCauldron_HwIron": {
+    "assetId": "79880641502852",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwCauldron_HwWood": {
+    "assetId": "109370896890441",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwCauldron_HwWoodDark": {
+    "assetId": "72921322885174",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwLanternPost_HwFlesh": {
+    "assetId": "101274551677115",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwLanternPost_HwGlow": {
+    "assetId": "85553901306667",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwLanternPost_HwIron": {
+    "assetId": "96481091481934",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwLanternPost_HwPumpkin": {
+    "assetId": "99078321182553",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwLanternPost_HwStem": {
+    "assetId": "79410555328247",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwLanternPost_HwWood": {
+    "assetId": "85582754398664",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwLanternPost_HwWoodDark": {
+    "assetId": "124906730780529",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinL_HwFlame": {
+    "assetId": "71764327663481",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinL_HwFlesh": {
+    "assetId": "110731101042106",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinL_HwGlow": {
+    "assetId": "118955426519975",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinL_HwLeaf": {
+    "assetId": "136781800189489",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinL_HwPumpkin": {
+    "assetId": "132523639762420",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinL_HwStem": {
+    "assetId": "128408896957512",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinL_HwWax": {
+    "assetId": "105241656934247",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinM_HwFlesh": {
+    "assetId": "72091278768846",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinM_HwGlow": {
+    "assetId": "91620495870785",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinM_HwLeaf": {
+    "assetId": "96741082346136",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinM_HwPumpkin": {
+    "assetId": "103371190619512",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinM_HwStem": {
+    "assetId": "135745865141998",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinS_HwFlesh": {
+    "assetId": "100874656417816",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinS_HwGlow": {
+    "assetId": "99702190358938",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinS_HwPumpkin": {
+    "assetId": "96676395512594",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinS_HwStem": {
+    "assetId": "92034979509377",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinStack_HwBrass": {
+    "assetId": "91300262350958",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinStack_HwClothOrange": {
+    "assetId": "119589795305241",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinStack_HwClothViolet": {
+    "assetId": "131169974237938",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinStack_HwFlesh": {
+    "assetId": "92055945222725",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinStack_HwGlow": {
+    "assetId": "106160160918547",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwPumpkinStack_HwPumpkin": {
+    "assetId": "133132713707002",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwScarecrow_HwBrass": {
+    "assetId": "138004956466728",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwScarecrow_HwClothOrange": {
+    "assetId": "136708785316859",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwScarecrow_HwClothViolet": {
+    "assetId": "132268389312106",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwScarecrow_HwGlow": {
+    "assetId": "97979094559932",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwScarecrow_HwSack": {
+    "assetId": "79318504537649",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwScarecrow_HwStraw": {
+    "assetId": "98907468234807",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwScarecrow_HwWood": {
+    "assetId": "92391043941766",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "HwWebCorner_HwWeb": {
+    "assetId": "80343830815884",
+    "hash": "",
+    "type": "Mesh"
+  },
   "IslandMain_Grass": {
     "assetId": "133754454423556",
     "hash": "",
@@ -3994,6 +7889,26 @@
     "hash": "",
     "type": "Mesh"
   },
+  "IsleCauldron_HwBrew": {
+    "assetId": "85571444295554",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IsleCauldron_HwFlame": {
+    "assetId": "115655125111237",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IsleCauldron_HwIron": {
+    "assetId": "78347031179825",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IsleCauldron_HwStone": {
+    "assetId": "131461992348127",
+    "hash": "",
+    "type": "Mesh"
+  },
   "IsleCrystal_DfCrystalGlow": {
     "assetId": "71212154014202",
     "hash": "",
@@ -4136,6 +8051,31 @@
   },
   "IsleGate_DnWood": {
     "assetId": "79854049090701",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IsleGhostLamp_HwGhostGlass": {
+    "assetId": "95247471826739",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IsleGhostLamp_HwGlow": {
+    "assetId": "71849567658812",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IsleGhostLamp_HwIron": {
+    "assetId": "94384849384466",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IsleGhostLamp_HwStone": {
+    "assetId": "135665542212732",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IsleGhostLamp_HwWoodDark": {
+    "assetId": "84572538999212",
     "hash": "",
     "type": "Mesh"
   },
@@ -4381,6 +8321,51 @@
   },
   "IslePondlet_DnWood": {
     "assetId": "111562370222865",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslePumpkinLantern_HwFlesh": {
+    "assetId": "93284709833050",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslePumpkinLantern_HwGlow": {
+    "assetId": "102710501939585",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslePumpkinLantern_HwPumpkin": {
+    "assetId": "128175016051980",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslePumpkinLantern_HwStem": {
+    "assetId": "85829682289840",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslePumpkinLantern_HwStraw": {
+    "assetId": "109491795696422",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslePumpkinPatch_HwLeaf": {
+    "assetId": "78488281740688",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslePumpkinPatch_HwPumpkin": {
+    "assetId": "129607806237326",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslePumpkinPatch_HwSoil": {
+    "assetId": "86376047371938",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "IslePumpkinPatch_HwStem": {
+    "assetId": "132129457697542",
     "hash": "",
     "type": "Mesh"
   },
@@ -4881,6 +8866,56 @@
   },
   "Knight_CrWood": {
     "assetId": "134768929175419",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Kuerbert_KuerbertArmL": {
+    "assetId": "71257627665646",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Kuerbert_KuerbertArmR": {
+    "assetId": "107097787866269",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Kuerbert_KuerbertBody": {
+    "assetId": "95036169933830",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Kuerbert_KuerbertCore": {
+    "assetId": "117217032571936",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Kuerbert_KuerbertFace": {
+    "assetId": "93700861489179",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Kuerbert_KuerbertHead": {
+    "assetId": "137810405008928",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Kuerbert_KuerbertLegL": {
+    "assetId": "123568625734293",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Kuerbert_KuerbertLegR": {
+    "assetId": "111389486255916",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Kuerbert_KuerbertLid": {
+    "assetId": "112239375848808",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Kuerbert_KuerbertVines": {
+    "assetId": "104396508155044",
     "hash": "",
     "type": "Mesh"
   },
@@ -6434,6 +10469,391 @@
     "hash": "",
     "type": "Mesh"
   },
+  "PumpkinArch_PkCloth": {
+    "assetId": "71604803118799",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinArch_PkClothWarm": {
+    "assetId": "81780167134094",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinArch_PkGlow": {
+    "assetId": "71153690559257",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinArch_PkPumpkin": {
+    "assetId": "111219709033803",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinArch_PkStraw": {
+    "assetId": "122480727683119",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinArch_PkWood": {
+    "assetId": "76431403688347",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinBackdrop_PkGlow": {
+    "assetId": "76511797700924",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinBackdrop_PkMist": {
+    "assetId": "118909456566379",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinBackdrop_PkPumpkin": {
+    "assetId": "97707172176983",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinBackdrop_PkShadow": {
+    "assetId": "88260998357621",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinBackdrop_PkVine": {
+    "assetId": "98823165021032",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinBlinker_PkGhostGlass": {
+    "assetId": "107767138412587",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinBlinker_PkGlow": {
+    "assetId": "116714491995054",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinBlinker_PkIron": {
+    "assetId": "102050971372564",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinBlinker_PkWood": {
+    "assetId": "94200736637486",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinBouncer_PkGlow": {
+    "assetId": "99781145212405",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinBouncer_PkPad": {
+    "assetId": "98444631806296",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinBouncer_PkPumpkin": {
+    "assetId": "137633446374257",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinBouncer_PkStraw": {
+    "assetId": "129502023432390",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinBouncer_PkVine": {
+    "assetId": "112937775724033",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinFaller_PkBark": {
+    "assetId": "109195142502150",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinFaller_PkGlow": {
+    "assetId": "75269991434040",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinFaller_PkStraw": {
+    "assetId": "130997009056028",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinFaller_PkWood": {
+    "assetId": "135142028520552",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinFence_PkPumpkin": {
+    "assetId": "89129791817535",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinFence_PkVine": {
+    "assetId": "140695929871180",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinFence_PkWood": {
+    "assetId": "121525429289021",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletL_PkEarth": {
+    "assetId": "131685945882627",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletL_PkGlow": {
+    "assetId": "104783106958276",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletL_PkMist": {
+    "assetId": "91092997004941",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletL_PkPumpkin": {
+    "assetId": "139655738566525",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletL_PkRock": {
+    "assetId": "84617402002692",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletL_PkStraw": {
+    "assetId": "135462341796312",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletL_PkVine": {
+    "assetId": "104131930861343",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletM_PkEarth": {
+    "assetId": "139889675213209",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletM_PkGlow": {
+    "assetId": "83172245781266",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletM_PkMist": {
+    "assetId": "109223850318620",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletM_PkPumpkin": {
+    "assetId": "110838771460424",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletM_PkRock": {
+    "assetId": "135924965350865",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletM_PkStraw": {
+    "assetId": "137325467798405",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletM_PkVine": {
+    "assetId": "75425384511708",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletS_PkEarth": {
+    "assetId": "91565102694910",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletS_PkGlow": {
+    "assetId": "111392393934857",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletS_PkMist": {
+    "assetId": "74125350010221",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletS_PkPumpkin": {
+    "assetId": "135440083248536",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletS_PkRock": {
+    "assetId": "123612010782785",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletS_PkStraw": {
+    "assetId": "129366290859910",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinIsletS_PkVine": {
+    "assetId": "121113004517530",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinLamp_PkGlow": {
+    "assetId": "128080048211306",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinLamp_PkPumpkin": {
+    "assetId": "84998820069510",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinLamp_PkStraw": {
+    "assetId": "93717830176663",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinLamp_PkVine": {
+    "assetId": "73785773800816",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinLamp_PkWood": {
+    "assetId": "75580249380086",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinMover_PkGlow": {
+    "assetId": "95019489310158",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinMover_PkIron": {
+    "assetId": "93947093500196",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinMover_PkStraw": {
+    "assetId": "79498203952637",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinMover_PkWood": {
+    "assetId": "94873372092360",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinRotor_PkGlow": {
+    "assetId": "96457633158622",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinRotor_PkPumpkin": {
+    "assetId": "99759230249701",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinRotor_PkStraw": {
+    "assetId": "124941578928495",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinRotor_PkVine": {
+    "assetId": "97079946991784",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinStepBlock_PkIron": {
+    "assetId": "122741834070631",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinStepBlock_PkPumpkin": {
+    "assetId": "84082315965318",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinStepBlock_PkStraw": {
+    "assetId": "96613908127214",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinStepBlock_PkWood": {
+    "assetId": "117777814862913",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinStepDisc_PkGlow": {
+    "assetId": "124885152785623",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinStepDisc_PkPumpkin": {
+    "assetId": "127809633358150",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinStepDisc_PkStraw": {
+    "assetId": "110106846406525",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinStepDisc_PkVine": {
+    "assetId": "91235523895328",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinStepStump_PkBark": {
+    "assetId": "136909763457673",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinStepStump_PkPumpkin": {
+    "assetId": "77013191105361",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinStepStump_PkRock": {
+    "assetId": "98893942562582",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinStepStump_PkWood": {
+    "assetId": "137477301363115",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinTree_PkBark": {
+    "assetId": "112840811383407",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinTree_PkGlow": {
+    "assetId": "101447382650733",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinTree_PkPumpkin": {
+    "assetId": "134204505929958",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "PumpkinTree_PkStraw": {
+    "assetId": "132708956322642",
+    "hash": "",
+    "type": "Mesh"
+  },
   "Pumpkin_CrEye": {
     "assetId": "125094981911775",
     "hash": "",
@@ -7206,6 +11626,36 @@
   },
   "Shell_CrWhite": {
     "assetId": "119907432880411",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Shyling_ShylingBody": {
+    "assetId": "88828677650304",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Shyling_ShylingCheek": {
+    "assetId": "121682966777746",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Shyling_ShylingFace": {
+    "assetId": "117733307672915",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Shyling_ShylingHands": {
+    "assetId": "86087602343690",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Shyling_ShylingShine": {
+    "assetId": "90389754875210",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Shyling_ShylingTrim": {
+    "assetId": "128083669524947",
     "hash": "",
     "type": "Mesh"
   },
@@ -9024,6 +13474,46 @@
     "hash": "",
     "type": "Mesh"
   },
+  "Waxy_CrEye": {
+    "assetId": "81508597212774",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Waxy_CrPink": {
+    "assetId": "134064728807499",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Waxy_CrWhite": {
+    "assetId": "88628117655127",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Waxy_HcWaxy": {
+    "assetId": "133793894258530",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Waxy_HcWaxyDrip": {
+    "assetId": "85881826334653",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Waxy_HcWaxyFlame": {
+    "assetId": "92034676924552",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Waxy_HcWaxyLeaf": {
+    "assetId": "140724676897131",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Waxy_HcWaxyPumpkin": {
+    "assetId": "77456261432654",
+    "hash": "",
+    "type": "Mesh"
+  },
   "WeatherVane_GearBrass": {
     "assetId": "77185053543463",
     "hash": "",
@@ -9031,6 +13521,51 @@
   },
   "WheatPatch_Wheat": {
     "assetId": "113428726319605",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Willo_CrEye": {
+    "assetId": "99859871728610",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Willo_CrPink": {
+    "assetId": "85779344321346",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Willo_CrStitch": {
+    "assetId": "79095120255737",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Willo_CrThread": {
+    "assetId": "79869109128303",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Willo_CrWhite": {
+    "assetId": "116636376992338",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Willo_HcWillo": {
+    "assetId": "90935058476140",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Willo_HcWilloCap": {
+    "assetId": "136115784293634",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Willo_HcWilloFlame": {
+    "assetId": "109915063987074",
+    "hash": "",
+    "type": "Mesh"
+  },
+  "Willo_HcWilloLeaf": {
+    "assetId": "73191280744417",
     "hash": "",
     "type": "Mesh"
   },
@@ -9299,6 +13834,376 @@
     "hash": "",
     "type": "Mesh"
   },
+  "art_album": {
+    "assetId": "74138921737653",
+    "hash": "86e8e51a774a1250e373c813cd3ca8e6dce71059a72d5e91f1c3864c9998227f",
+    "type": "Image"
+  },
+  "art_arena": {
+    "assetId": "92606090874219",
+    "hash": "27e03ba620421f8ec22dd642910c12ace9fd32b8e2c25fc7dbe4ffd1316872b3",
+    "type": "Image"
+  },
+  "art_aura": {
+    "assetId": "130995056260648",
+    "hash": "d1d3e00f571bbc334cdc9e9cc8794015d98b44966a8413ab8822b1c9da81aa26",
+    "type": "Image"
+  },
+  "art_bag": {
+    "assetId": "85750581817447",
+    "hash": "90d5e8e447e3bbf8403d1786e7ba78c9e0c2b72e74ec43e864967eb79aa92274",
+    "type": "Image"
+  },
+  "art_bag_plus": {
+    "assetId": "93530997232383",
+    "hash": "8c8235ecd67fb1ba9c5f6ec7202f15f33112ce40b758d3282ffc7329e3d41058",
+    "type": "Image"
+  },
+  "art_bell": {
+    "assetId": "126846055147498",
+    "hash": "9aac21b75420153225b0d3a68363e16342df1325a3d882d118469bbad3be44f1",
+    "type": "Image"
+  },
+  "art_brush": {
+    "assetId": "93589086202189",
+    "hash": "c2daed7dc9b1084f6d651dcb49638866fd75a643383bab3a4f4f01a739165747",
+    "type": "Image"
+  },
+  "art_bug": {
+    "assetId": "126702618060879",
+    "hash": "19a472fe58d685e5ff6670b8fa7e0125f0a794b4a579c5cfa9d559261ea63fbb",
+    "type": "Image"
+  },
+  "art_calendar": {
+    "assetId": "97529057949367",
+    "hash": "7c2a9e864c4014c90fb122cb7f18f0ef86ab380d4109b7fd81757f6ca65625b5",
+    "type": "Image"
+  },
+  "art_capsule": {
+    "assetId": "82237638892671",
+    "hash": "28169869d458f6676b4552edd6655433ded4e4fc87ff878de24c4d721ecc6400",
+    "type": "Image"
+  },
+  "art_capsule_box": {
+    "assetId": "121909297903756",
+    "hash": "1ff19bc7c4c6e7682eca98aed530c8150b43769085dec6e0191ea1cf61c7d151",
+    "type": "Image"
+  },
+  "art_capsule_halloween": {
+    "assetId": "84070418755161",
+    "hash": "c74e0b8e78803d094fd674282dd70abf68fcbbebe835041a7c80979943e6125b",
+    "type": "Image"
+  },
+  "art_capsule_meadow": {
+    "assetId": "131649130275985",
+    "hash": "55a82ea1b811008c83ea7b7501baf2a5ceffff2bab88323a443f158fabb588e3",
+    "type": "Image"
+  },
+  "art_capsule_rift": {
+    "assetId": "114998835702759",
+    "hash": "d4b57d9beb965fdd4869637ed222d05e981335d5275ad6c21ee96646da3732d3",
+    "type": "Image"
+  },
+  "art_capsule_trio": {
+    "assetId": "77095423968837",
+    "hash": "fe12566be6fe6cf3dde93d960a0b687f52ceb284721e63ca2fea96a642eae7b1",
+    "type": "Image"
+  },
+  "art_code": {
+    "assetId": "108713046613935",
+    "hash": "6cfc366a144357ad249b2c88e4d473610428b471dd6927c94f78c12afeb0841f",
+    "type": "Image"
+  },
+  "art_constellation": {
+    "assetId": "119394738368758",
+    "hash": "d781a040eb24ef6d7a02108fc9efb8599dca2167ab5b201ad86a56fe27ce27de",
+    "type": "Image"
+  },
+  "art_crack": {
+    "assetId": "124628715880433",
+    "hash": "2fa762f75fa437474fa6c80d01c5da05352122ff0552d0f602d4f364f0beae9f",
+    "type": "Image"
+  },
+  "art_creature": {
+    "assetId": "102624166598049",
+    "hash": "34946d9691d1c29b14ba6c44666ca47a03c882605bdc584ebcc400233c0fee45",
+    "type": "Image"
+  },
+  "art_crown": {
+    "assetId": "125110185718269",
+    "hash": "8acaf51c2d44beb5c213a5447a5c5a3602221a5b9bcb3351181a55ee99d0d326",
+    "type": "Image"
+  },
+  "art_deco": {
+    "assetId": "123183845558758",
+    "hash": "7a46335293eb231a1e6c8c5ed4a943729294417dcdbf7f95217fcd2144b70f2a",
+    "type": "Image"
+  },
+  "art_diary": {
+    "assetId": "98526377003720",
+    "hash": "c747748bd70fb131dd08facacb083de17345541d7e499d64c69b793c256fe062",
+    "type": "Image"
+  },
+  "art_dragon": {
+    "assetId": "97046162481963",
+    "hash": "70bc7bc06adfddd40bfc301db5c0759045d1aeda1b8577786b655d8f478e8339",
+    "type": "Image"
+  },
+  "art_dust_l": {
+    "assetId": "80752594768572",
+    "hash": "9241678fe142dc6e97d24cb0b256ec88fac301df2ee9c8ecda59c7093be332b5",
+    "type": "Image"
+  },
+  "art_dust_m": {
+    "assetId": "73570071319594",
+    "hash": "cfd24ad109aba7d6029b520476502882de307ab817d5e5931be14acaa1294b74",
+    "type": "Image"
+  },
+  "art_dust_s": {
+    "assetId": "71745661034049",
+    "hash": "ea08c2a1fda670e70903168963392b9fdf9f21b9d3ef7e544f4712e761e599c7",
+    "type": "Image"
+  },
+  "art_dust_xl": {
+    "assetId": "130073675061732",
+    "hash": "58641d518616c8806c8358fd9282d1fe3adc558505a3fac06e56e056096b0aae",
+    "type": "Image"
+  },
+  "art_feather": {
+    "assetId": "93973084241597",
+    "hash": "aa0b8f9af8ca650d737cf83931cf70aeac5e06a6a7687d166999c02d037a3bb2",
+    "type": "Image"
+  },
+  "art_fire": {
+    "assetId": "131056988011847",
+    "hash": "4c2c3399b4564c296aa01d5fd9548bf947ab70eadc8b9fa5d68207e9d065901e",
+    "type": "Image"
+  },
+  "art_friends": {
+    "assetId": "111780244835068",
+    "hash": "dd71d1db068ffb006c40647a9d6bcaccb888b0d78a46454c7fd2c5b58167b9d7",
+    "type": "Image"
+  },
+  "art_gear": {
+    "assetId": "122884695327515",
+    "hash": "178b1634778981c3ab1d4af8098c6c29afe84ff1ed9ffc44191fb8995570cd76",
+    "type": "Image"
+  },
+  "art_gift": {
+    "assetId": "79475086488777",
+    "hash": "a9ae7c458c3f5a57cb02710652a369bbbbf94b37c8ebd26b583d6c04cd8e987f",
+    "type": "Image"
+  },
+  "art_hammer": {
+    "assetId": "115557876501397",
+    "hash": "05e887def4222c778aa86ee3a7f1720a2a74d5ec2da64cb7efdbdaeca7a375e3",
+    "type": "Image"
+  },
+  "art_hat": {
+    "assetId": "80643324327277",
+    "hash": "97b6e71e34efcd63cfbd7e386ab9a65eebc3d7958112f602f1bed004bfdb0700",
+    "type": "Image"
+  },
+  "art_heart": {
+    "assetId": "109165270899500",
+    "hash": "b7fc26c375a1f30d1983762ea839503f09b8fdd404912593fcf67976d192fc2f",
+    "type": "Image"
+  },
+  "art_island": {
+    "assetId": "131309821188734",
+    "hash": "7c2c64e391c4495d03a9b36411c98e77b287d42b0b126c1ef15c7efe94d12ad6",
+    "type": "Image"
+  },
+  "art_island_plus": {
+    "assetId": "108552066940165",
+    "hash": "ae0c6196fda4189e38ec291f6fabba8514085981bb4286c4b36032006c8d57b7",
+    "type": "Image"
+  },
+  "art_lantern": {
+    "assetId": "117082206687087",
+    "hash": "f9a7c4acc7865c18873f3958afd794b76bbd8b9d621e01a2b2730afb306dece2",
+    "type": "Image"
+  },
+  "art_letter": {
+    "assetId": "90337080459031",
+    "hash": "c5333c009e1a6ab41d84ffa68c5fa1a9a838b20908aeb01b9b9e9e32bf44c550",
+    "type": "Image"
+  },
+  "art_lock": {
+    "assetId": "110171390390640",
+    "hash": "9a262555b9a40951e05f0875aff1dceba2cc631d772249e57bebdc06b3fec59f",
+    "type": "Image"
+  },
+  "art_logbook": {
+    "assetId": "107319774608301",
+    "hash": "3ac1e5f4044e5176afffd4b62caa78cc3683aec8035b5a97b4009ede6c6638d0",
+    "type": "Image"
+  },
+  "art_map": {
+    "assetId": "77322406914567",
+    "hash": "e5e1c85703d59c83687f6d224e4674d6e7e02e61044735f6f68d76413f9132e4",
+    "type": "Image"
+  },
+  "art_medal": {
+    "assetId": "107700595696243",
+    "hash": "e4546042ac0ae9142f0d083f5ed8f85edb179120f44da48230a2f7fe743b929a",
+    "type": "Image"
+  },
+  "art_moon": {
+    "assetId": "136566228462005",
+    "hash": "3c85abf9c265963c62c366e66fb346470a4e030ffb4adce229c2d9678393286a",
+    "type": "Image"
+  },
+  "art_palette": {
+    "assetId": "75085728579993",
+    "hash": "b2e07b90608e5bbba05ca530c80caf6355b0c990167b6ed723aab032077a3071",
+    "type": "Image"
+  },
+  "art_pass": {
+    "assetId": "108480503211373",
+    "hash": "90106de488bef48c9ebb49a4eed5efe073f84f1240222367f2e79f345f08f99f",
+    "type": "Image"
+  },
+  "art_pass_points": {
+    "assetId": "82056415316835",
+    "hash": "39d0ee00144821f164e4e11bb5397e5cb695b4497a1185a29802090284cbab3e",
+    "type": "Image"
+  },
+  "art_pass_premium": {
+    "assetId": "81035517096240",
+    "hash": "7e26987ed5ead7e1b6f711893df928ba330b548818a9ed7f20dc76a2773b2a84",
+    "type": "Image"
+  },
+  "art_pass_tiers": {
+    "assetId": "138720773922871",
+    "hash": "b447396792ae1b59d92ac35303378eafdf24eeb803a3c17030e2dd5daec01748",
+    "type": "Image"
+  },
+  "art_pumpkin": {
+    "assetId": "122075782371518",
+    "hash": "8b0479e9e189bf64c399d4f636ecf4462980c69cb2c2ff8401e688a86f3bd17c",
+    "type": "Image"
+  },
+  "art_quest": {
+    "assetId": "84784020220032",
+    "hash": "aebb3237e8ed3f54da45041a3759570468fae6cb26a192a8d32917dbfdb8e1dd",
+    "type": "Image"
+  },
+  "art_rank_comet": {
+    "assetId": "102836730567381",
+    "hash": "7b5a7de583dd31e6bf8ed9992cf5c75a3e2d4361682f0f24426d5e183d0c67c4",
+    "type": "Image"
+  },
+  "art_rank_galaxy": {
+    "assetId": "114177504110548",
+    "hash": "2c9f8907cbdb57ef336d3c82b34e85c99df30d7f58f05fcaafecdcbf857a161a",
+    "type": "Image"
+  },
+  "art_rank_spark": {
+    "assetId": "78218857964508",
+    "hash": "c5b921104de38cda7aedcb316ec4b317f9344ac49c951d5be85645b13ac49435",
+    "type": "Image"
+  },
+  "art_rank_star": {
+    "assetId": "78754952736937",
+    "hash": "8f1ca1665668436d4ed367b0f9d9fea889f08ae5889582d43052c262b4e520bc",
+    "type": "Image"
+  },
+  "art_rank_supernova": {
+    "assetId": "91607113461391",
+    "hash": "13eae22bffd8e4622a438f64dec813201e52b96cdab4e6c1207ad9830e05f1de",
+    "type": "Image"
+  },
+  "art_rift": {
+    "assetId": "132274387382543",
+    "hash": "e63766427a81cf0345416b9981f798a1cfe7a09ae7ac185cc7c60c19ce2400c4",
+    "type": "Image"
+  },
+  "art_shard": {
+    "assetId": "106361725401371",
+    "hash": "be5c7b83765805ad9fec3cf38894fc2374614d5f4c9aecdcc1102583a6e7fa1b",
+    "type": "Image"
+  },
+  "art_shield": {
+    "assetId": "125033264892263",
+    "hash": "133c1bd546203b23dbb4a18f4bb692cd216d0b9686a1de19373a9cab234e9900",
+    "type": "Image"
+  },
+  "art_shop": {
+    "assetId": "125099550220549",
+    "hash": "933c6ddc13bec9f44133f26d38b268423137be5234a23af7b3664edead98610c",
+    "type": "Image"
+  },
+  "art_skin": {
+    "assetId": "110572053367699",
+    "hash": "ff8a74f66a27fe5d18fd0e32b9fcb250e91d76ec83983867c7857717f4cd4c63",
+    "type": "Image"
+  },
+  "art_slot": {
+    "assetId": "72723499597259",
+    "hash": "af719918885c9f366432efe62c30ec45349ae008bde82bd805339a7fc7dbc2b1",
+    "type": "Image"
+  },
+  "art_splinter": {
+    "assetId": "102994115834435",
+    "hash": "229987a741bec99df5fbaf6dba495e7ba97f7f45aed13ebb6f230160ce7cc76f",
+    "type": "Image"
+  },
+  "art_star": {
+    "assetId": "71903365520906",
+    "hash": "88b8729d635ef0ff139ef328dad62d7e845b809161e460ba403f261eb8555349",
+    "type": "Image"
+  },
+  "art_stardust": {
+    "assetId": "90685157187782",
+    "hash": "34e764b50ae77cd6792dc99e607ed47f271612019a63ac74dce4ca4264e6b122",
+    "type": "Image"
+  },
+  "art_timer": {
+    "assetId": "100029736486326",
+    "hash": "de73619e0182931b5a7abd8cb0561a09ee49d7acecba62fdf88cfb6358eaa007",
+    "type": "Image"
+  },
+  "art_title": {
+    "assetId": "71717118666011",
+    "hash": "404201871390ec4bc5b7538407ecafc87be5068b576e3512c7aff75f2b7f5826",
+    "type": "Image"
+  },
+  "art_trade": {
+    "assetId": "130032277408003",
+    "hash": "4c990ec3272aa43391c993f9d3a285ef22a6021141c24d91f44770c6103e1a88",
+    "type": "Image"
+  },
+  "art_trail": {
+    "assetId": "123848274334958",
+    "hash": "8fee609576314a17939a4013a684bc450b3f4bce578a4d040619f34a6ed3b158",
+    "type": "Image"
+  },
+  "art_trophy": {
+    "assetId": "71819119546689",
+    "hash": "9b76cfd0808751032a13721b95bec90d2d19ccfc738230a5dbfff7855a4790ea",
+    "type": "Image"
+  },
+  "art_vip": {
+    "assetId": "101436616980845",
+    "hash": "79dd85979d2f789abfdbb7f47639381ae124582630d73a9704cf3ccc9e85b579",
+    "type": "Image"
+  },
+  "art_wind": {
+    "assetId": "101847234203888",
+    "hash": "9521a0a7777c7955865fab0029b5f37c8b5830bd0d9ddb105b89f685d1ebdc04",
+    "type": "Image"
+  },
+  "art_wisp": {
+    "assetId": "137590291883377",
+    "hash": "fc3aa12a76846df26e4a04bf34cac19f7d2a48aa1cd4e02d5edc5c5015560de7",
+    "type": "Image"
+  },
+  "art_wrench": {
+    "assetId": "86998851172975",
+    "hash": "d117d1d240c9870a9fa69a1a2dee26783dd740108e29adb077d759a9fe3bf074",
+    "type": "Image"
+  },
   "cl_capsule_open": {
     "assetId": "105725020226688",
     "hash": "553780c69d7d9734e709b44a07ed11af96bda4248c1ad18ffd64612f4ef4fb65",
@@ -9384,6 +14289,31 @@
     "hash": "",
     "type": "Image"
   },
+  "face_grusella_angry": {
+    "assetId": "113715925948478",
+    "hash": "35d63514c1ff9d44fa2930b110bc11f64fd72672dfd79f3d7ec083184717b2ed",
+    "type": "Image"
+  },
+  "face_grusella_happy": {
+    "assetId": "76356497143190",
+    "hash": "c2ffb4e003169616d8bfaa0f679986055348be0f59962ab42b5a7bd6ee004448",
+    "type": "Image"
+  },
+  "face_grusella_sad": {
+    "assetId": "136247907460209",
+    "hash": "c1e63e1f5971e22857b3aad236403563f94b142e3653659bdfd5c1da4b574767",
+    "type": "Image"
+  },
+  "face_grusella_smug": {
+    "assetId": "119487021261089",
+    "hash": "b08943acf084a18864ff4641c143d855cf364b3bfe2e53bb0821cc3db8fae6e0",
+    "type": "Image"
+  },
+  "face_grusella_surprised": {
+    "assetId": "113624318951861",
+    "hash": "ea234501a02b2d51094732d122d1c5ed7a06d4f154d0ba34fb09273c504e8d67",
+    "type": "Image"
+  },
   "face_happy": {
     "assetId": "74521194551015",
     "hash": "",
@@ -9465,8 +14395,8 @@
     "type": "Image"
   },
   "fx_glow": {
-    "assetId": "140367092105474",
-    "hash": "914b361e9b24bdf279a70fd89606a589d38cf07a3b77183d7d3460a8304beee2",
+    "assetId": "103987484022403",
+    "hash": "b63abe9315e5cea99d707db7691fa10b57848c6e453bf31ac220c850bd1a584d",
     "type": "Image"
   },
   "fx_puff": {
@@ -9604,59 +14534,249 @@
     "hash": "0157028f71c57770dd5a656e8266442b1fa57e9e73edc4d9246ed474900a0c41",
     "type": "Audio"
   },
+  "hw_bat_flutter": {
+    "assetId": "135015986503548",
+    "hash": "5a287f65493980da3a425e22c6c5e29fe398d0e508f48de076f2dc1162a8512c",
+    "type": "Audio"
+  },
+  "hw_bat_hit": {
+    "assetId": "73274742056104",
+    "hash": "2c059c6d92a7528c6f39b468136ed270963175155255661aca657befecebdc13",
+    "type": "Audio"
+  },
+  "hw_bell": {
+    "assetId": "113125479496309",
+    "hash": "7ec8300c97f0e8c80fae1eb575f85b317052d4744e50dab4bb2385962e49471d",
+    "type": "Audio"
+  },
+  "hw_block_switch": {
+    "assetId": "88456630848986",
+    "hash": "7c399290218b198bfe4ceb5aacfa3b1675ed9aa9ff694fe48037f879a8c9d8e7",
+    "type": "Audio"
+  },
+  "hw_broom_pickup": {
+    "assetId": "96438991366100",
+    "hash": "91b34e42f433a2a408470e09d73bac3d237c56fbf8f01004842914fc6a79a56e",
+    "type": "Audio"
+  },
+  "hw_broom_whoosh": {
+    "assetId": "113578259377174",
+    "hash": "4346ace06121b3da07c279e4547c50a5c8ca4bbba6b5ade73c1ad40e61c88fef",
+    "type": "Audio"
+  },
+  "hw_candle_puff": {
+    "assetId": "80959682728214",
+    "hash": "76468d8f324d61b3316cda1da3e21f9a2f938c0bfec329ce2f2e660e64d4f7ea",
+    "type": "Audio"
+  },
+  "hw_candle_sink": {
+    "assetId": "123748939161520",
+    "hash": "1c62213d0864e37cc2a866610e7dfd9e2d35c86d198bf4c577dc486ffacd744a",
+    "type": "Audio"
+  },
+  "hw_cauldron": {
+    "assetId": "95606295586865",
+    "hash": "a76389e30115013b3a027f0530a3c932a7656fd244b5af84e6f7a33674c08ba2",
+    "type": "Audio"
+  },
+  "hw_frogs": {
+    "assetId": "71445047511339",
+    "hash": "6d381a149fb651407fc96627c28bb8a1400b502c58d133d1ce18e8bba070a447",
+    "type": "Audio"
+  },
+  "hw_gate_creak": {
+    "assetId": "106771265041764",
+    "hash": "c729cc130c33316e7f1ae7b941481719f2c4f3e5d3183d9fbb6929418bdeef0b",
+    "type": "Audio"
+  },
+  "hw_gate_rise": {
+    "assetId": "77225602043651",
+    "hash": "aeb0220a0a8effb1647f1397e96c7532891d48a2fc26716e4076eadf368cb7db",
+    "type": "Audio"
+  },
+  "hw_ghost_boo": {
+    "assetId": "75948864970700",
+    "hash": "f6895a41ad5c1578d1fba8c9ae857e6e322a7abbd8993e5b0deca9ed3a1169cf",
+    "type": "Audio"
+  },
+  "hw_ghost_flee": {
+    "assetId": "119177147451616",
+    "hash": "1bc0697351c9def5810a4b01d437840bfc1b411e4529346679a4ee446c396791",
+    "type": "Audio"
+  },
+  "hw_ghost_giggle": {
+    "assetId": "122494287755710",
+    "hash": "7662c080a06d9f0ae54e7e24b2740687650499d5fecab612e818cc8ddea9dd0f",
+    "type": "Audio"
+  },
+  "hw_glass_off": {
+    "assetId": "125669961390091",
+    "hash": "8fc95ba70563951cd6ffe89e62630be3671ed26156cac8c6abaa6733d256432d",
+    "type": "Audio"
+  },
+  "hw_glass_on": {
+    "assetId": "128493904806704",
+    "hash": "2a537ca1dfc0726f7d92f908da0d4523ea261f13d2a6ddc40f6cb7ba317dcdfa",
+    "type": "Audio"
+  },
+  "hw_happy_end": {
+    "assetId": "112072566553279",
+    "hash": "56597e93617d2cd30cdc293124bcdcad95d0238286e616a90d6a51843caef23b",
+    "type": "Audio"
+  },
+  "hw_kuerbert_down": {
+    "assetId": "122098610024535",
+    "hash": "7dde4b73b364e720fd24210057c5ffdaa79e877df9a76977cb782361242b5461",
+    "type": "Audio"
+  },
+  "hw_kuerbert_growl": {
+    "assetId": "108283038548924",
+    "hash": "f3253bc95cb2b2295ead0134f60f824028a782fe7b837fee55fe7be7fc31b021",
+    "type": "Audio"
+  },
+  "hw_kuerbert_hurt": {
+    "assetId": "122344714804944",
+    "hash": "8727ca922c51ba9f76d2ab5ce4c6c68ddeaba0e728aa6e54c01d993ce078ce62",
+    "type": "Audio"
+  },
+  "hw_kuerbert_stomp": {
+    "assetId": "89712101204881",
+    "hash": "32bbd472603ca0f51a917a9d4cfea143ca9a551cd17f0790b9571a67422469df",
+    "type": "Audio"
+  },
+  "hw_lantern_fade": {
+    "assetId": "94136457637723",
+    "hash": "1eac348dd7ea71d5177720cb124d6d15ab797e6d319fe85d1e1b5adcd290b374",
+    "type": "Audio"
+  },
+  "hw_lantern_lit": {
+    "assetId": "77250552145551",
+    "hash": "61397c780501988f8a3957d5247286f15e0b7fb40e790436320be253a18cbb49",
+    "type": "Audio"
+  },
+  "hw_light_suck": {
+    "assetId": "90185252750956",
+    "hash": "c8e183db32160225f0283865a59791e21daa78358f073cd9b10021f60adfe20a",
+    "type": "Audio"
+  },
+  "hw_organ_sting": {
+    "assetId": "100382604819724",
+    "hash": "c48cf320409859a948516ce3b6104c281ad058b9600ab430f7d029caf6fb226c",
+    "type": "Audio"
+  },
+  "hw_owl": {
+    "assetId": "76652479010674",
+    "hash": "33d4ad4e5f8912f11c65c3ad4a97daee952136d843f1bf6ba866e82c5f25724b",
+    "type": "Audio"
+  },
+  "hw_page_found": {
+    "assetId": "125770105963053",
+    "hash": "de474c3ea8ac0da77bda1eaa9e5a125af8a4464a2d253cf06f4e7a81deed3b94",
+    "type": "Audio"
+  },
+  "hw_pumpkin_roll": {
+    "assetId": "128857538176677",
+    "hash": "f32e7b410cefb82208e8d8efb797ac6b18395fd8734238d614cc4b59c33ef0b3",
+    "type": "Audio"
+  },
+  "hw_pumpkin_smash": {
+    "assetId": "94790488932563",
+    "hash": "a28b7af9c41ea081521ba3aebc95155f8c7a4af5520a1207d53965c18abc5c85",
+    "type": "Audio"
+  },
+  "hw_thunder": {
+    "assetId": "135028970511194",
+    "hash": "42aae1ee194829b011569689ee763f3ce32762b8c46234d2c0beb1646183b57e",
+    "type": "Audio"
+  },
+  "hw_wind_howl": {
+    "assetId": "85521697980789",
+    "hash": "c796536bdb07d67cfcd7c62256d6195841bc88450959af2dcdedb4c0f4f180a2",
+    "type": "Audio"
+  },
+  "hw_wisp_collect": {
+    "assetId": "79276303120335",
+    "hash": "b6298063a867b1dfbcdaa8546bfb9a7b9ad8a64eb0461c552043372cd6103a71",
+    "type": "Audio"
+  },
+  "hw_witch_magic": {
+    "assetId": "87969032966412",
+    "hash": "d6122eb5982386c167f7bc66b5990bda61dc725ce9d7e625a4bf5f7df86d3610",
+    "type": "Audio"
+  },
   "icon_arena": {
-    "assetId": "103075498266666",
-    "hash": "aa4a7e1395f8dab91c879e78e244dc16036368cc7614d97ff3d0debc7f49f6d3",
+    "assetId": "96212677638307",
+    "hash": "cd26f6c265ee638d0ed7147e105b1b5bc85067865131597dc0f0225a54a89771",
+    "type": "Image"
+  },
+  "icon_back": {
+    "assetId": "93860507279804",
+    "hash": "d010e1c1536324aea2cd3ebf85077228e6477a77ad4933732ba8edee72139c05",
     "type": "Image"
   },
   "icon_bag": {
-    "assetId": "107417915738813",
-    "hash": "db5d00c50ada3d0fa77e3a69cc28a196fc5da7cb318d2234d7babbe61a6e3a9a",
+    "assetId": "82919740750713",
+    "hash": "dfb1ec2c9527e9ce195e948a42519bafb9f4e99aaa65bb152cedc62338333d60",
+    "type": "Image"
+  },
+  "icon_capsule": {
+    "assetId": "107530381281112",
+    "hash": "4af7fab14c9a5a0500c6864d56daf11df722dc820562b292c4ba61e7c6d572ce",
+    "type": "Image"
+  },
+  "icon_check": {
+    "assetId": "133724180862559",
+    "hash": "076d11cffc4170ed6b82bb8499c84bdb13d5a16b7ae3112f60ccf7d9f2b69eeb",
     "type": "Image"
   },
   "icon_close": {
-    "assetId": "78944506276131",
-    "hash": "ccea9d5834375ea1b01f60a385143d12a7d3b1bc6d0b680a655a30859213ef74",
+    "assetId": "79317880405502",
+    "hash": "662dc8329767b7c343ca821f7f838fa62587d0b24dacb3f67a9f4628452b5112",
     "type": "Image"
   },
   "icon_constellation": {
-    "assetId": "128247992115338",
-    "hash": "cceb60b35de6f29d7a9c9352e9b370c24f1366ca13e234477a16a3534917f9b8",
+    "assetId": "119870381589407",
+    "hash": "7b976dde9096d9a16259559dce6fc63c104afa4dd754de361993351219e69e1a",
     "type": "Image"
   },
   "icon_crack": {
-    "assetId": "103828624999592",
-    "hash": "c366abcfc87353b683380b6671c34dd93cd5e05d5fbeafb1b21187170c556e1d",
+    "assetId": "83334141123304",
+    "hash": "c52c48287cb512daa3165c1cde17caa14db561ae9e7cfd76ba32c5d02cf32bf8",
     "type": "Image"
   },
   "icon_creature": {
-    "assetId": "105143852136652",
-    "hash": "7bf96fe9bca0d22ef83d6253592cc7a3412ddf885bd7f9d8c0ecc69780f00db6",
+    "assetId": "134184159570256",
+    "hash": "649620f1c333ae9e23cb6467d3db317dce6a4eb5d22ac6be5a408feea558a2f1",
     "type": "Image"
   },
   "icon_crown": {
-    "assetId": "88355502298028",
-    "hash": "b7893da95b90a4249dc202edd75a7e88e460c726c60825d6296849bee2b06652",
+    "assetId": "73829448931375",
+    "hash": "de8e89a30a6142abd19559da0e7568b99b1a4249a7fc5c0087bb7a69af9a7c36",
+    "type": "Image"
+  },
+  "icon_diary": {
+    "assetId": "136639656961287",
+    "hash": "00715ad14acada31b1626e788cadd463c140ab03ff90e59e4abdd3f3c5d92f88",
     "type": "Image"
   },
   "icon_down": {
-    "assetId": "86012580054785",
-    "hash": "62766fcc7145f4ffbfdb81c97947c002203adc9bd76888be5cd5da857d83a243",
+    "assetId": "127345637824548",
+    "hash": "ebe613e77e925b8c882d27e7fed441157e483ff4cacf5ebece31436aa12ba138",
     "type": "Image"
   },
   "icon_dragon": {
-    "assetId": "86967864898802",
-    "hash": "2dd447b10c29fef498fb6015044c5cafce7ff24c1314cedb0f881616a9b60cdc",
+    "assetId": "115219877263582",
+    "hash": "9a59c445ab831c55218a5a6a6688d7c1c4135739121322eb7e79e99e7ca86c09",
     "type": "Image"
   },
   "icon_feather": {
-    "assetId": "127236474723526",
-    "hash": "01a26e837f904e3e7ccd1c48d6bb53d7910f8a6369942a007eb75262e3230d81",
+    "assetId": "79494898521025",
+    "hash": "56df79cf8728ce3681301e2792b981edfe423b372187dd75509c0f41ab863ab6",
     "type": "Image"
   },
   "icon_fire": {
-    "assetId": "94560044935711",
-    "hash": "f028c556fcbcfabeb8317e9587c39d1cdd95e084bff4a98c38e335163d2411e7",
+    "assetId": "110916576729196",
+    "hash": "19f816185b387d4ad54ffaa2589a2aa8f3472f56b7a76c2822693dd1b4537617",
     "type": "Image"
   },
   "icon_friendstar": {
@@ -9665,28 +14785,33 @@
     "type": "Image"
   },
   "icon_gear": {
-    "assetId": "70781275332608",
-    "hash": "8751553a21d341e0809fb5452ba67d032af1381d6424eac4a47d2fda60d74ff7",
+    "assetId": "101173567773948",
+    "hash": "cc4e80f6a4aba662dc17c8823f1dccd82c7806843c1c03597de73a2ea3426a51",
     "type": "Image"
   },
   "icon_hammer": {
-    "assetId": "120943780878320",
-    "hash": "57fe2f2c5e67611632231f50a34b6f0f063657ca62f01bf6ce70042f7f1c1b30",
+    "assetId": "84720745744393",
+    "hash": "157125fd42eff61c401eba0ebcd3fd04bf7a69c08c8340374942a80a530243d3",
     "type": "Image"
   },
   "icon_heart": {
-    "assetId": "134778735704448",
-    "hash": "8690dc09bb55e189e367937e1d463d45b3425ed104c43daf26276e25b310410d",
+    "assetId": "115827233194496",
+    "hash": "589b7fccd8c3e6c07507b1c9d01994be1ed1fcb3261ce0498ced348526fc1d7d",
     "type": "Image"
   },
   "icon_home": {
-    "assetId": "138830897740511",
-    "hash": "c18aed86fa38ef45cd22807b5d53682a815de864e329a43dfff1a3b1b91b190e",
+    "assetId": "76924998358969",
+    "hash": "358f630bfb9f4a095ff3499c344efd7b3806eb4ae93ede777763dd526a41f982",
     "type": "Image"
   },
   "icon_island": {
-    "assetId": "114735993827473",
-    "hash": "8f646100bfe83d21a71aff292a30584d23afee28d63089c08e90764424b5e681",
+    "assetId": "127005711415250",
+    "hash": "c784dde9656c24c17955471d7b04221c33f1ff3ee89b4a7f35eb0f6de9af3707",
+    "type": "Image"
+  },
+  "icon_lantern": {
+    "assetId": "118288642410354",
+    "hash": "c26fc32d3b9ff217e19f607197337722ca95b9166c508c10dec57d0ef0f58c10",
     "type": "Image"
   },
   "icon_link": {
@@ -9695,113 +14820,163 @@
     "type": "Image"
   },
   "icon_lock": {
-    "assetId": "108485966271928",
-    "hash": "d45dace5e2edd3e5b2cea91adb00542451b644f193447555eff532c9eb5103a5",
+    "assetId": "118666937792227",
+    "hash": "f2205e392d9e73004eaf69fffdc0a9e05b3b9f79482967bc92b8d71d8c64a390",
     "type": "Image"
   },
   "icon_map": {
-    "assetId": "75965327336446",
-    "hash": "1e7dfc7cc56d3444e65330064ec1c086184c5a3fe23b53d2b0c623e26f52f006",
+    "assetId": "76244135112818",
+    "hash": "8762a8c4f3c15a332e8ac9e40344f96fcae1b1a75b68ab54112934eab6660032",
+    "type": "Image"
+  },
+  "icon_minus": {
+    "assetId": "75621363574645",
+    "hash": "d85c1ad973f9a0de79b520c8c673423148788120d1b8426e50dd8952e6660633",
     "type": "Image"
   },
   "icon_moon": {
-    "assetId": "90750835702649",
-    "hash": "a7363f86ed69a6709db9cdd3d22824db9186f5cc70c558b63f5ddc1b9fc01465",
+    "assetId": "134619959461512",
+    "hash": "17dcbdf92c8a0ef3a7c242dd3f001e6fe521e85ff79f445985e4ef070fe65fe1",
+    "type": "Image"
+  },
+  "icon_more": {
+    "assetId": "136439562325285",
+    "hash": "ce204fde0d4f53cb3a1923169aae0f8098bfef74a66bbbf36a20fbb5ceefb4aa",
     "type": "Image"
   },
   "icon_next": {
-    "assetId": "134744646522661",
-    "hash": "835566f891fa1e98c5c4bcbcaaa07026526c9215104d908d2dbd876eb0d64c7f",
+    "assetId": "133113382906110",
+    "hash": "bc626586682f6e9d5b99c02e51a16aef4259e6907d6cb7e72518ddda28f728d4",
+    "type": "Image"
+  },
+  "icon_pass": {
+    "assetId": "93828459736825",
+    "hash": "8912efaa4f3a91a90b9d1e2c20f2d6b0a44cfc66e0d90a484ad40f3265f32cb0",
+    "type": "Image"
+  },
+  "icon_pass_points": {
+    "assetId": "84908033221059",
+    "hash": "08a495f83429f6aaf33f9b0d6a32adf0de63ae99eac60810bc007b81265ebb03",
     "type": "Image"
   },
   "icon_pause": {
-    "assetId": "72646730237710",
-    "hash": "4e4f8fe42ad17fd2ac611abaaad33167b36fbd44013ee1c6d97a9ff944ea3da3",
+    "assetId": "113385045905788",
+    "hash": "d0f0b7a70c024367fde0dd02c8f314ddbf16fc8fcddce1f342a12450b76e65af",
+    "type": "Image"
+  },
+  "icon_plus": {
+    "assetId": "82464123979605",
+    "hash": "3d6f3ab7fa11f733521daa868e447da98b9ca34a261fad8dbc05cb7d73afc6ac",
+    "type": "Image"
+  },
+  "icon_pumpkin": {
+    "assetId": "108439490044649",
+    "hash": "f64e82492ec672af65eb524f686582fd3aa132791a27da39ce993c4981525231",
     "type": "Image"
   },
   "icon_rank_comet": {
-    "assetId": "126013297854164",
-    "hash": "",
+    "assetId": "110950130151187",
+    "hash": "5c3a2c7396215410650a7b53b02f5f74f4bf79ea04524035d2f48a5300972fb5",
     "type": "Image"
   },
   "icon_rank_galaxy": {
-    "assetId": "124608571897680",
-    "hash": "",
+    "assetId": "133073249587345",
+    "hash": "7e56b96f66ae2c4e0581f2cb12b2764b5600c58942b4a3e7411e7589e9f12fae",
     "type": "Image"
   },
   "icon_rank_spark": {
-    "assetId": "82016623071003",
-    "hash": "",
+    "assetId": "104767594790833",
+    "hash": "d5d245876ef75500f08a22f9804e901734737e0af60e8e0313e60add13f706b6",
     "type": "Image"
   },
   "icon_rank_star": {
-    "assetId": "72469511224514",
-    "hash": "",
+    "assetId": "122262160607673",
+    "hash": "805fa97274cd87d5de184fb6f36a3a10ace9b4e0cb5f890b6ce0de9a93c7005f",
     "type": "Image"
   },
   "icon_rank_supernova": {
-    "assetId": "122856438688341",
-    "hash": "",
+    "assetId": "89994606014006",
+    "hash": "121375cd109f76fa3c36b2dc4b5c22beb49d703fd43aa6b7e6d188890f09fec7",
     "type": "Image"
   },
   "icon_restart": {
-    "assetId": "137114427568129",
-    "hash": "f88e566b591809f6c6778e15d51de64ac19cf6cd30255b877f1a1fd8d5bac265",
+    "assetId": "112737774965816",
+    "hash": "f82d449ccee479020766315e8a222ef1713dc5475e3d217eb0453858a0b988ca",
     "type": "Image"
   },
   "icon_rift": {
-    "assetId": "105699279249506",
-    "hash": "752b9cb22e1c1e9340d39919afec980faceddde9f662d2cd02d28f3708eec77b",
+    "assetId": "90426796253534",
+    "hash": "a1df7c0dc1208a814c34e4d4d2850c295b134a26f7f0a50b368690d8bd686ede",
     "type": "Image"
   },
   "icon_shard": {
-    "assetId": "128582053516324",
-    "hash": "9193a5e47149e09b28f231d517b63deee754848e343d5bc559a4b297f731d51f",
+    "assetId": "95470450754523",
+    "hash": "61b283faf35efb57728c703cc3652c793f44a94c188102984327707c1981125e",
     "type": "Image"
   },
   "icon_shield": {
-    "assetId": "79118274587900",
-    "hash": "47c737a3b5d4771352b3844eda9832823a21aa212fb3d627094f2e63aebbc8a7",
+    "assetId": "110193545010784",
+    "hash": "f9c6ccdcc47d05f06196e334103a8b1fc4e076b978d992d39fb6b0738bbe05ee",
     "type": "Image"
   },
   "icon_shop": {
-    "assetId": "132958805993215",
-    "hash": "3aa1f9158a3ace34f29cf9933e7ff224e010abb2cfce82571d00bbf9c60e3330",
+    "assetId": "91272528056241",
+    "hash": "f3e2257b148bb27983abd35aab702ff6bb354b6d892a3327d14d30689be41cc0",
+    "type": "Image"
+  },
+  "icon_splinter": {
+    "assetId": "112014970599165",
+    "hash": "cc9cd2190414a3f2af780e962f68bb02e08c86fd96d95b505a335a30af053e39",
     "type": "Image"
   },
   "icon_sprint": {
-    "assetId": "129513819212692",
-    "hash": "746b77ca5bc7c4f674cbd3d9687411b1817397abd88f2d5345e04ba9fcaa61ee",
+    "assetId": "126302963868022",
+    "hash": "bcff5a0b552208e96c638376f5443cd9ad9bc02c30a7d30caf4ae70e09d0db06",
     "type": "Image"
   },
   "icon_star": {
-    "assetId": "82314340936878",
-    "hash": "d0d3a6b99e6fcbf1cc314f19b4c30cc07e8eaaffbf5aab5e0e4d5dcafb6475d5",
+    "assetId": "81743955681588",
+    "hash": "dfa98733bf993ef1fadf5e0dc0d5f6c003a9208c1d5391fe4f2a3ce93118d286",
     "type": "Image"
   },
   "icon_stardust": {
-    "assetId": "140055097325496",
-    "hash": "c92be8d7e1e2fb1c0c20a45375cf58e951812efb39fd2b000565158ba1ea0845",
+    "assetId": "113088440573546",
+    "hash": "f6c89c76ddd598435d6b777e824558c2547d35a1d757a151d750225d97cd92bb",
     "type": "Image"
   },
   "icon_timer": {
-    "assetId": "70775477839329",
-    "hash": "f027e2be3f10a9d7ded103da1c5519207021a0a918afedd96c75071f746943fb",
+    "assetId": "87955073952459",
+    "hash": "6872c36335455dd7920d38d354f92e38ba00c6beb7a9f17622ac165157e4b829",
     "type": "Image"
   },
   "icon_trade": {
-    "assetId": "135325880173533",
-    "hash": "81e55b8da633cce5fd65cc0a409c5958e0929bcab102f64d4296e908d054be0c",
+    "assetId": "71698481871102",
+    "hash": "0204b342b1958a61ea2fc2d408ca0b7dbbee56020a6dcdc4b9f44cad4d19e2f5",
     "type": "Image"
   },
   "icon_up": {
-    "assetId": "113578163305164",
-    "hash": "9bf1e1c2fee314766ff44040f1e03d4fdb5a2a8ff75bd15854c5497742a298ac",
+    "assetId": "87968862023580",
+    "hash": "cb72551a7de337fe7968233917de1b1b15ac5b68d1e2eefbdd69d32458fcb3b6",
     "type": "Image"
   },
   "icon_wind": {
-    "assetId": "106525502833969",
-    "hash": "609c2ec1322bfab5c0041b8a0828d49c0a364fb62396ec457374b4bb76255411",
+    "assetId": "133158083316175",
+    "hash": "1a7948342f3664ef22e48f3b4b5ffb47fd44e5a234724b9a97e9afd01e3856b2",
+    "type": "Image"
+  },
+  "icon_wisp": {
+    "assetId": "83433490207031",
+    "hash": "509e0ec4353fb21683c602bbadd62092b19a958691e7daf17900ebd12dbf2a66",
+    "type": "Image"
+  },
+  "keyart_halloween": {
+    "assetId": "92897595793056",
+    "hash": "88005a5c55013185c1f35c5286bfcfc00cff26e36208f24dbfa221ac7f215906",
+    "type": "Image"
+  },
+  "keyart_main": {
+    "assetId": "119811277476538",
+    "hash": "a969c38544ed2867f39dbb4c060ae7e837e83e5e3f0ad9424e32fa021a40344f",
     "type": "Image"
   },
   "mat_brass_color": {
@@ -10167,6 +15342,36 @@
   "sky_gloom_SkyboxUp": {
     "assetId": "85758993584338",
     "hash": "b9acddbef133a87e9591b61da71e2f43d011b83de3712daa7e4df906a2c17610",
+    "type": "Image"
+  },
+  "sky_hollow_SkyboxBk": {
+    "assetId": "73673321608758",
+    "hash": "f3c75f2be9266606b6f30507302955c130e923519aa537aeb5a0b2b6e98ccccf",
+    "type": "Image"
+  },
+  "sky_hollow_SkyboxDn": {
+    "assetId": "87809006449168",
+    "hash": "40fdff162b370bff27d792147541d1deb4c704c40691382dbcb4701325f3ab8c",
+    "type": "Image"
+  },
+  "sky_hollow_SkyboxFt": {
+    "assetId": "126728781394848",
+    "hash": "9d2eecda459e9c03e0fbbd72460bbe89ccb275ef02940c7cce09af6e00f693a8",
+    "type": "Image"
+  },
+  "sky_hollow_SkyboxLf": {
+    "assetId": "113166248112764",
+    "hash": "faccf00c6b53320c2d526a920aa68c60cda3fe10be6cd9c0f5faca2913089755",
+    "type": "Image"
+  },
+  "sky_hollow_SkyboxRt": {
+    "assetId": "88053806379629",
+    "hash": "03a50ad9df6b1a1be7014ff229b820d094938a5e89533cfd3f27a7bc329f5aa0",
+    "type": "Image"
+  },
+  "sky_hollow_SkyboxUp": {
+    "assetId": "123301250203419",
+    "hash": "beb75c52174627947ea063ed3728ba5d3e0f609182f63acd2de62f7cd5374304",
     "type": "Image"
   },
   "sky_sunset_SkyboxBk": {

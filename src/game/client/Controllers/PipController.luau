@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AppStore = require(Shared.Client.Stores.AppStore)
 local CompanionController = require(Shared.Client.Controllers.CompanionController)
 local LevelTags = require(Shared.Config.LevelTags)
+local Levels = require(Shared.Config.Levels)
 local Locale = require(Shared.Locale)
 local Progress = require(Shared.Gameplay.Progress)
 local ProgressStore = require(Shared.Client.Stores.ProgressStore)
@@ -84,15 +85,17 @@ local function onEvent(kind: string, payload: { [string]: any })
 end
 
 local function onPickedUp(kind: string)
+	-- (im Laternental sind es Irrlichter und Seiten aus Grusellas Tagebuch: Config.Levels.Worlds)
+	local world = Levels.worldOf(LevelController.Store:get().levelId)
 	if kind == "Shard" then
 		CompanionController.react("Happy", 1.8)
 		if not shardHintShown then
 			shardHintShown = true
-			CompanionController.say("pip.hint.shard", 3.5)
+			CompanionController.say(world.ShardHintKey, 3.5)
 		end
 	elseif kind == "Message" then
 		CompanionController.react("Happy", 2.5)
-		CompanionController.say("pip.hint.message", 3.5)
+		CompanionController.say(world.MessageHintKey, 3.5)
 	end
 end
 

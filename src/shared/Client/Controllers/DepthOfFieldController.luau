@@ -51,6 +51,17 @@ local function ensureEffect(): DepthOfFieldEffect
 	return created
 end
 
+-- (eine wiederverwendete Tabelle: wanted() läuft jeden Frame und step() liest sie sofort aus)
+local scratch: Look = { focus = 0, radius = 0, far = 0, near = 0 }
+
+local function look(focus: number, radius: number, far: number, near: number): Look
+	scratch.focus = focus
+	scratch.radius = radius
+	scratch.far = far
+	scratch.near = near
+	return scratch
+end
+
 local function wanted(): Look
 	local app = AppStore:get()
 	if app.modal ~= nil then
@@ -60,7 +71,7 @@ local function wanted(): Look
 	if CutsceneStore:get().active then
 		local distance = (camera.Focus.Position - origin).Magnitude
 		if distance > 4 and distance < 400 then
-			return { focus = distance, radius = math.max(18, distance * 0.8), far = 0.55, near = 0.15 }
+			return look(distance, math.max(18, distance * 0.8), 0.55, 0.15)
 		end
 		return IDLE
 	end
@@ -69,7 +80,7 @@ local function wanted(): Look
 	if root then
 		local distance = (root.Position - origin).Magnitude
 		if distance < SUBJECT_RANGE then
-			return { focus = distance, radius = 80 + distance, far = GAME_FAR, near = 0 }
+			return look(distance, 80 + distance, GAME_FAR, 0)
 		end
 	end
 	return IDLE

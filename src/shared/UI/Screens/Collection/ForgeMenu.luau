@@ -25,6 +25,8 @@ local VirtualGrid = require(ReplicatedStorage.Shared.UI.Components.VirtualGrid)
 local useApp = require(ReplicatedStorage.Shared.UI.Hooks.useApp)
 local useMotion = require(ReplicatedStorage.Shared.UI.Hooks.useMotion)
 local useStore = require(ReplicatedStorage.Shared.UI.Hooks.useStore)
+local CapsuleCore = require(ReplicatedStorage.Shared.Gameplay.CapsuleCore)
+local EventController = require(ReplicatedStorage.Shared.Client.Controllers.EventController)
 
 local e = React.createElement
 
@@ -145,7 +147,7 @@ local function Result(props: {
 		Nova = props.NovaText and e(Label, {
 			Text = props.NovaText,
 			Font = Theme.Fonts.Title,
-			TextSize = 44,
+			TextSize = Theme.TextSize.H1,
 			TextColor3 = NOVA,
 			Stroke = Theme.Colors.StarShadow,
 			StrokeThickness = 3,
@@ -197,7 +199,15 @@ local function ForgeMenu(props: Props)
 	)
 	local selected, setSelected = React.useState(nil :: string?)
 	local busy, setBusy = React.useState(false)
+	-- Sicherung gegen eine ausbleibende Antwort (eine alte darf ein späteres Schmieden nicht
+	-- freigeben)
+	local unlockRef = React.useRef(nil :: thread?)
 	local useSplinter, setUseSplinter = React.useState(false)
+	-- Live-Events (Meteorschauer, Supernova-Regen): die Anzeige rechnet mit denselben
+	-- Faktoren wie der Server
+	local modifiers = useStore(EventController.Store, function(value)
+		return value.modifiers
+	end)
 	local splinters = state.splinters or 0
 	local made, setMade = React.useState(nil :: Made?)
 
@@ -214,6 +224,15 @@ local function ForgeMenu(props: Props)
 	if not group and list[1] and #list[1].Uuids >= NEED then
 		group = list[1]
 	end
+
+	React.useEffect(function()
+		return function()
+			if unlockRef.current then
+				task.cancel(unlockRef.current)
+				unlockRef.current = nil
+			end
+		end
+	end, {})
 
 	React.useEffect(function()
 		local forged = CreatureController.Forged:Connect(
@@ -286,7 +305,10 @@ local function ForgeMenu(props: Props)
 				else string.format(
 					t("forge.nova"),
 					Common.percent(
-						if useSplinter then Rifts.SplinterNovaChance else Trading.Forge.NovaChance,
+						CapsuleCore.novaChance(
+							if useSplinter then Rifts.SplinterNovaChance else Trading.Forge.NovaChance,
+							modifiers.NovaChance
+						),
 						language
 					)
 				)
@@ -434,13 +456,24 @@ local function ForgeMenu(props: Props)
 				Size = UDim2.new(1, 0, 0, 28),
 				Position = UDim2.fromOffset(0, 242),
 			}),
-			Notes = group and e(Common.Text, {
+			-- (endet über Splitter-Chip und Knopf; lange Hinweise werden kleiner statt
+			-- darüberzulaufen)
+			Notes = group and e("TextLabel", {
+				BackgroundTransparency = 1,
 				Text = table.concat(notes, "\n"),
+				FontFace = Theme.Fonts.Body,
 				TextSize = Theme.TextSize.Tiny + 1,
-				Color = Theme.Colors.StarPale,
-				Wrapped = true,
-				Size = UDim2.new(1, -28, 1, -348),
+				TextScaled = true,
+				TextWrapped = true,
+				TextColor3 = Theme.Colors.StarPale,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				Size = UDim2.new(1, -28, 1, -(272 + (if splinters > 0 then 124 else 78))),
 				Position = UDim2.fromOffset(14, 272),
+			}, {
+				Limit = e(
+					"UITextSizeConstraint",
+					{ MaxTextSize = Theme.TextSize.Tiny + 1, MinTextSize = 10 }
+				),
 			}),
 			-- Riss-Splitter einsetzen (nur sichtbar, wenn einer da ist)
 			Splinter = group and splinters > 0 and e("Frame", {
@@ -459,7 +492,7 @@ local function ForgeMenu(props: Props)
 			}),
 			Forge = group and e(Button, {
 				Text = if busy then t("forge.working") else t("forge.button"),
-				Icon = "Fire",
+				Icon = "Hammer",
 				Variant = "Primary",
 				Size = UDim2.new(1, -28, 0, 60),
 				Position = UDim2.new(0.5, 0, 1, -10),
@@ -471,7 +504,11 @@ local function ForgeMenu(props: Props)
 					CreatureController.forge(chosen, useSplinter and splinters > 0)
 					setUseSplinter(false)
 					-- falls keine Antwort kommt, bleibt der Knopf nicht für immer gesperrt
-					task.delay(4, function()
+					if unlockRef.current then
+						task.cancel(unlockRef.current)
+					end
+					unlockRef.current = task.delay(4, function()
+						unlockRef.current = nil
 						setBusy(false)
 					end)
 				end,

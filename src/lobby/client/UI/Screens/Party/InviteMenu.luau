@@ -150,7 +150,7 @@ local function InviteMenu(props: { Visible: boolean, OnClose: () -> () })
 		}),
 		Friends = e(Button, {
 			Text = t("party.menu.friends"),
-			Icon = "Star",
+			Icon = "Friends",
 			Variant = "Secondary",
 			Size = UDim2.fromOffset(340, 58),
 			TextSize = Theme.TextSize.Small,

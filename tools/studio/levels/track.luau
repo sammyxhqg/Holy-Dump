@@ -26,6 +26,10 @@
 --   Gap                             Grundabstand zwischen Teilen (Standard 7)
 --   Patrol                          größte Laufstrecke der Schattenwesen (schmale Böden)
 --
+-- Laternental (Welt 10): lantern, ghostPath, bellBlocks, candles, rollers, shyGhosts,
+-- broomFlight, batGauntlet, cauldronUp – Irrlichter und Tagebuchseiten setzen shard und
+-- message wie gewohnt (der Baukasten wechselt das Aussehen in H-Leveln von selbst).
+--
 -- Jeder Abschnitt zählt Länge und geschätzte Zeit (zügiger Spieler) mit:
 -- t:report() nennt beides, damit sich die Leveldauer planen lässt.
 
@@ -756,6 +760,276 @@ function Track:message(side: number?)
 	else
 		self.b:mushroom(spot, 26, self.heading)
 	end
+end
+
+---------------------------------------------------------------------------
+-- Laternental (Welt 10): Abschnitte mit den Mechaniken (kit.luau, "Laternental")
+---------------------------------------------------------------------------
+
+-- Blickrichtung (Grad, wie rotY) für eine flache Richtung
+local function yawOf(direction: Vector3): number
+	return math.deg(math.atan2(-direction.X, -direction.Z))
+end
+
+-- Laternenpfosten auf dem letzten Bodenstück. side: 1 rechts, -1 links; forward = Anteil
+-- des Radius nach vorn (Standard 0.35). Die Laterne hängt zur Mitte des Wegs.
+function Track:lantern(side: number?, forward: number?, duration: number?)
+	local last = self.last
+	assert(last, "Track:lantern braucht ein Bodenstück direkt davor")
+	local s = side or 1
+	local spot = last.center + self:r() * (s * last.half * 0.55) + self:f() * (last.half * (forward or 0.35))
+	self.b:lanternPost(spot, yawOf(-self:r() * s), duration)
+	self.time += 0.5
+end
+
+-- Pfad aus Geisterglas: auf dem letzten Bodenstück steht ein Laternenpfosten, dann folgen
+-- count Platten (fest nur im eigenen Laternenlicht). options: Size ("S" | "M" | "L" oder
+-- Liste), Gap, Rise, Zig, Refill (Nummern der Platten, an denen ein fester Tritt mit
+-- Pfosten zum Nachfüllen steht), Post = false (kein Pfosten am Anfang), Duration
+function Track:ghostPath(count: number, options: { [string]: any }?)
+	local o = table.clone(options or {})
+	if o.Post ~= false then
+		-- (ohne Bodenstück davor kein Pfosten – und ohne Licht kein Weg)
+		assert(self.last, "Track:ghostPath braucht ein Bodenstück davor (oder Post = false)")
+		self:lantern(o.Side or 1, 0.4, o.Duration)
+	end
+	local sizes = o.Size or "M"
+	local names = {}
+	for _, size in (if type(sizes) == "table" then sizes else { sizes }) :: { string } do
+		table.insert(names, "HollowGhostGlass" .. size)
+	end
+	local refill: { [number]: boolean } = {}
+	for _, index in o.Refill or {} do
+		refill[index] = true
+	end
+	o.Gap = o.Gap or 5
+	o.Seconds = o.Seconds or 1.1
+	o.Zig = o.Zig or 2.5
+	self:row(count, names, o, function(name, center, index)
+		if refill[index] then
+			-- fester Tritt mit Laternenpfosten am Rand
+			local step = self.theme.Steps[1]
+			self.b:platform(step, center, self:piece(o, self.heading))
+			self.b:lanternPost(center + self:r() * 2.4, yawOf(-self:r()), o.Duration)
+		else
+			self.b:ghostGlass(string.sub(name, -1), center, self.heading)
+		end
+	end)
+end
+
+-- Glockenblöcke: Glocke auf dem letzten Bodenstück, erst Orange, dann ein fester Absatz mit
+-- zweiter Glocke, dann Violett. Jeder Abschnitt hat seine eigene Glocken-Gruppe.
+-- options: Gap, Rise (je Block), Zig, Group, Split (Anzahl Orange, Standard: die Hälfte)
+function Track:bellBlocks(count: number, options: { [string]: any }?)
+	local last = self.last
+	assert(last, "Track:bellBlocks braucht ein Bodenstück direkt davor")
+	local o = table.clone(options or {})
+	local group = o.Group or self:id("Bells")
+	local f, r = self:f(), self:r()
+	self.b:spookBell(
+		last.center + f * (last.half * 0.45) + r * (last.half * 0.4),
+		self.heading + 90,
+		group,
+		"Orange"
+	)
+	local first = o.Split or math.ceil(count / 2)
+	o.Gap = o.Gap or 5.5
+	o.Seconds = o.Seconds or 1.2
+	o.Zig = o.Zig or 2
+	local function blocks(n: number, phase: string)
+		if n <= 0 then
+			return
+		end
+		self:row(n, { "HollowBellBlock" .. phase }, o, function(_, center)
+			self.b:bellBlock(center, phase :: any, group, self.heading)
+		end)
+	end
+	blocks(first, "Orange")
+	if count - first > 0 then
+		-- fester Absatz mit der zweiten Glocke
+		local center = self:ground("S", { Gap = o.Gap, Rise = o.Rise, Bare = true })
+		self.b:spookBell(center + self:r() * 2, self.heading + 90, group, "Orange")
+		self.time += 1.5
+		blocks(count - first, "Violet")
+	end
+end
+
+-- Schmelzkerzen: sinken, solange man darauf steht – nicht trödeln. options: Gap, Rise, Zig
+function Track:candles(count: number, options: { [string]: any }?)
+	local o = table.clone(options or {})
+	o.Gap = o.Gap or 5
+	o.Seconds = o.Seconds or 0.9
+	o.Zig = o.Zig or 3
+	self:row(count, { "HollowMeltCandle" }, o, function(_, center, index)
+		self.b:meltCandle(center, self.heading + index * 50, o.MaxSink, o.Support)
+	end)
+end
+
+-- Rollkürbisse: großes Bodenstück, am fernen Rand eine Rutsche, die Kürbisse rollen dem
+-- Spieler entgegen und über die nahe Kante. options: Lanes (1 | 2), Interval, Speed, Size
+function Track:rollers(options: { [string]: any }?): Vector3
+	local o = options or {}
+	local center = self:ground(o.Size or "L", { Bare = true })
+	local half = self.last.half
+	local f, r = self:f(), self:r()
+	local lanes = o.Lanes or 1
+	local interval = o.Interval or 3.6
+	for lane = 1, lanes do
+		local side = if lanes == 1 then 0 else (lane - 1.5) * half * 0.7
+		local from = center + f * (half - 3) + r * side
+		local to = center - f * (half - 1) + r * side
+		self.b:pumpkinRoller({ from, to, to - f * 8 - Vector3.new(0, 6, 0) }, {
+			Interval = interval,
+			Speed = o.Speed,
+			Phase = (lane - 1) * interval * 0.5,
+		})
+	end
+	self.b:dustLine(
+		center - f * (half * 0.5) + r * (half * 0.55) + Vector3.new(0, 2.5, 0),
+		center + f * (half * 0.4) + r * (half * 0.55) + Vector3.new(0, 2.5, 0),
+		4
+	)
+	self.time += 5
+	return center
+end
+
+-- Schüchterlinge auf einem Bodenstück. options: Size, Lantern (Pfosten dazu), Range
+function Track:shyGhosts(count: number, options: { [string]: any }?): Vector3
+	local o = options or {}
+	local center = self:ground(o.Size or "L", { Bare = o.Bare })
+	local half = self.last.half
+	local f, r = self:f(), self:r()
+	for index = 1, count do
+		local forward = (index - (count + 1) / 2) * (half * 1.2 / math.max(count, 1))
+		local side = (if index % 2 == 0 then 1 else -1) * half * 0.35
+		self.b:shyGhost(center + f * forward + r * side, self.heading + 180, o.Range)
+	end
+	if o.Lantern then
+		self.b:lanternPost(center - f * (half * 0.6) - r * (half * 0.5), yawOf(r), o.Duration)
+	end
+	self.b:dustRing(center + Vector3.new(0, 2.5, 0), half * 0.5, 6)
+	self.time += 2 + count
+	return center
+end
+
+-- Besenflug: Startplatz, dann eine Schiene über length Studs, am Ende ein Landeplatz.
+-- options: Rail (Id), Curve (Grad je 100 Studs), Rise (Höhe am Ende), Wave (Auf und Ab),
+-- Sway (seitlich), Bats (Anzahl Schwärme quer zur Bahn), Speed, Tube, Gap, Lift (Höhe über
+-- dem Startplatz)
+function Track:broomFlight(length: number, options: { [string]: any }?): Vector3
+	local o = options or {}
+	local id = o.Rail or self:id("Broom")
+	local pad = self:at((o.Gap or 6) + 4.4, 0, o.Rise0)
+	-- (Gestell vorn: man läuft von hinten auf den Platz)
+	self.b:broomStart(pad, self.heading, id)
+	self:advance(pad, 4.4, 1)
+	-- Schiene: alle 24 Studs ein Punkt, Kurve, Steigung und Wellen
+	local start = pad + Vector3.new(0, o.Lift or 7, 0) + self:f() * 3
+	local points = { start }
+	local segment = 24
+	local count = math.max(3, math.floor(length / segment))
+	local heading = self.heading
+	local position = start
+	for index = 1, count do
+		local t = index / count
+		heading += (o.Curve or 0) * segment / 100
+		local a = math.rad(heading)
+		local forward = Vector3.new(-math.sin(a), 0, -math.cos(a))
+		local right = Vector3.new(math.cos(a), 0, -math.sin(a))
+		position += forward * segment
+		local wave = math.sin(t * math.pi * (o.Waves or 2)) * (o.Wave or 0)
+		local sway = math.sin(t * math.pi * (o.SwayWaves or 3)) * (o.Sway or 0)
+		local point = Vector3.new(position.X, start.Y + (o.Rise or 0) * t + wave, position.Z) + right * sway
+		table.insert(points, point)
+	end
+	local last = points[#points]
+	local a = math.rad(heading)
+	local forward = Vector3.new(-math.sin(a), 0, -math.cos(a))
+	local finish = last + forward * 12 - Vector3.new(0, (o.Lift or 7) - 0.5, 0)
+	self.b:broomRail(id, points, finish, { Speed = o.Speed, Tube = o.Tube })
+
+	-- Sternenstaub entlang der Schiene, ab und zu ein Stück abseits (Lenken lohnt sich)
+	local smooth = self.b.smoothPath(points, 3)
+	-- (für Bauskripte, die etwas neben die Schiene setzen wollen, z. B. ein Irrlicht)
+	self.lastRail = smooth
+	local travelled, nextAt, group = 0, 18, 0
+	local offsets = { Vector3.zero, Vector3.new(4, 0, 0), Vector3.new(-4, 0, 0), Vector3.new(0, 4, 0) }
+	for index = 2, #smooth do
+		local step = smooth[index] - smooth[index - 1]
+		travelled += step.Magnitude
+		if travelled >= nextAt and step.Magnitude > 0.01 then
+			nextAt = travelled + 9
+			group += 1
+			local along = step.Unit
+			local right = along:Cross(Vector3.yAxis)
+			right = if right.Magnitude > 0.05 then right.Unit else Vector3.xAxis
+			local up = right:Cross(along).Unit
+			local offset = offsets[math.floor((group - 1) / 5) % #offsets + 1]
+			self.b:stardust(smooth[index] + right * offset.X + up * offset.Y)
+		end
+	end
+	-- Fledermausschwärme quer über der Bahn (ausweichen durch Lenken)
+	local swarms = o.Bats or 0
+	for index = 1, swarms do
+		local spot =
+			smooth[math.clamp(math.floor(#smooth * (0.25 + 0.65 * index / math.max(swarms, 1))), 2, #smooth)]
+		local before = smooth[math.clamp(
+			math.floor(#smooth * (0.25 + 0.65 * index / math.max(swarms, 1))) - 1,
+			1,
+			#smooth
+		)]
+		local along = spot - before
+		local right = if along.Magnitude > 0.01 then along.Unit:Cross(Vector3.yAxis).Unit else Vector3.xAxis
+		local lift = Vector3.new(0, ((index % 3) - 1) * 3.5, 0)
+		self.b:batSwarm({ spot - right * 11 + lift, spot + right * 11 + lift }, {
+			Speed = o.BatSpeed or 7,
+			Phase = (index * 0.37) % 1,
+			Count = 6,
+		})
+	end
+
+	for index = 1, #points, 2 do
+		table.insert(self.path, points[index])
+	end
+	self.length += length
+	self.time += length / (o.Speed or 34) + 3
+	self.heading = heading
+	self.pos = finish + forward * 4.4
+	self.last = { center = finish, half = 4.4, size = "S" }
+	table.insert(self.path, finish)
+	return finish
+end
+
+-- Fledermaus-Spießrutenlauf: Trittsteine, zwischen ihnen flattern Schwärme quer über den
+-- Weg – abwarten und im richtigen Moment springen. options: Speed, Gap, Rise, Names
+function Track:batGauntlet(count: number, options: { [string]: any }?)
+	local o = table.clone(options or {})
+	o.Gap = o.Gap or 7
+	o.Seconds = o.Seconds or 1.7
+	o.Zig = o.Zig or 1.5
+	local previous: Vector3? = self.pos
+	self:row(count, o.Names or self.theme.Steps, o, function(name, center, index)
+		self.b:platform(name, center, self:piece(o, self.heading))
+		local from = previous
+		if from and index % 2 == 1 then
+			local middle = (from + center) / 2 + Vector3.new(0, 2.5, 0)
+			local r = self:r()
+			self.b:batSwarm({ middle - r * 12, middle + r * 12 }, {
+				Speed = o.Speed or 9,
+				Phase = (index * 0.29) % 1,
+				Count = 5,
+			})
+		end
+		previous = center
+	end)
+end
+
+-- Hexenkessel trägt hinauf (wie der Pollenstrom)
+function Track:cauldronUp(rise: number, size: string?): Vector3
+	local foot = self:at(-3.5)
+	self.b:cauldron(foot, rise + 6, 30)
+	self.time += 3
+	return self:ground(size or "M", { Gap = 8, Rise = rise })
 end
 
 ---------------------------------------------------------------------------

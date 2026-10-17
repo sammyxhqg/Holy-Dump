@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
+local Locale = require(Shared.Locale)
 local Config = require(Shared.Config.Island)
 local Deco = require(Shared.Config.IslandDeco)
 local IslandCore = require(Shared.Gameplay.IslandCore)
@@ -117,7 +118,7 @@ local function DecoCard(props: {
 		Scale = e("UIScale", { Scale = press.scale }),
 		View = e(ModelView, {
 			Folder = "IslandDeco",
-			Name = props.Def.Id,
+			Name = props.Def.Model or props.Def.Id,
 			Size = UDim2.new(1, -8, 0, 74),
 			Position = UDim2.fromOffset(4, 4),
 		}),
@@ -168,7 +169,8 @@ local function Catalog(props: { Own: IslandController.Own, Stardust: number })
 	local cards: { [string]: any } = {}
 	local count = 0
 	for _, def in Deco.List do
-		if def.Category == category then
+		-- besondere Deko (Sternenpass, Shop) steht erst im Katalog, wenn sie freigeschaltet ist
+		if def.Category == category and (not def.Exclusive or props.Own.Unlocked[def.Id]) then
 			count += 1
 			local locked = (def.Level or 1) > props.Own.Level
 			cards[def.Id] = e(DecoCard, {
@@ -185,7 +187,7 @@ local function Catalog(props: { Own: IslandController.Own, Stardust: number })
 		end
 	end
 
-	local limit = Config.Levels[props.Own.Level].DecoLimit
+	local limit = props.Own.DecoLimit or Config.Levels[props.Own.Level].DecoLimit
 	local placed = 0
 	for _ in props.Own.Deco do
 		placed += 1
@@ -304,7 +306,8 @@ local function IslandHUD()
 		end
 		local thread = task.delay(4, setArmed, false)
 		return function()
-			task.cancel(thread)
+			-- (wie überall: der Faden kann schon gelaufen sein bzw. gerade laufen)
+			pcall(task.cancel, thread)
 		end
 	end, { armed })
 
@@ -594,7 +597,7 @@ local function IslandHUD()
 					.. "  ·  "
 					.. string.format(t("island.level"), viewing.Level)
 					.. "  ·  "
-					.. string.format(t("island.likes"), viewing.Likes),
+					.. string.format(t(Locale.countKey("island.likes", viewing.Likes)), viewing.Likes),
 				Font = Theme.Fonts.Display,
 				TextSize = Theme.TextSize.Small,
 				TextColor3 = Theme.Colors.BrassLight,

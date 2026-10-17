@@ -8,6 +8,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AppStore = require(Shared.Client.Stores.AppStore)
@@ -75,6 +76,13 @@ LevelController.Event = Signal.new() :: Signal.Signal<string, { [string]: any }>
 local player = Players.LocalPlayer
 local reported: { [Instance]: number } = {}
 local hiddenPickups: { BasePart } = {}
+-- Sammelobjekte, die lokal schon ausgeblendet sind, deren Bestätigung aber noch aussteht
+-- (Teil -> Zeitpunkt der Meldung). Lehnt der Server ab (z. B. Verzug bei hohem Tempo),
+-- erscheinen sie wieder – sonst wären sie bis zum Neustart verloren.
+local pending: { [BasePart]: number } = {}
+local CONFIRM_TIMEOUT = 3
+-- Die eigene Figur stürzt gerade (zwischen "Died" und Wiedereinstieg bzw. Sternblase)
+local dying = false
 
 local function level(): Model?
 	return workspace:FindFirstChild("Level") :: Model?
@@ -94,6 +102,24 @@ local function hidePickup(part: BasePart)
 	table.insert(hiddenPickups, part)
 end
 
+-- Ein lokal ausgeblendetes Sammelobjekt wieder zeigen (der Server hat es nicht bestätigt)
+local function showPickup(part: BasePart)
+	local index = table.find(hiddenPickups, part)
+	if index then
+		table.remove(hiddenPickups, index)
+	end
+	part:SetAttribute("Collected", nil)
+	part.CanTouch = true
+	part.Transparency = part:GetAttribute("BaseTransparency") or 0
+	for _, child in part:GetDescendants() do
+		if child:IsA("BasePart") then
+			child.Transparency = child:GetAttribute("BaseTransparency") or 0
+		elseif child:IsA("ParticleEmitter") or child:IsA("Light") or child:IsA("BillboardGui") then
+			(child :: any).Enabled = true
+		end
+	end
+end
+
 local function resetPickups()
 	for _, part in hiddenPickups do
 		part:SetAttribute("Collected", nil)
@@ -109,6 +135,7 @@ local function resetPickups()
 		end
 	end
 	table.clear(hiddenPickups)
+	table.clear(pending)
 end
 
 -- Sammelobjekte drehen sich langsam und schweben (rein lokal, nur Optik).
@@ -191,13 +218,44 @@ local function once(instance: Instance, cooldown: number): boolean
 	return true
 end
 
+-- Checkpoint und Ziel: Touched kommt nur beim Hineinlaufen. Lehnt der Server die erste Meldung
+-- ab (er sieht die Figur mit etwas Verzug noch ein Stück davor, z. B. nach einem Sprung oder
+-- Abschuss hinein), bliebe man sonst ohne Checkpoint mitten in der Zone stehen. Darum ein
+-- paar Mal nachfragen, solange die Figur noch dort ist und nichts bestätigt wurde.
+local RETRY_GAP = 0.8
+local RETRY_COUNT = 3
+
+local function retryWhileInside(part: BasePart, unconfirmed: () -> boolean, send: () -> ())
+	task.spawn(function()
+		for _ = 1, RETRY_COUNT do
+			task.wait(RETRY_GAP)
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not root or not part.Parent or not unconfirmed() then
+				return
+			end
+			local localPoint = part.CFrame:PointToObjectSpace(root.Position)
+			local half = part.Size / 2 + Vector3.new(4, 4, 4)
+			if
+				math.abs(localPoint.X) > half.X
+				or math.abs(localPoint.Y) > half.Y
+				or math.abs(localPoint.Z) > half.Z
+			then
+				return
+			end
+			send()
+		end
+	end)
+end
+
 local function onTouched(hit: BasePart)
 	local currentLevel = level()
 	if not currentLevel or not hit:IsDescendantOf(currentLevel) then
 		return
 	end
 	local state = LevelController.Store:get()
-	if state.result then
+	-- (aus der Sternblase heraus zählt nichts: der Server lehnt Sammeln, Checkpoint und Ziel ab)
+	if state.result or state.bubble then
 		return
 	end
 	if
@@ -209,16 +267,37 @@ local function onTouched(hit: BasePart)
 		if type(id) == "string" and not hit:GetAttribute("Collected") and once(hit, 1) then
 			-- sofort lokal ausblenden (fühlt sich direkt an), Server bestätigt
 			hidePickup(hit)
+			local at = os.clock()
+			pending[hit] = at
 			Net.event(Net.Events.Collect):FireServer(id)
+			task.delay(CONFIRM_TIMEOUT, function()
+				-- keine Bestätigung gekommen: wieder zeigen (nur, solange es derselbe Lauf ist)
+				if pending[hit] == at then
+					pending[hit] = nil
+					if hit.Parent and hit:GetAttribute("Collected") then
+						showPickup(hit)
+					end
+				end
+			end)
 		end
 	elseif CollectionService:HasTag(hit, LevelTags.Checkpoint) then
 		local order = hit:GetAttribute("Order")
 		if type(order) == "number" and order > state.checkpoint and once(hit, 2) then
 			Net.event(Net.Events.Checkpoint):FireServer(order)
+			retryWhileInside(hit, function()
+				return LevelController.Store:get().checkpoint < order
+			end, function()
+				Net.event(Net.Events.Checkpoint):FireServer(order)
+			end)
 		end
 	elseif CollectionService:HasTag(hit, LevelTags.Goal) then
 		if once(hit, 2) then
 			Net.event(Net.Events.ReachGoal):FireServer()
+			retryWhileInside(hit, function()
+				return LevelController.Store:get().result == nil
+			end, function()
+				Net.event(Net.Events.ReachGoal):FireServer()
+			end)
 		end
 	elseif CollectionService:HasTag(hit, LevelTags.KillZone) then
 		if once(hit, 1.5) then
@@ -285,7 +364,15 @@ local function playLevelCutscene(levelId: string?, field: "CutsceneBefore" | "Cu
 	if not force and ProgressStore:get().snapshot.Cutscenes[id] then
 		return
 	end
-	CutscenePlayer.play(id)
+	-- (ein Fehler in der Szene darf den Level-Start nicht aufhalten; konnte sie nicht
+	-- spielen, trotzdem als fertig melden – sonst wartet die Abstimmung der anderen)
+	local ok, played = pcall(CutscenePlayer.play, id)
+	if not ok then
+		warn(`[Level] Cutscene {id}: {played}`)
+	end
+	if not ok or not played then
+		Net.event(Net.Events.CutsceneVote):FireServer(id, "Done")
+	end
 end
 
 -- Stand eines laufenden Gruppen-Laufs anwenden: gemeinsam Gesammeltes ausblenden,
@@ -322,12 +409,17 @@ local function onLevelState(payload: { [string]: any })
 	if kind == "Start" then
 		-- Ladebildschirm bleibt, bis das Level vollständig angekommen ist
 		local model = LevelReady.wait()
+		-- beim Beitritt auch, bis seine Inhalte vorgeladen sind (die Zeit läuft erst danach)
+		ArrivalScreen.awaitPreload()
 		if model then
 			rememberTransparency(model)
 			collectSpinners(model)
 			resetLanterns(model)
 		end
 		resetPickups()
+		dying = false
+		-- (Entprell-Zeiten des alten Laufs: hielten sonst zerstörte Teile aller Level fest)
+		table.clear(reported)
 		-- jedes Level hat sein eigenes Musikstück
 		local levelDef = Levels.ById[payload.LevelId]
 		AudioController.setPhaseMusic(
@@ -370,8 +462,16 @@ local function onLevelState(payload: { [string]: any })
 		CameraController.snap()
 		TravelController.arrived()
 		ArrivalScreen.markReady()
+		-- (vor der Einstiegs-Cutscene: Lichtstimmung und Himmel des Levels stehen schon, die
+		-- Cutscene spielt im Licht des Levels – "Start" kommt erst, wenn sie vorbei ist)
+		LevelController.Event:Fire("Arrive", payload)
 		playLevelCutscene(payload.LevelId, "CutsceneBefore", payload.PlayBefore == true)
-		-- erst jetzt läuft die Zeit (Server setzt die Startzeit neu)
+		-- erst jetzt läuft die Zeit (Server setzt die Startzeit neu und meldet sie mit "Resumed").
+		-- Bis dahin zeigt die Uhr ab jetzt – sonst stünde dort kurz die Ladezeit mit drin.
+		-- (Wer zu einem laufenden Lauf dazukommt, übernimmt dessen Zeit, die stimmt schon.)
+		if payload.Checkpoint == 0 and payload.Coop ~= true then
+			LevelController.Store:set({ startTime = workspace:GetServerTimeNow() })
+		end
 		Net.event(Net.Events.LevelAction):FireServer("Begin")
 	elseif kind == "Respawn" then
 		-- Position, Blickrichtung und Schwung selbst setzen, Kamera dahinter
@@ -385,6 +485,7 @@ local function onLevelState(payload: { [string]: any })
 			MovementController.teleport(payload.Spawn)
 		end
 		CameraController.snap()
+		dying = false
 		LevelController.Store:set({ bubble = false })
 		if payload.Revived then
 			AudioController.play("Sparkle")
@@ -398,6 +499,7 @@ local function onLevelState(payload: { [string]: any })
 		HapticsController.pulse(0.35, 0.12, true)
 		lightLantern(payload.Order)
 	elseif kind == "Died" then
+		dying = true
 		-- der DeathController zeigt den Sturz; kurz vor dem Wiedereinstieg wird abgeblendet
 		local delay = if type(payload.Delay) == "number" then payload.Delay else 0.5
 		-- im Koop geht es ohne Abblende in die Sternblase
@@ -407,6 +509,7 @@ local function onLevelState(payload: { [string]: any })
 			end)
 		end
 	elseif kind == "Bubble" then
+		dying = false
 		LevelController.Store:set({ bubble = true, fading = false })
 	elseif kind == "Coop" then
 		LevelController.Store:set({ coop = payload.Coop == true })
@@ -430,6 +533,7 @@ local function onLevelState(payload: { [string]: any })
 	elseif kind == "TravelFailed" then
 		TravelController.fail(payload.Reason or "travel.error.failed")
 	elseif kind == "Result" then
+		dying = false
 		LevelController.Store:set({ result = payload, endTime = workspace:GetServerTimeNow() })
 		InputController.setEnabled(false)
 		MovementController.setEnabled(false)
@@ -444,17 +548,38 @@ local function onLevelState(payload: { [string]: any })
 	end
 end
 
+-- Id -> Sammelobjekt, beim ersten Fehlgriff fürs ganze Level aufgebaut (sonst durchsuchte
+-- jedes Einsammeln – Magnet, Drache und Besen oft mehrmals pro Bild – das ganze Level)
+local pickupIndex: { [string]: BasePart } = {}
+
+local function findPickup(model: Model, id: string): BasePart?
+	local cached = pickupIndex[id]
+	if cached and cached:IsDescendantOf(model) and cached:GetAttribute(LevelTags.PickupIdAttribute) == id then
+		return cached
+	end
+	table.clear(pickupIndex)
+	local found: BasePart? = nil
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			local pickupId = descendant:GetAttribute(LevelTags.PickupIdAttribute)
+			if type(pickupId) == "string" and pickupIndex[pickupId] == nil then
+				pickupIndex[pickupId] = descendant
+				if pickupId == id and not found then
+					found = descendant
+				end
+			end
+		end
+	end
+	return found
+end
+
 local function onCollected(id: string, kind: string, stardust: number, by: number?)
 	local state = LevelController.Store:get()
 	local model = level()
-	local part: BasePart? = nil
-	if model then
-		for _, descendant in model:GetDescendants() do
-			if descendant:IsA("BasePart") and descendant:GetAttribute(LevelTags.PickupIdAttribute) == id then
-				part = descendant
-				break
-			end
-		end
+	local part: BasePart? = if model then findPickup(model, id) else nil
+	if part then
+		-- bestätigt (eigener Sternenstaub nur für den, der ihn geholt hat – hier also immer)
+		pending[part] = nil
 	end
 	-- gemeinsame Sammelobjekte verschwinden bei allen, egal wer sie geholt hat
 	if part and kind ~= "Stardust" and not part:GetAttribute("Collected") then
@@ -518,7 +643,8 @@ end
 
 -- Pause: Eingaben sperren, Server hält die Zeitmessung an
 function LevelController.pause()
-	if AppStore:get().phase ~= "Playing" then
+	-- (während einer Cutscene nicht: "Weiter" gäbe sonst mitten in der Szene die Steuerung frei)
+	if AppStore:get().phase ~= "Playing" or CutscenePlayer.isPlaying() then
 		return
 	end
 	AppStore:set({ modal = "Pause" })
@@ -529,8 +655,20 @@ end
 
 function LevelController.resume()
 	AppStore:set({ modal = Store.None })
-	InputController.setEnabled(true)
-	MovementController.setEnabled(true)
+	-- Steuerung nur zurückgeben, wenn sie nicht ohnehin gesperrt ist: im Sturz (Ragdoll), in
+	-- der Sternblase, nach dem Ziel und während einer Cutscene geben sie die zuständigen
+	-- Controller selbst wieder frei
+	local state = LevelController.Store:get()
+	if
+		not dying
+		and not state.bubble
+		and not state.result
+		and AppStore:get().phase == "Playing"
+		and not CutscenePlayer.isPlaying()
+	then
+		InputController.setEnabled(true)
+		MovementController.setEnabled(true)
+	end
 	Net.event(Net.Events.LevelAction):FireServer("Resume")
 end
 
@@ -544,6 +682,25 @@ function LevelController.start()
 	player.CharacterAdded:Connect(watchCharacter)
 
 	RunService.RenderStepped:Connect(spin)
+
+	-- "Figur zurücksetzen" im Roblox-Menü: statt die Figur zu zerlegen (sie lädt hier nicht von
+	-- selbst neu) wie ein Sturz zurück zum Checkpoint bzw. in die Sternblase
+	local resetEvent = Instance.new("BindableEvent")
+	resetEvent.Event:Connect(function()
+		local state = LevelController.Store:get()
+		if AppStore:get().phase == "Playing" and not state.result and not state.bubble and not dying then
+			Net.event(Net.Events.Died):FireServer("Reset")
+		end
+	end)
+	task.spawn(function()
+		-- (SetCore ist kurz nach dem Start oft noch nicht bereit)
+		for _ = 1, 20 do
+			if pcall(StarterGui.SetCore, StarterGui, "ResetButtonCallback", resetEvent) then
+				return
+			end
+			task.wait(0.5)
+		end
+	end)
 
 	-- Entwickler haben ihren Spielstand zurückgesetzt: raus aus dem Level
 	DevController.DataReset:Connect(function()

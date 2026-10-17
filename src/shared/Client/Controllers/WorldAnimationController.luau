@@ -25,6 +25,13 @@ type Entry = {
 	base: CFrame,
 	seed: number,
 	late: RBXScriptConnection?,
+	-- Parameter aus den Attributen, zwischengespeichert (Attribute jeden Frame zu lesen kostet
+	-- bei einigen hundert Objekten spürbar; sie werden alle paar Sekunden neu gelesen):
+	-- Bob = Höhe, Tempo, Neigung · Spin = Tempo (rad/s) und axis · Sway = Winkel, Tempo
+	a: number,
+	b: number,
+	c: number,
+	axis: Vector3,
 }
 
 type TelescopeEntry = {
@@ -41,7 +48,15 @@ type TwinkleEntry = {
 	instance: Instance,
 	base: number,
 	seed: number,
+	speed: number, -- TwinkleSpeed, zwischengespeichert wie oben
+	position: Vector3?, -- Ort in der Welt (nil: nicht bestimmbar, funkelt immer)
+	kind: number, -- 1 = Licht, 2 = Teil, 3 = Bild (einmal bestimmt statt jedes Bild IsA)
 }
+
+-- Auf schwächeren Grafikstufen bewegt sich nur, was in diesem Umkreis um die Kamera liegt
+-- (Studs); der Rest ruht in seiner letzten Lage. "Hoch" bewegt alles.
+local RANGE: { [string]: number } = { Low = 220, Medium = 450 }
+local REFRESH = 3 -- Sekunden zwischen zwei Durchgängen, die die Attribute neu lesen
 
 local WorldAnimationController = {}
 
@@ -73,16 +88,42 @@ local function adoptLate(owner: Model, base: CFrame, except: Instance?): RBXScri
 	end)
 end
 
-local function track(tag: string, registry: { [Instance]: Entry })
+local AXES: { [string]: Vector3 } = { X = Vector3.xAxis, Y = Vector3.yAxis, Z = Vector3.zAxis }
+
+-- Attribute eines Eintrags (neu) lesen
+local function readBob(entry: Entry)
+	entry.a = attr(entry.instance, "BobHeight", 1.2)
+	entry.b = attr(entry.instance, "BobSpeed", 0.25)
+	entry.c = math.rad(attr(entry.instance, "BobTilt", 1.5))
+end
+
+local function readSpin(entry: Entry)
+	entry.a = math.rad(attr(entry.instance, "SpinSpeed", 20))
+	local axisName = entry.instance:GetAttribute("SpinAxis")
+	entry.axis = AXES[if type(axisName) == "string" then axisName else "Y"] or Vector3.yAxis
+end
+
+local function readSway(entry: Entry)
+	entry.a = math.rad(attr(entry.instance, "SwayAngle", 4))
+	entry.b = attr(entry.instance, "SwaySpeed", 0.5)
+end
+
+local function track(tag: string, registry: { [Instance]: Entry }, read: (Entry) -> ())
 	local function add(instance: Instance)
 		if instance:IsA("PVInstance") then
 			local base = instance:GetPivot()
-			registry[instance] = {
+			local entry: Entry = {
 				instance = instance,
 				base = base,
 				seed = seedFor(instance),
 				late = if instance:IsA("Model") then adoptLate(instance, base) else nil,
+				a = 0,
+				b = 0,
+				c = 0,
+				axis = Vector3.yAxis,
 			}
+			read(entry)
+			registry[instance] = entry
 		end
 	end
 	for _, instance in CollectionService:GetTagged(tag) do
@@ -113,7 +154,20 @@ local function trackTwinkle()
 	local function add(instance: Instance)
 		local base = twinkleValue(instance)
 		if base then
-			twinkling[instance] = { instance = instance, base = base, seed = math.random() * math.pi * 2 }
+			local kind = if instance:IsA("Light") then 1 elseif instance:IsA("BasePart") then 2 else 3
+			-- Ort: das Teil selbst bzw. das Teil, an dem das Licht hängt
+			local holder = if instance:IsA("BasePart") then instance else instance.Parent
+			twinkling[instance] = {
+				instance = instance,
+				base = base,
+				seed = math.random() * math.pi * 2,
+				speed = attr(instance, "TwinkleSpeed", 1),
+				kind = kind,
+				position = if holder and holder:IsA("BasePart")
+					then holder.Position
+					elseif holder and holder:IsA("Attachment") then holder.WorldPosition
+					else nil,
+			}
 		end
 	end
 	for _, instance in CollectionService:GetTagged("SF_Twinkle") do
@@ -164,24 +218,28 @@ local function trackTelescopes()
 	end)
 end
 
-local AXES: { [string]: Vector3 } = { X = Vector3.xAxis, Y = Vector3.yAxis, Z = Vector3.zAxis }
-
-local function step(t: number, full: boolean)
-	for instance, entry in bobbing do
-		local height = attr(instance, "BobHeight", 1.2)
-		local speed = attr(instance, "BobSpeed", 0.25)
-		local tilt = math.rad(attr(instance, "BobTilt", 1.5))
-		local phase = t * speed * math.pi * 2 + entry.seed
-		local offset = CFrame.new(0, math.sin(phase) * height, 0)
-			* CFrame.Angles(math.sin(phase * 0.5) * tilt, 0, math.cos(phase * 0.7) * tilt)
-		entry.instance:PivotTo(entry.base * offset)
+-- reread: Attribute neu lesen · eye/range: nur was so nah an der Kamera liegt, bewegt sich
+local function step(t: number, full: boolean, reread: boolean, eye: Vector3, range: number)
+	for _, entry in bobbing do
+		if reread then
+			readBob(entry)
+		end
+		if (entry.base.Position - eye).Magnitude <= range then
+			local height, speed, tilt = entry.a, entry.b, entry.c
+			local phase = t * speed * math.pi * 2 + entry.seed
+			local offset = CFrame.new(0, math.sin(phase) * height, 0)
+				* CFrame.Angles(math.sin(phase * 0.5) * tilt, 0, math.cos(phase * 0.7) * tilt)
+			entry.instance:PivotTo(entry.base * offset)
+		end
 	end
 
-	for instance, entry in spinning do
-		local speed = math.rad(attr(instance, "SpinSpeed", 20))
-		local axisName = instance:GetAttribute("SpinAxis")
-		local axis = AXES[if type(axisName) == "string" then axisName else "Y"] or Vector3.yAxis
-		entry.instance:PivotTo(entry.base * CFrame.fromAxisAngle(axis, t * speed + entry.seed))
+	for _, entry in spinning do
+		if reread then
+			readSpin(entry)
+		end
+		if (entry.base.Position - eye).Magnitude <= range then
+			entry.instance:PivotTo(entry.base * CFrame.fromAxisAngle(entry.axis, t * entry.a + entry.seed))
+		end
 	end
 
 	for _, entry in telescopes do
@@ -198,44 +256,64 @@ local function step(t: number, full: boolean)
 		return
 	end
 
-	for instance, entry in swaying do
-		local angle = math.rad(attr(instance, "SwayAngle", 4))
-		local speed = attr(instance, "SwaySpeed", 0.5)
-		local phase = t * speed * math.pi * 2 + entry.seed
-		entry.instance:PivotTo(
-			entry.base * CFrame.Angles(math.sin(phase) * angle, 0, math.sin(phase * 0.8 + 1) * angle)
-		)
+	for _, entry in swaying do
+		if reread then
+			readSway(entry)
+		end
+		if (entry.base.Position - eye).Magnitude <= range then
+			local angle, speed = entry.a, entry.b
+			local phase = t * speed * math.pi * 2 + entry.seed
+			entry.instance:PivotTo(
+				entry.base * CFrame.Angles(math.sin(phase) * angle, 0, math.sin(phase * 0.8 + 1) * angle)
+			)
+		end
 	end
 
 	for instance, entry in twinkling do
-		local speed = attr(instance, "TwinkleSpeed", 1)
-		local wave = (math.sin(t * speed * math.pi * 2 + entry.seed) + 1) / 2
-		if instance:IsA("Light") then
-			instance.Brightness = entry.base * (0.55 + 0.45 * wave)
-		elseif instance:IsA("BasePart") then
-			instance.Transparency = math.clamp(entry.base + (1 - wave) * 0.5, 0, 1)
-		elseif instance:IsA("ImageLabel") or instance:IsA("ImageButton") then
-			instance.ImageTransparency = math.clamp(entry.base + (1 - wave) * 0.6, 0, 1)
+		if reread then
+			entry.speed = attr(instance, "TwinkleSpeed", 1)
+		end
+		local position = entry.position
+		if position and (position - eye).Magnitude > range then
+			continue
+		end
+		local wave = (math.sin(t * entry.speed * math.pi * 2 + entry.seed) + 1) / 2
+		local kind = entry.kind
+		if kind == 1 then
+			(instance :: Light).Brightness = entry.base * (0.55 + 0.45 * wave)
+		elseif kind == 2 then
+			(instance :: BasePart).Transparency = math.clamp(entry.base + (1 - wave) * 0.5, 0, 1)
+		else
+			(instance :: ImageLabel).ImageTransparency = math.clamp(entry.base + (1 - wave) * 0.6, 0, 1)
 		end
 	end
 end
 
 function WorldAnimationController.start()
-	track("SF_Bob", bobbing)
-	track("SF_Spin", spinning)
-	track("SF_Sway", swaying)
+	track("SF_Bob", bobbing, readBob)
+	track("SF_Spin", spinning, readSpin)
+	track("SF_Sway", swaying, readSway)
 	trackTwinkle()
 	trackTelescopes()
 
 	local frame = 0
+	local rereadAt = 0
 	RunService.RenderStepped:Connect(function()
-		local reduced = AppStore:get().quality == "Low"
+		local quality = AppStore:get().quality
+		local reduced = quality == "Low"
 		frame += 1
 		-- Auf "Niedrig" nur jeden zweiten Frame und ohne Sway/Twinkle
 		if reduced and frame % 2 == 1 then
 			return
 		end
-		step(os.clock(), not reduced)
+		local now = os.clock()
+		local reread = now >= rereadAt
+		if reread then
+			rereadAt = now + REFRESH
+		end
+		local camera = workspace.CurrentCamera
+		local eye = if camera then camera.CFrame.Position else Vector3.zero
+		step(now, not reduced, reread, eye, RANGE[quality] or math.huge)
 	end)
 end
 

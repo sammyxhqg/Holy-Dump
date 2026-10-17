@@ -138,7 +138,16 @@ local function meteorLoop(level: Model, interval: number, run: number)
 		task.wait(interval * random:NextNumber(0.7, 1.3))
 		local state = AppStore:get()
 		local root = rootPart()
-		if meteorRun ~= run or not root or state.phase ~= "Playing" or state.modal ~= nil then
+		local levelState = LevelController.Store:get()
+		-- (keine Meteore auf Sternblasen und Stürzende: treffen könnten sie dort nichts)
+		if
+			meteorRun ~= run
+			or not root
+			or state.phase ~= "Playing"
+			or state.modal ~= nil
+			or levelState.bubble
+			or levelState.fading
+		then
 			continue
 		end
 		-- dorthin, wo der Spieler gleich sein wird – mit etwas Streuung, damit Stehenbleiben

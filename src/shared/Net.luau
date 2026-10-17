@@ -13,7 +13,9 @@ local Events = table.freeze({
 	-- Lobby
 	RequestSpawn = "RequestSpawn", -- C->S: "Spielen" im Title Screen gedrückt
 	RequestPlayLevel = "RequestPlayLevel", -- C->S: Level starten (levelId)
-	TravelFailed = "TravelFailed", -- S->C: Teleport ging schief (Grund)
+	TravelFailed = "TravelFailed", -- S->C: Teleport ging schief (Grund) – in jedem Place
+	Language = "Language", -- C->S: Spracheinstellung (reist in den Teleport-Daten mit, Shared-Server Travel)
+	Settings = "Settings", -- C->S: alle Einstellungen zum Speichern im Spielstand (Shared-Server SettingsSync)
 	CutsceneSeen = "CutsceneSeen", -- C->S: Cutscene wurde angesehen (id)
 	MapAction = "MapAction", -- C->S: Weltkarte (Enter | Leave | AtNode id | Revealed id)
 	DevAction = "DevAction", -- C->S: Entwickler-Werkzeug (ResetData, Gift, Message ...), Server prüft die Berechtigung
@@ -62,6 +64,23 @@ local Events = table.freeze({
 	QueueState = "QueueState", -- S->C (Lobby): State, Queue, Found, Cancelled, Board, Private, Season, Error
 	TrialAction = "TrialAction", -- C->S (Level): Ghost (Aufzeichnung der eigenen Zeitjagd, in Stücken)
 	TrialState = "TrialState", -- S->C (Level): Trial (Start der Zeitjagd, Geist des Gegners), Saved
+	-- Live-Events, Admin, Tägliches, Sternenpass, Shop (Phase 8)
+	EventState = "EventState", -- S->C: laufende und kommende Events (State), einzelne Ereignisse (Star, Moment ...)
+	EventAction = "EventAction", -- C->S: Sync | Claim (Sternschnuppe erreicht) | Seen (Server-Moment)
+	RaidState = "RaidState", -- S->C (Lobby): Nox-Raid (Start, Phase, Angriffe mit Startzeit, Treffer, Ende, Belohnung)
+	RaidAction = "RaidAction", -- C->S (Lobby): Light (Licht abgegeben) | Hit (getroffen worden) | Sync
+	AdminAction = "AdminAction", -- C->S: Admin-Panel (Server prüft Config.Admins), Aktion + Daten
+	AdminState = "AdminState", -- S->C: Ergebnis, Spielerdaten, Fehler-Log, Bug-Meldungen
+	LiveAction = "LiveAction", -- C->S: Sync | Daily | Quest id | Achievement id | Code text | Notify | Invite
+	LiveState = "LiveState", -- S->C: State (Kalender, Aufgaben, Erfolge), Claimed, Code, Error
+	PassAction = "PassAction", -- C->S: Sync | Claim Stufe Spur | ClaimAll
+	PassState = "PassState", -- S->C: State, Claimed, LevelUp, Error
+	ShopAction = "ShopAction", -- C->S: Sync | Buy Angebot (Sternenstaub / Event-Währung) | Prompt Produkt
+	ShopState = "ShopState", -- S->C: State (Angebote, Pässe, Richtlinien), Bought, Purchased, Error
+	Report = "Report", -- C->S: Bug-Meldung (Text) | ClientError (gesammelte Client-Fehler)
+	-- Laternental (Phase 9)
+	HollowAction = "HollowAction", -- C->S (Level): Bell Glocke | Smash Rutsche Nr. | Lantern Pfosten | Broom Startplatz | BroomEnd
+	HollowState = "HollowState", -- S->C (Level): Smash (Rutsche, Nr.) – zerschmetterter Rollkürbis für alle
 	CutsceneVote = "CutsceneVote", -- C->S: Cutscene überspringen (Stimme) | Done
 	CutsceneSync = "CutsceneSync", -- S->C: Cutscene für alle starten / Abstimmung / überspringen
 })
@@ -77,6 +96,8 @@ local Limits: { [string]: { Rate: number, Burst: number } } = {
 	MapAction = { Rate = 6, Burst = 12 },
 	RequestPlayLevel = { Rate = 1, Burst = 3 },
 	RequestSpawn = { Rate = 1, Burst = 3 },
+	Language = { Rate = 1, Burst = 4 },
+	Settings = { Rate = 0.5, Burst = 3 },
 	PartyAction = { Rate = 3, Burst = 8 },
 	CutsceneVote = { Rate = 2, Burst = 6 },
 	DragonAction = { Rate = 4, Burst = 8 },
@@ -90,6 +111,24 @@ local Limits: { [string]: { Rate: number, Burst: number } } = {
 	ArenaAction = { Rate = 1, Burst = 4 },
 	QueueAction = { Rate = 2, Burst = 6 },
 	TrialAction = { Rate = 4, Burst = 24 }, -- Geister-Aufzeichnung kommt am Ende in Stücken
+	EventAction = { Rate = 3, Burst = 8 },
+	RaidAction = { Rate = 8, Burst = 20 }, -- Lichtfunken in schneller Folge
+	AdminAction = { Rate = 2, Burst = 6 },
+	LiveAction = { Rate = 3, Burst = 8 },
+	PassAction = { Rate = 3, Burst = 8 },
+	ShopAction = { Rate = 2, Burst = 6 },
+	Report = { Rate = 0.2, Burst = 3 },
+	HollowAction = { Rate = 6, Burst = 14 }, -- Glocken und Rollkürbisse in schneller Folge
+}
+
+-- Remotes (und Aktionen darin), mit denen der Client eine Reise beginnt: er zeigt dabei schon
+-- den Ladebildschirm. Wird so eine Anfrage wegen des Limits verworfen, bekommt er eine Absage
+-- (TravelFailed) – sonst hinge der Ladebildschirm bis zur Sicherung.
+local TRAVEL_ACTIONS: { [string]: { [string]: boolean } | boolean } = {
+	RequestPlayLevel = true,
+	LevelAction = { Lobby = true, Again = true, Next = true },
+	ArenaAction = { Again = true, Lobby = true },
+	RiftAction = { Start = true, StartDaily = true },
 }
 
 local Net = {}
@@ -134,6 +173,14 @@ function Net.on(name: string, handler: (player: Player, ...any) -> ())
 		bucket.tokens = math.min(limit.Burst, bucket.tokens + (now - bucket.at) * limit.Rate)
 		bucket.at = now
 		if bucket.tokens < 1 then
+			local travel = TRAVEL_ACTIONS[name]
+			local first = ...
+			if travel == true or (type(travel) == "table" and type(first) == "string" and travel[first]) then
+				local failed = folder:FindFirstChild(Events.TravelFailed)
+				if failed and failed:IsA("RemoteEvent") then
+					failed:FireClient(player, "travel.error.tooFast")
+				end
+			end
 			return
 		end
 		bucket.tokens -= 1

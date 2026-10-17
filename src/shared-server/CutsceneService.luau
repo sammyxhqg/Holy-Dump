@@ -10,7 +10,11 @@ local Constellations = require(Shared.Config.Constellations)
 local Cutscenes = require(Shared.Config.Cutscenes)
 local Net = require(Shared.Net)
 
+local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.Data.DataService)
+
+-- Die Cutscene, mit der das Spiel beginnt (Config.Cutscenes)
+local INTRO = "Intro"
 
 local CutsceneService = {}
 
@@ -37,6 +41,10 @@ function CutsceneService.start()
 		DataService.update(player, function(current)
 			current.Cutscenes[id] = true
 		end)
+		-- Einstiegs-Funnel: das Intro ist gesehen (oder übersprungen)
+		if id == INTRO then
+			Analytics.funnel(player, "IntroSeen")
+		end
 	end)
 end
 

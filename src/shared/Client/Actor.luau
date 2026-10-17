@@ -6,6 +6,13 @@
 --   sich einzeln), Effekte (Cartoon-Feuer, Funken, Schattenrauch, Comic-Knall).
 -- Wird vom Begleiter (Pip) und vom Cutscene-System benutzt. Alle Figuren
 -- werden von einer gemeinsamen RenderStepped-Schleife gezeichnet.
+--
+-- Damit nichts hart springt, federt alles: Haltungen, die Blickrichtung (yaw ist das
+-- Ziel, gezeigt wird eine nachgeführte Drehung) und – für Figuren, deren Rig es
+-- verlangt (Config.ActorRigs) – die Reaktion auf die eigene Bewegung: Schräglage in
+-- Kurven, Neigen beim Steigen und Bremsen, Teile, die träge nachschwingen (Hut,
+-- Beutel, Arme), ein Schrittzyklus beim Gehen (Beine, Wippen, Schritt-Rückruf) und
+-- Atmen im Stand. kick() gibt einen Stoß (Treffer, Aufprall), der ausfedert.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,6 +20,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ActorRigs = require(Shared.Config.ActorRigs)
 local AssetIds = require(Shared.Config.AssetIds)
+local GraphicsController = require(Shared.Client.Controllers.GraphicsController)
 
 export type Animation = "Spin" | "Shake" | "Bounce" | "Nod"
 export type Effect = "Burn" | "Sparkle" | "Shadow"
@@ -32,6 +40,14 @@ type RigGroup = {
 	targetAngles: Vector3,
 	wobble: Vector3,
 	wobbleSpeed: number,
+	-- Trägheit (ActorRigs Groups[name].Lag/Swing): zieht nach, wenn der Körper beschleunigt
+	lag: number,
+	swing: number,
+	-- zusätzlich in diesem Bild (Schrittzyklus, Kopf in die Kurve), nicht gefedert
+	addOffset: Vector3,
+	addAngles: Vector3,
+	-- steht auf dem Boden (ActorRigs Planted): folgt nicht dem Heben, Senken und Kippen des Körpers
+	planted: boolean,
 }
 
 local Actor = {}
@@ -50,6 +66,9 @@ export type Actor = typeof(setmetatable(
 		phase: number,
 		faceSet: string,
 		expression: string,
+		-- die Haltung kam vom Gesichtsausdruck (ExpressionPoses), nicht von einem Pose-Schritt
+		expressionPose: boolean,
+		poseName: string?,
 		animation: Animation?,
 		animationStart: number,
 		animationTime: number,
@@ -66,6 +85,28 @@ export type Actor = typeof(setmetatable(
 		-- 0 friert Haltungen ein (Treffer-Stopp), 1 = normal
 		timeScale: number,
 		lastRender: number,
+		-- gezeigte Blickrichtung: folgt yaw weich (turnSharpness 0 = sofort)
+		shownYaw: number,
+		turnSharpness: number,
+		rendered: boolean,
+		-- eigene Bewegung (geglättet, Welt): daraus Schräglage, Neigung, Nachschwingen, Schritte
+		lastPosition: Vector3,
+		velocity: Vector3,
+		accel: Vector3,
+		yawRate: number,
+		lean: RigGroup, -- Neigung (X) und Schräglage (Z) als Feder
+		walkPhase: number,
+		walkAmount: number,
+		walkAllowed: boolean, -- die Haltung lässt Schritte zu (Haltungen mit Still = true nicht)
+		lastStep: number,
+		-- Rückruf bei jedem Schritt (Seite -1 links / 1 rechts, Stärke 0..1), z. B. Beben
+		onStep: ((side: number, strength: number) -> ())?,
+		lastBodyVelocity: Vector3,
+		-- 1 = Beine stehen fest am Boden, 0 = folgen dem Körper (Sitzen); federt zwischen beiden
+		plant: number,
+		plantTarget: number,
+		-- schwebt sie? nil = nachsehen (Strahl nach unten), true/false = vom Aufrufer festgelegt
+		airborne: boolean?,
 	},
 	Actor
 ))
@@ -106,19 +147,44 @@ local function newGroup(idle: ActorRigs.Idle?): RigGroup
 		targetAngles = Vector3.zero,
 		wobble = Vector3.zero,
 		wobbleSpeed = 10,
+		lag = 0,
+		swing = 0,
+		addOffset = Vector3.zero,
+		addAngles = Vector3.zero,
+		planted = false,
 	}
 end
 
--- Feder: die Gruppe schwingt in ihre Zielhaltung ein (leichtes Überschwingen wirkt lebendig)
-local function spring(group: RigGroup, omega: number, damping: number, dt: number)
+-- Feder: die Gruppe schwingt in ihre Zielhaltung ein (leichtes Überschwingen wirkt lebendig).
+-- extraOffset/extraAngles verschieben das Ziel nur für dieses Bild (Trägheit).
+local function spring(
+	group: RigGroup,
+	omega: number,
+	damping: number,
+	dt: number,
+	extraOffset: Vector3?,
+	extraAngles: Vector3?
+)
 	local steps = math.max(1, math.ceil(dt / 0.012))
 	local h = dt / steps
+	local targetOffset = if extraOffset then group.targetOffset + extraOffset else group.targetOffset
+	local targetAngles = if extraAngles then group.targetAngles + extraAngles else group.targetAngles
 	for _ = 1, steps do
-		group.velocity += (-2 * damping * omega * group.velocity - omega * omega * (group.offset - group.targetOffset)) * h
+		group.velocity += (-2 * damping * omega * group.velocity - omega * omega * (group.offset - targetOffset)) * h
 		group.offset += group.velocity * h
-		group.angularVelocity += (-2 * damping * omega * group.angularVelocity - omega * omega * (group.angles - group.targetAngles)) * h
+		group.angularVelocity += (-2 * damping * omega * group.angularVelocity - omega * omega * (group.angles - targetAngles)) * h
 		group.angles += group.angularVelocity * h
 	end
+end
+
+-- kürzester Weg zwischen zwei Winkeln (Bogenmaß)
+local function angleDelta(from: number, to: number): number
+	return (to - from + math.pi) % (2 * math.pi) - math.pi
+end
+
+local function smoothstep(t: number): number
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
 end
 
 -- Sammelt die beweglichen Gruppen einer Figur (Teile mit Attribut "RigPart")
@@ -133,7 +199,11 @@ local function buildGroups(model: Model, rig: ActorRigs.Rig): { [string]: RigGro
 		if type(groupName) == "string" and rig.Groups[groupName] then
 			local group = groups[groupName]
 			if not group then
-				group = newGroup(rig.Groups[groupName].Idle)
+				local def = rig.Groups[groupName]
+				group = newGroup(def.Idle)
+				group.lag = def.Lag or 0
+				group.swing = def.Swing or 0
+				group.planted = rig.Planted ~= nil and table.find(rig.Planted, groupName) ~= nil
 				groups[groupName] = group
 			end
 			table.insert(group.parts, {
@@ -171,6 +241,7 @@ function Actor.new(name: string, position: Vector3?, yaw: number?): Actor?
 	end
 	local model = template:Clone()
 	local rig = ActorRigs[name]
+	local start = position or Vector3.zero
 	local self = setmetatable({
 		name = name,
 		model = model,
@@ -178,11 +249,13 @@ function Actor.new(name: string, position: Vector3?, yaw: number?): Actor?
 		yaw = yaw or 0,
 		tilt = 0,
 		scale = 1,
-		bobAmount = 0.25,
+		bobAmount = if rig and rig.Bob then rig.Bob else 0.25,
 		bobSpeed = 2.2,
 		phase = math.random() * math.pi * 2,
 		faceSet = (model:GetAttribute("FaceSet") :: string?) or "face_",
 		expression = (model:GetAttribute("Expression") :: string?) or "happy",
+		expressionPose = false,
+		poseName = nil,
 		animation = nil,
 		animationStart = 0,
 		animationTime = 0,
@@ -197,6 +270,23 @@ function Actor.new(name: string, position: Vector3?, yaw: number?): Actor?
 		body = newGroup(nil),
 		timeScale = 1,
 		lastRender = os.clock(),
+		shownYaw = yaw or 0,
+		turnSharpness = (rig and rig.Turn) or 12,
+		rendered = false,
+		lastPosition = start,
+		velocity = Vector3.zero,
+		accel = Vector3.zero,
+		yawRate = 0,
+		lean = newGroup(nil),
+		walkPhase = 0,
+		walkAmount = 0,
+		walkAllowed = true,
+		lastStep = 0,
+		onStep = nil,
+		lastBodyVelocity = Vector3.zero,
+		plant = 1,
+		plantTarget = 1,
+		airborne = nil,
 	}, Actor)
 	model.Parent = getContainer()
 	actors[self] = true
@@ -209,10 +299,19 @@ function Actor.setExpression(self: Actor, expression: string)
 	if not image then
 		return
 	end
-	self.expression = string.lower(expression)
+	local lower = string.lower(expression)
+	local changed = lower ~= self.expression
+	self.expression = lower
+	-- Haltung zum Ausdruck nur bei einem Wechsel – und nie über eine Geste aus einem
+	-- Pose-Schritt hinweg (sonst setzte jede Sprechzeile mit Expression "happy" Jubeln,
+	-- Zeigen oder Greifen gleich wieder auf die Ruhehaltung zurück)
 	local rig = self.rig
-	if rig and rig.ExpressionPoses then
-		self:pose(rig.ExpressionPoses[self.expression])
+	if changed and rig and rig.ExpressionPoses and (self.poseName == nil or self.expressionPose) then
+		local mapped = rig.ExpressionPoses[lower]
+		if mapped or self.expressionPose then
+			self:pose(mapped)
+			self.expressionPose = mapped ~= nil
+		end
 	end
 	local face = self.model:FindFirstChild("Face")
 	local gui = face and face:FindFirstChildOfClass("SurfaceGui")
@@ -293,14 +392,39 @@ function Actor.play(self: Actor, animation: Animation, duration: number?)
 end
 
 -- Haltung aus Config.ActorRigs einnehmen (nil = Ruhehaltung)
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Exclude
+groundParams.RespectCanCollide = false
+groundParams.IgnoreWater = true
+
+-- Steht unter der Figur etwas (Boden, Dach)? Sonst schwebt sie
+function Actor.isAirborne(self: Actor): boolean
+	if self.airborne ~= nil then
+		return self.airborne
+	end
+	local reach = 2.5 * self.scale
+	groundParams.FilterDescendantsInstances = { getContainer() }
+	local from = self.position + Vector3.new(0, 0.5 * self.scale, 0)
+	return workspace:Raycast(from, Vector3.new(0, -reach, 0), groundParams) == nil
+end
+
 function Actor.pose(self: Actor, name: string?)
+	self.poseName = name
+	self.expressionPose = false
 	local rig = self.rig
+	-- in der Luft wird eine Geste im Sitzen gespielt (Grusella auf dem Besen)
+	local airborne = rig and rig.Airborne
+	if name and airborne and airborne[name] and self:isAirborne() then
+		name = airborne[name]
+	end
 	local def = if rig and name then rig.Poses[name] else nil
 	if name and not def then
 		warn(`[Actor] {self.name} kennt die Haltung "{name}" nicht`)
 	end
 	self.poseSharpness = (def and def.Sharpness) or 9
 	self.poseDamping = (def and def.Damping) or 0.7
+	self.plantTarget = if def and def.Seated then 0 else 1
+	self.walkAllowed = not (def and def.Still)
 	for groupName, group in self.groups do
 		local target: ActorRigs.GroupPose? = def and def[groupName]
 		group.targetOffset = (target and target.Offset) or Vector3.zero
@@ -314,6 +438,30 @@ function Actor.pose(self: Actor, name: string?)
 	body.targetAngles = (bodyPose and bodyPose.Angles) or Vector3.zero
 	body.wobble = (bodyPose and bodyPose.Wobble) or Vector3.zero
 	body.wobbleSpeed = (bodyPose and bodyPose.WobbleSpeed) or 10
+end
+
+-- Stoß, der ausfedert (Treffer, Aufprall): Geschwindigkeit in Studs/s und Grad/s im Modell
+-- (Maßstab 1). group = nil stößt den ganzen Körper.
+function Actor.kick(self: Actor, group: string?, velocity: Vector3?, angular: Vector3?)
+	local target = if group then self.groups[group] else self.body
+	if not target then
+		return
+	end
+	if velocity then
+		target.velocity += velocity
+	end
+	if angular then
+		target.angularVelocity += angular
+	end
+end
+
+-- Sofort an Ort und Blickrichtung (ohne Nachführen), z. B. nach einem Sprung im Schnitt
+function Actor.snap(self: Actor)
+	self.shownYaw = self.yaw
+	self.lastPosition = self.position
+	self.velocity = Vector3.zero
+	self.accel = Vector3.zero
+	self.yawRate = 0
 end
 
 ---------------------------------------------------------------------------
@@ -479,7 +627,7 @@ function Actor.burst(self: Actor, count: number?, color: Color3?)
 	particles.Rate = 0
 	particles:SetAttribute("SF_Effect", true)
 	particles.Parent = root
-	particles:Emit(count or 14)
+	particles:Emit(GraphicsController.particles(count or 14))
 	task.delay(1.2, function()
 		particles:Destroy()
 	end)
@@ -542,14 +690,34 @@ end
 -- Zeichnen
 ---------------------------------------------------------------------------
 
-local function renderGroups(self: Actor, rootCFrame: CFrame, now: number, dt: number)
+local function renderGroups(
+	self: Actor,
+	rootCFrame: CFrame,
+	groundCFrame: CFrame,
+	now: number,
+	dt: number,
+	inertia: Vector3
+)
 	local s = self.scale
 	local omega = self.poseSharpness * 1.4
-	for _, group in self.groups do
-		spring(group, omega, self.poseDamping, dt)
+	local rig = self.rig :: ActorRigs.Rig
+	for name, group in self.groups do
+		-- träge Teile: Ziel gegen die Beschleunigung verschoben (Studs) und gekippt (Grad)
+		local extraOffset: Vector3? = nil
+		local extraAngles: Vector3? = nil
+		if group.lag ~= 0 then
+			extraOffset = -inertia * group.lag
+		end
+		if group.swing ~= 0 then
+			extraAngles = Vector3.new(inertia.Z * group.swing, 0, -inertia.X * group.swing)
+		end
+		local def = rig.Groups[name]
+		spring(group, omega * (def.Soft or 1), def.Damping or self.poseDamping, dt, extraOffset, extraAngles)
 
-		local offset = group.offset
-		local rotation = degrees(group.angles)
+		local offset = group.offset + group.addOffset
+		local rotation = degrees(group.angles + group.addAngles)
+		group.addOffset = Vector3.zero
+		group.addAngles = Vector3.zero
 		local idle = group.idle
 		if idle then
 			local speed = idle.Speed or 1
@@ -563,7 +731,17 @@ local function renderGroups(self: Actor, rootCFrame: CFrame, now: number, dt: nu
 				)
 			end
 			if idle.Nod then
-				rotation *= CFrame.Angles(math.rad(math.sin(now * speed * 0.9 + phase) * idle.Nod), 0, 0)
+				-- (zwei Wellen übereinander: wirkt weniger mechanisch als ein reiner Sinus)
+				local nod = math.sin(now * speed * 0.9 + phase)
+					+ math.sin(now * speed * 0.37 + phase * 2.1) * 0.35
+				rotation *= CFrame.Angles(math.rad(nod * idle.Nod), 0, 0)
+			end
+			if idle.Tilt then
+				rotation *= CFrame.Angles(
+					0,
+					0,
+					math.rad(math.sin(now * speed * 0.53 + phase * 1.7) * idle.Tilt)
+				)
 			end
 		end
 		local wobble = group.wobble
@@ -577,16 +755,130 @@ local function renderGroups(self: Actor, rootCFrame: CFrame, now: number, dt: nu
 		end
 
 		local pivot = group.pivot
-		local transform = rootCFrame * CFrame.new((pivot + offset) * s) * rotation * CFrame.new(-pivot * s)
+		local base = if group.planted then groundCFrame else rootCFrame
+		local transform = base * CFrame.new((pivot + offset) * s) * rotation * CFrame.new(-pivot * s)
 		for _, entry in group.parts do
 			entry.part.CFrame = transform * CFrame.new(entry.rest.Position * s) * entry.rest.Rotation
 		end
 	end
 end
 
+-- eigene Bewegung messen: Tempo, Beschleunigung, Drehrate (alles geglättet)
+local function measure(self: Actor, dt: number)
+	if not self.rendered then
+		self.rendered = true
+		self:snap()
+		return
+	end
+	-- Blickrichtung: kritisch gedämpfte Feder (setzt weich ein und läuft weich aus)
+	local sharpness = self.turnSharpness
+	if sharpness <= 0 then
+		self.yawRate = 0
+		self.shownYaw = self.yaw
+	else
+		local omega = sharpness * 0.75
+		local away = angleDelta(self.yaw, self.shownYaw)
+		self.yawRate += (-2 * omega * self.yawRate - omega * omega * away) * dt
+		self.shownYaw += self.yawRate * dt
+	end
+	local delta = self.position - self.lastPosition
+	self.lastPosition = self.position
+	if delta.Magnitude > 25 * self.scale then
+		return -- Sprung (Schnitt, Teleport): keine Bewegung daraus ablesen
+	end
+	local velocity = self.velocity:Lerp(delta / dt, 1 - math.exp(-14 * dt))
+	local accel = (velocity - self.velocity) / dt
+	self.velocity = velocity
+	self.accel = self.accel:Lerp(accel, 1 - math.exp(-12 * dt))
+end
+
+-- Schräglage und Neigung aus der Bewegung (ActorRigs Motion), als Feder
+local function leanFrom(self: Actor, motion: ActorRigs.Motion, dt: number): CFrame
+	local s = self.scale
+	local yaw = self.shownYaw
+	local forward = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
+	local velocity = self.velocity / s
+	local speed = math.max(0, velocity:Dot(forward))
+	local push = (self.accel / s):Dot(forward)
+	local maxBank = motion.MaxBank or 30
+	local maxPitch = motion.MaxPitch or 20
+	-- Kurve: Schräglage wie ein Flieger (Tempo × Drehrate), nach innen
+	local bank = math.clamp(self.yawRate * speed * (motion.Bank or 0), -maxBank, maxBank)
+	-- Steigen hebt die Nase, Tempo legt nach vorn, Anfahren/Bremsen kippt (Push)
+	local pitch = velocity.Y * (motion.Climb or 0) - speed * (motion.Lean or 0) - push * (motion.Push or 0)
+	local lean = self.lean
+	lean.targetAngles = Vector3.new(math.clamp(pitch, -maxPitch, maxPitch), 0, bank)
+	spring(lean, motion.Sharpness or 5, motion.Damping or 0.55, dt)
+	local pivot = (motion.Pivot or Vector3.zero) * s
+	return CFrame.new(pivot) * degrees(lean.angles) * CFrame.new(-pivot)
+end
+
+-- Schrittzyklus (ActorRigs Walk): Beine schwingen, Arme gegengleich, der Körper wippt
+-- und verlagert sein Gewicht. Gibt Körper-Versatz und -Drehung (Grad) zurück.
+local function stride(self: Actor, walk: ActorRigs.Walk, dt: number): (Vector3, Vector3)
+	local s = self.scale
+	local flat = Vector3.new(self.velocity.X, 0, self.velocity.Z).Magnitude / s
+	-- auf der Stelle drehen zählt auch (er tritt herum)
+	local pace = flat + math.abs(self.yawRate) * (walk.TurnStep or 0)
+	local from, full = walk.MinSpeed or 0.6, walk.FullSpeed or 6
+	local wanted = if self.walkAllowed then smoothstep((pace - from) / (full - from)) else 0
+	self.walkAmount += (wanted - self.walkAmount) * (1 - math.exp(-5 * dt))
+	local amount = self.walkAmount
+	if amount < 0.01 then
+		return Vector3.zero, Vector3.zero
+	end
+	self.walkPhase += math.max(pace, full * 0.5) / walk.Stride * math.pi * dt
+	local p = self.walkPhase
+	local sine, cosine = math.sin(p), math.cos(p)
+	-- Aufsetzen: ein Bein ganz vorn (sin = ±1)
+	local step = math.floor((p - math.pi / 2) / math.pi)
+	if step ~= self.lastStep then
+		self.lastStep = step
+		local callback = self.onStep
+		if callback and amount > 0.3 then
+			task.spawn(callback, if step % 2 == 0 then -1 else 1, amount)
+		end
+	end
+	local legs = walk.Legs
+	local left, right = self.groups[legs[1]], self.groups[legs[2]]
+	local swing = walk.Swing * amount
+	local lift = (walk.Lift or 0) * amount
+	-- das vorschwingende Bein hebt sich (Knie gibt es nicht: das ganze Bein kommt hoch)
+	-- (ein schräg gestelltes Bein ist kürzer: um so viel sinkt die Hüfte, der Fuß bleibt unten)
+	local reach = walk.Reach or 0
+	local sink = reach * (1 - math.cos(math.rad(sine * swing)))
+	if left then
+		left.addAngles += Vector3.new(sine * swing, 0, 0)
+		left.addOffset += Vector3.new(0, math.max(0, cosine) * lift - sink, 0)
+	end
+	if right then
+		right.addAngles += Vector3.new(-sine * swing, 0, 0)
+		right.addOffset += Vector3.new(0, math.max(0, -cosine) * lift - sink, 0)
+	end
+	local arms = walk.Arms
+	if arms then
+		local armSwing = (walk.ArmSwing or 0) * amount
+		local armL, armR = self.groups[arms[1]], self.groups[arms[2]]
+		if armL then
+			armL.addAngles += Vector3.new(-sine * armSwing, 0, 0)
+		end
+		if armR then
+			armR.addAngles += Vector3.new(sine * armSwing, 0, 0)
+		end
+	end
+	-- tiefster Punkt beim Aufsetzen, Gewicht über dem Standbein, leicht vorgebeugt
+	local bob = (walk.Bob or 0) * amount * (math.abs(cosine) - 0.6)
+	local roll = (walk.Roll or 0) * amount * sine
+	return Vector3.new(0, bob, 0),
+		Vector3.new(-(walk.Lean or 0) * amount, sine * (walk.Twist or 0) * amount, roll)
+end
+
 local function render(self: Actor, now: number)
 	local dt = math.clamp(now - self.lastRender, 0, 0.1) * self.timeScale
 	self.lastRender = now
+	if dt > 0 then
+		measure(self, dt)
+	end
 	local bob = math.sin(now * self.bobSpeed + self.phase) * self.bobAmount * self.scale
 	local offset = CFrame.new(0, bob, 0)
 	local extra = CFrame.identity
@@ -618,6 +910,7 @@ local function render(self: Actor, now: number)
 	local body = self.body
 	spring(body, self.poseSharpness * 1.4, self.poseDamping, dt)
 	local bodyOffset = body.offset
+	local bodyAngles = body.angles
 	if body.wobble.Magnitude > 0 then
 		local w = now * body.wobbleSpeed
 		bodyOffset += Vector3.new(
@@ -627,16 +920,66 @@ local function render(self: Actor, now: number)
 		)
 	end
 
-	local rootCFrame = CFrame.new(self.position)
+	local lean = CFrame.identity
+	local inertia = Vector3.zero
+	if rig and dt > 0 then
+		local breath = rig.Breath
+		if breath then
+			-- Atmen: die Brust hebt sich, mit kleiner Pause nach dem Ausatmen
+			local b = math.sin(now * breath.Speed + self.phase)
+			bodyOffset += Vector3.new(
+				0,
+				(b + 0.3 * math.sin(now * breath.Speed * 2 + self.phase)) * breath.Lift,
+				0
+			)
+		end
+		local walk = rig.Walk
+		if walk then
+			local walkOffset, walkAngles = stride(self, walk, dt)
+			bodyOffset += walkOffset
+			bodyAngles += walkAngles
+		end
+		local motion = rig.Motion
+		if motion then
+			lean = leanFrom(self, motion, dt)
+			local look = motion.Look
+			local head = look and self.groups[motion.LookGroup or "Head"]
+			if head and look then
+				-- der Kopf schaut schon in die Kurve
+				head.addAngles += Vector3.new(0, math.clamp(math.deg(self.yawRate) * look, -28, 28), 0)
+			end
+		end
+		-- Trägheit für nachschwingende Teile: eigene Beschleunigung im Modell (Maßstab 1)
+		-- plus das Federn der Körperhaltung (ein Hieb nach vorn wirft Hut und Arme nach)
+		local turn = CFrame.Angles(0, self.shownYaw, 0)
+		local bodyAccel = (body.velocity - self.lastBodyVelocity) / dt
+		self.lastBodyVelocity = body.velocity
+		inertia = turn:VectorToObjectSpace(self.accel) / self.scale + bodyAccel
+		if inertia.Magnitude > 160 then
+			inertia = inertia.Unit * 160
+		end
+	end
+
+	local baseCFrame = CFrame.new(self.position)
 		* offset
-		* CFrame.Angles(0, self.yaw, 0)
+		* CFrame.Angles(0, self.shownYaw, 0)
+		* lean
 		* CFrame.Angles(-self.tilt, 0, 0)
 		* extra
-		* CFrame.new(bodyOffset * self.scale)
-		* degrees(body.angles)
+	local rootCFrame = baseCFrame * CFrame.new(bodyOffset * self.scale) * degrees(bodyAngles)
 	self.model:PivotTo(rootCFrame)
 	if rig then
-		renderGroups(self, rootCFrame, now, dt)
+		-- Beine bleiben am Boden: nur seitliches Verschieben und Drehen des Körpers machen sie
+		-- mit; sackt er ein, verschwinden die Hüften im Körper (wirkt wie gebeugte Knie)
+		local groundCFrame = rootCFrame
+		if rig.Planted then
+			self.plant += (self.plantTarget - self.plant) * (1 - math.exp(-6 * dt))
+			local ground = baseCFrame
+				* CFrame.new(bodyOffset.X * self.scale, 0, bodyOffset.Z * self.scale)
+				* CFrame.Angles(0, math.rad(bodyAngles.Y), 0)
+			groundCFrame = ground:Lerp(rootCFrame, 1 - self.plant)
+		end
+		renderGroups(self, rootCFrame, groundCFrame, now, dt, inertia)
 	end
 
 	-- die große Flamme hinter der Figur flackert
@@ -652,10 +995,18 @@ local function render(self: Actor, now: number)
 	end
 end
 
+-- Studio-Test: Workspace-Attribut SF_ActorFreeze = Name hält diese Figur an (Standbild)
+local studio = RunService:IsStudio()
+
 RunService:BindToRenderStep("SF_Actors", Enum.RenderPriority.Camera.Value - 1, function()
 	local now = os.clock()
+	local frozen = if studio then workspace:GetAttribute("SF_ActorFreeze") else nil
 	for actor in actors do
 		if not actor.destroyed then
+			if frozen == actor.name then
+				actor.lastRender = now
+				continue
+			end
 			render(actor, now)
 		end
 	end

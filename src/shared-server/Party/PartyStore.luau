@@ -22,6 +22,25 @@ local PartyStore = {}
 local map: MemoryStoreHashMap? = nil
 local warned = false
 local fallback: { [string]: string } = {}
+-- wann ein Eintrag zuletzt geschrieben wurde: wie im MemoryStore verfällt er nach RecordTime
+-- (sonst wüchse der Ersatzspeicher eines langlebigen Lobby-Servers ohne Ende)
+local fallbackAt: { [string]: number } = {}
+local writes = 0
+
+local function remember(key: string, value: string?)
+	fallback[key] = value :: any
+	fallbackAt[key] = if value then os.clock() else nil
+	writes += 1
+	if writes % 200 == 0 then
+		local now = os.clock()
+		for old, at in fallbackAt do
+			if now - at > Config.RecordTime then
+				fallback[old] = nil
+				fallbackAt[old] = nil
+			end
+		end
+	end
+end
 
 local function hashMap(): MemoryStoreHashMap?
 	if map then
@@ -45,7 +64,7 @@ local function complain(err: any)
 end
 
 local function write(key: string, value: string?)
-	fallback[key] = value :: any
+	remember(key, value)
 	local store = hashMap()
 	if not store then
 		return
@@ -115,6 +134,9 @@ function PartyStore.update(partyId: string, mutate: (party: PartyCore.Party) -> 
 	local key = "p:" .. partyId
 	local result: PartyCore.Party? = nil
 	local function apply(raw: any): string?
+		-- (UpdateAsync kann die Funktion mehrmals aufrufen: es zählt nur der letzte Lauf –
+		-- lehnt er ab, darf kein Ergebnis eines früheren Laufs stehen bleiben)
+		result = nil
 		local party = decode(raw)
 		if not party or not mutate(party) then
 			return nil
@@ -132,7 +154,7 @@ function PartyStore.update(partyId: string, mutate: (party: PartyCore.Party) -> 
 		if ok then
 			local updated = result
 			if updated then
-				fallback[key] = encode(updated)
+				remember(key, encode(updated))
 			end
 			return updated
 		end
@@ -141,7 +163,7 @@ function PartyStore.update(partyId: string, mutate: (party: PartyCore.Party) -> 
 	end
 	local encoded = apply(fallback[key])
 	if encoded then
-		fallback[key] = encoded
+		remember(key, encoded)
 	end
 	return result
 end

@@ -30,9 +30,12 @@ local Rifts = require(Shared.Config.Rifts)
 local Signal = require(Shared.Util.Signal)
 
 local SharedServer = ServerScriptService:WaitForChild("Shared")
+local Analytics = require(SharedServer.Analytics)
 local AuditLog = require(SharedServer.AuditLog)
 local CreatureService = require(SharedServer.CreatureService)
 local DataService = require(SharedServer.Data.DataService)
+local EventService = require(SharedServer.EventService)
+local Progress = require(SharedServer.Progress)
 local RiftBoard = require(SharedServer.RiftBoard)
 local RiftRules = require(SharedServer.RiftRules)
 
@@ -470,6 +473,9 @@ local function finish(context: Context): { [Player]: { [string]: any } }
 	local guardian = plan.Guardian and RiftGuardians.ById[plan.Guardian]
 	local effects = RiftCore.effects(plan.Modifiers)
 	local day = plan.Day or 0
+	-- Event-Faktor auf den Sternenstaub der Belohnung (1 = kein Event)
+	local stardustFactor = math.max(0, EventService.modifier("RiftStardust"))
+	local dailyStardust = math.floor(Rifts.Daily.Stardust * stardustFactor + 0.5)
 
 	for player, session in context.Sessions do
 		local data = DataService.get(player)
@@ -504,6 +510,9 @@ local function finish(context: Context): { [Player]: { [string]: any } }
 			{ random:NextNumber(), random:NextNumber(), random:NextNumber() },
 			guardian and guardian.Creature
 		)
+		if stardustFactor ~= 1 then
+			reward.Stardust = math.floor(reward.Stardust * stardustFactor + 0.5)
+		end
 		-- Sternenregen: der unterwegs gesammelte Sternenstaub zählt mehr
 		local rain = if type(effects.StardustFactor) == "number"
 			then math.floor(session.stardust * (effects.StardustFactor - 1) + 0.5)
@@ -513,8 +522,12 @@ local function finish(context: Context): { [Player]: { [string]: any } }
 		local dailyReward = false
 		local newBest = false
 		local unlocked: number? = nil
-		DataService.update(player, function(current_: any)
+		local saved = DataService.update(player, function(current_: any)
 			local own = current_.Rifts
+			-- geschafft: dieser Seed lässt sich nicht noch einmal von außen betreten
+			if own.Ticket == plan.Id then
+				own.Ticket = nil
+			end
 			current_.Stardust += reward.Stardust + rain
 			own.Splinters += reward.Splinters
 			own.Runs += 1
@@ -537,7 +550,7 @@ local function finish(context: Context): { [Player]: { [string]: any } }
 				if not own.Daily.Rewarded then
 					own.Daily.Rewarded = true
 					dailyReward = true
-					current_.Stardust += Rifts.Daily.Stardust
+					current_.Stardust += dailyStardust
 				end
 				if own.Daily.Time == nil or context.Time < own.Daily.Time then
 					own.Daily.Time = context.Time
@@ -579,6 +592,24 @@ local function finish(context: Context): { [Player]: { [string]: any } }
 			Creature = creature,
 			Daily = dailyReward,
 		})
+		-- Meldungen (nach dem Speichern): Wirtschaft, Aufgaben/Erfolge/Pass
+		if saved then
+			local earned = reward.Stardust + rain
+			local daily = if dailyReward then dailyStardust else 0
+			Analytics.economy(player, "Source", "Stardust", earned, data.Stardust - daily, "Rift", tierKey)
+			Analytics.economy(player, "Source", "Stardust", daily, data.Stardust, "RiftDaily")
+			Progress.report(player, "RiftDone", 1, tierKey)
+			if flawless then
+				Progress.report(player, "RiftFlawless")
+			end
+			if plan.Daily then
+				Progress.report(player, "RiftDaily")
+			end
+			if plan.Guardian then
+				Progress.report(player, "GuardianDown", 1, plan.Guardian)
+			end
+			Progress.report(player, "StardustEarned", earned + daily)
+		end
 
 		extra.Reward = {
 			Stardust = reward.Stardust,
@@ -589,7 +620,7 @@ local function finish(context: Context): { [Player]: { [string]: any } }
 			Flawless = reward.Flawless,
 			Fast = reward.Fast,
 			FirstClear = reward.FirstClear,
-			DailyStardust = if dailyReward then Rifts.Daily.Stardust else nil,
+			DailyStardust = if dailyReward then dailyStardust else nil,
 			DailyCapsule = if dailyReward then Rifts.Daily.Capsule else nil,
 		}
 		extra.NewBest = newBest
@@ -640,6 +671,14 @@ function RiftService.start()
 		finish = finish :: any,
 		again = again,
 		studio = studioId,
+		-- Analytics: Pfad "Rift", Kennung = Stufe (der Tages-Riss für sich)
+		track = function(id: string)
+			local parsed = RiftCore.parse(id)
+			if not parsed then
+				return nil
+			end
+			return { Path = "Rift", Id = if parsed.Daily then "Daily" else tostring(parsed.Tier) }
+		end,
 	})
 	LevelService.RunStarted:Connect(onRunStarted)
 	LevelService.CheckpointReached:Connect(onCheckpoint)

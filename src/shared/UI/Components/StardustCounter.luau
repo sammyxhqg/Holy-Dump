@@ -54,7 +54,7 @@ local function StardustCounter(props: { LayoutOrder: number?, Value: number? })
 		}),
 		Star = e(Icon, {
 			Name = "Stardust",
-			Size = UDim2.fromOffset(HEIGHT - 14, HEIGHT - 14),
+			Size = UDim2.fromOffset(HEIGHT - 8, HEIGHT - 8),
 			LayoutOrder = 1,
 		}),
 		Texts = e("Frame", {

@@ -23,6 +23,7 @@ local StardustCounter = require(ReplicatedStorage.Shared.UI.Components.StardustC
 local VirtualGrid = require(ReplicatedStorage.Shared.UI.Components.VirtualGrid)
 local useApp = require(ReplicatedStorage.Shared.UI.Hooks.useApp)
 local useStore = require(ReplicatedStorage.Shared.UI.Hooks.useStore)
+local EventController = require(ReplicatedStorage.Shared.Client.Controllers.EventController)
 local useWorld = require(ReplicatedStorage.Shared.UI.Hooks.useWorld)
 
 local e = React.createElement
@@ -54,7 +55,8 @@ function CapsuleMenu.recolor(capsuleId: string): { [string]: Color3 }?
 end
 
 local function today(): { month: number, day: number }
-	local date = os.date("!*t") :: any
+	-- (Serverzeit: die Uhr des Geräts kann falsch gehen)
+	local date = os.date("!*t", math.floor(workspace:GetServerTimeNow())) :: any
 	return { month = date.month, day = date.day }
 end
 
@@ -138,6 +140,11 @@ local function Menu(props: Props)
 		end
 	)
 	local stardust = useWorld.usePlayerAttribute("Stardust", 0)
+	-- Live-Events (Meteorschauer, Supernova-Regen): die Anzeige rechnet mit denselben
+	-- Faktoren wie der Server
+	local modifiers = useStore(EventController.Store, function(value)
+		return value.modifiers
+	end)
 	local selected, setSelected = React.useState(sorted[1].Id)
 
 	-- im Angebot: was es gerade zu kaufen gibt – oder wovon man noch einen Vorrat hat
@@ -152,7 +159,7 @@ local function Menu(props: Props)
 	if not capsule or not table.find(offered, capsule) then
 		capsule = offered[1] or sorted[1]
 	end
-	local odds = CapsuleCore.odds(capsule)
+	local odds = CapsuleCore.odds(capsule, modifiers.CapsuleLuck, modifiers.NovaChance)
 	local buyable = CapsuleCore.available(capsule, date)
 	local owned = state.capsules[capsule.Id] or 0
 	local price = capsule.Price.Stardust or 0
@@ -162,6 +169,7 @@ local function Menu(props: Props)
 		total += 1
 	end
 	local space = state.slots - total
+	local ownedBatch = math.min(owned, Capsules.MaxBatch, math.max(space, 1))
 
 	local cards: { [string]: any } = {}
 	for index, entry in offered do
@@ -298,6 +306,8 @@ local function Menu(props: Props)
 			}),
 		}),
 
+		-- (Sammlung voll: nur der Hinweis – die Knöpfe gingen ohnehin nicht und die Reihe
+		-- liefe über den Rand)
 		Actions = e("Frame", {
 			BackgroundTransparency = 1,
 			Size = UDim2.new(1, -(LIST + Theme.Spacing.M), 0, 64),
@@ -311,45 +321,45 @@ local function Menu(props: Props)
 				Padding = UDim.new(0, Theme.Spacing.M),
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
-			One = buyable and e(Button, {
+			One = buyable and space >= 1 and e(Button, {
 				Text = string.format(t("capsule.open"), 1, price),
 				Icon = "Stardust",
 				Variant = "Primary",
 				TextSize = Theme.TextSize.Small,
-				Size = UDim2.fromOffset(210, 58),
+				Size = UDim2.fromOffset(200, 58),
 				LayoutOrder = 1,
 				Disabled = stardust < price or space < 1,
 				OnActivated = function()
 					open(1, "Stardust")
 				end,
 			}),
-			Many = buyable and e(Button, {
+			Many = buyable and space >= 1 and e(Button, {
 				Text = string.format(t("capsule.open"), Capsules.MaxBatch, price * Capsules.MaxBatch),
 				Icon = "Stardust",
 				Variant = "Secondary",
 				TextSize = Theme.TextSize.Small,
-				Size = UDim2.fromOffset(230, 58),
+				Size = UDim2.fromOffset(220, 58),
 				LayoutOrder = 2,
 				Disabled = stardust < price * Capsules.MaxBatch or space < Capsules.MaxBatch,
 				OnActivated = function()
 					open(Capsules.MaxBatch, "Stardust")
 				end,
 			}),
-			Owned = owned > 0 and e(Button, {
-				Text = string.format(t("capsule.openOwned"), math.min(owned, Capsules.MaxBatch)),
+			Owned = owned > 0 and space >= 1 and e(Button, {
+				-- (dieselbe Zahl, die auch geöffnet wird: höchstens so viele, wie Platz ist)
+				Text = string.format(t("capsule.openOwned"), ownedBatch),
 				Variant = if buyable then "Secondary" else "Primary",
 				TextSize = Theme.TextSize.Small,
-				Size = UDim2.fromOffset(210, 58),
+				Size = UDim2.fromOffset(200, 58),
 				LayoutOrder = 3,
-				Disabled = space < 1,
 				OnActivated = function()
-					open(math.min(owned, Capsules.MaxBatch, math.max(space, 1)), "Owned")
+					open(ownedBatch, "Owned")
 				end,
 			}),
 			Full = space < 1 and e(Common.Text, {
 				Text = t("capsule.error.full"),
 				Color = Theme.Colors.Danger,
-				Size = UDim2.fromOffset(200, 58),
+				Size = UDim2.fromOffset(420, 58),
 				Wrapped = true,
 				LayoutOrder = 4,
 			}),

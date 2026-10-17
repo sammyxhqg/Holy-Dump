@@ -2,7 +2,10 @@
 -- Bereiche der Sternwarte. In der Welt ist jeder Bereich ein Model mit dem Tag
 -- "SF_Area" und dem Attribut AreaId. Offene Bereiche öffnen beim Betreten
 -- (E / Controller X / Button auf der Karte) das Menü aus "Opens";
--- "WorldMap" führt stattdessen mit einem Übergang auf die Weltkarte.
+-- "WorldMap" führt stattdessen mit einem Übergang auf die Weltkarte, "HollowMap" durchs
+-- Kürbistor auf die Karte des Laternentals (das Tor baut der Client selbst, MomentController).
+
+local Icons = require(script.Parent.Icons)
 
 export type AreaStatus = "ComingSoon" | "Open"
 
@@ -58,6 +61,17 @@ local Areas: { AreaDef } = {
 		Icon = "Trade",
 		PromptRadius = 18,
 	},
+	-- Kürbisnacht (Phase 9): das Kürbistor hinter der Sternwarte, nur solange das Laternental offen ist
+	{
+		Id = "Hollow",
+		NameKey = "area.hollow.name",
+		HintKey = "area.hollow.hint",
+		Status = "Open",
+		Opens = "HollowMap",
+		Accent = "Coral",
+		Icon = if Icons.Lantern then "Lantern" else "Map",
+		PromptRadius = 14,
+	},
 	-- Sammlung (Phase 5): Kapsel-Maschine und Sternschmiede am Südweg
 	{
 		Id = "Capsules",
@@ -66,7 +80,7 @@ local Areas: { AreaDef } = {
 		Status = "Open",
 		Opens = "Capsules",
 		Accent = "Cyan",
-		Icon = "Creature",
+		Icon = "Capsule",
 		PromptRadius = 12,
 	},
 	{
@@ -76,7 +90,7 @@ local Areas: { AreaDef } = {
 		Status = "Open",
 		Opens = "Forge",
 		Accent = "Coral",
-		Icon = "Fire",
+		Icon = "Hammer",
 		PromptRadius = 12,
 	},
 }

@@ -17,7 +17,8 @@ export type CreatureState = {
 	loaded: boolean,
 	creatures: { [string]: CreatureCore.Creature },
 	equipped: { string },
-	slots: number,
+	slots: number, -- Plätze im Inventar (samt Game Pass)
+	maxEquipped: number, -- Plätze für Begleiter: drei, mit Game Pass vier
 	catalog: { Seen: { [string]: boolean }, Nova: { [string]: boolean }, Claimed: { [string]: boolean } },
 	capsules: { [string]: number },
 	titles: { [string]: boolean },
@@ -39,6 +40,7 @@ CreatureController.Store = Store.new({
 	creatures = {},
 	equipped = { "", "", "" },
 	slots = 0,
+	maxEquipped = 3,
 	catalog = { Seen = {}, Nova = {}, Claimed = {} },
 	capsules = {},
 	titles = {},
@@ -105,6 +107,7 @@ local function onState(payload: { [string]: any })
 			creatures = if type(payload.Creatures) == "table" then payload.Creatures else {},
 			equipped = if type(payload.Equipped) == "table" then payload.Equipped else { "", "", "" },
 			slots = if type(payload.Slots) == "number" then payload.Slots else 0,
+			maxEquipped = if type(payload.MaxEquipped) == "number" then payload.MaxEquipped else 3,
 			catalog = if type(payload.Catalog) == "table"
 				then payload.Catalog
 				else { Seen = {}, Nova = {}, Claimed = {} },

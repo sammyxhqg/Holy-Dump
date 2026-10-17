@@ -1,14 +1,16 @@
-"""Erzeugt die UI-Icons und FX-Texturen für Starfall als PNG (assets/icons).
+"""Erzeugt die FX-Texturen für Starfall als PNG (assets/icons): fx_glow, fx_sparkle, fx_star,
+fx_constellation.
 
-Stil: flache, einfarbige Silhouetten mit weichen Rundungen. Details sind
-Aussparungen statt Konturen – keine Verläufe, kein Glanz. Die Farbe kommt
-in Roblox über ImageColor3 bzw. bleibt Weiß auf farbigen Buttons.
+Die UI-Icons selbst entstehen seit Phase 9 in tools/render_icons.py (vollfarbige 3D-Icons aus
+Blender und einfärbbare Glyphen). Die alten flachen Silhouetten unten bleiben nur als
+Nachschlagewerk; mit --legacy-icons schreibt das Skript sie nach assets/icons/legacy.
 Ausführen: python tools/gen_icons.py
 """
 
 from __future__ import annotations
 
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -562,8 +564,12 @@ def main():
         "icon_hammer": icon_hammer,
         "icon_island": icon_island,
     }
-    for name, builder in icons.items():
-        save(name, builder())
+    if "--legacy-icons" in sys.argv:
+        global OUT
+        OUT = OUT / "legacy"
+        for name, builder in icons.items():
+            save(name, builder())
+        OUT = OUT.parent
     fx_glow().save(OUT / "fx_glow.png")
     fx_sparkle().save(OUT / "fx_sparkle.png")
     fx_star().save(OUT / "fx_star.png")

@@ -28,7 +28,9 @@ function useMotion.useAnimatedValue(target: number, motion: Theme.MotionToken?):
 
 	React.useEffect(function()
 		local value = holder.current
-		if not value then
+		-- (schon am Ziel, z. B. direkt nach dem Mount: kein Tween nötig – in Listen wären das
+		-- sonst pro Zeile mehrere Tweens, die nichts bewegen)
+		if not value or value.Value == target then
 			return
 		end
 		local token = motion or Theme.Motion.Smooth
@@ -47,17 +49,27 @@ function useMotion.useAnimatedValue(target: number, motion: Theme.MotionToken?):
 end
 
 -- Laufende Zeit in Sekunden seit dem Mount, als Binding (pro Frame aktualisiert).
-function useMotion.useClock(): any
+-- active = false hält die Uhr an (für Karten, die gerade nicht zu sehen sind: kein Frame-Takt
+-- umsonst); sie läuft danach mit der Zeit seit dem Mount weiter.
+function useMotion.useClock(active: boolean?): any
 	local binding, setBinding = React.useBinding(0)
+	local start = React.useRef(nil :: number?)
+	local running = active ~= false
 	React.useEffect(function()
-		local start = os.clock()
+		if not start.current then
+			start.current = os.clock()
+		end
+		if not running then
+			return
+		end
+		local origin = start.current :: number
 		local connection = RunService.RenderStepped:Connect(function()
-			setBinding(os.clock() - start)
+			setBinding(os.clock() - origin)
 		end)
 		return function()
 			connection:Disconnect()
 		end
-	end, {})
+	end, { running })
 	return binding
 end
 

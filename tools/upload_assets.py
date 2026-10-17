@@ -1,6 +1,6 @@
 """Lädt Starfall-Assets über die Roblox Open Cloud Assets API hoch.
 
-* Bilder  (assets/icons, assets/sky)  -> Asset-Typ "Image"
+* Bilder  (assets/icons, assets/sky, assets/keyart)  -> Asset-Typ "Image"
 * Audio   (assets/sounds)             -> Asset-Typ "Audio"
 * Models  (assets/export/*.fbx)       -> Asset-Typ "Model" (Container mit MeshParts)
 
@@ -13,7 +13,7 @@ Konfiguration in .env (Projektordner, nicht eingecheckt):
 
 Aufruf:
     python tools/upload_assets.py               # alles
-    python tools/upload_assets.py --only icons  # icons | sky | sounds | models
+    python tools/upload_assets.py --only icons  # icons | sky | keyart | sounds | models
     python tools/upload_assets.py --dry-run     # zeigt nur, was passieren würde
 """
 
@@ -40,6 +40,8 @@ GROUPS = {
     "icons": ("Image", "image/png", ASSETS / "icons", "*.png"),
     "faces": ("Image", "image/png", ASSETS / "faces", "*.png"),
     "sky": ("Image", "image/png", ASSETS / "sky", "*.png"),
+    # Key Art des Ladebildschirms (tools/render_keyart.py; nur die 1024er, nicht master/)
+    "keyart": ("Image", "image/png", ASSETS / "keyart", "*.png"),
     "sounds": ("Audio", "audio/wav", ASSETS / "sounds", "*.wav"),
     "models": ("Model", "model/fbx", ASSETS / "export", "*.fbx"),
 }

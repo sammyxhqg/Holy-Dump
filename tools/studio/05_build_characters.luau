@@ -1,6 +1,7 @@
 -- Starfall – Figuren zusammenbauen (Studio, Edit-Mode, beide Places).
 -- Nimmt die importierten Meshes aus ServerStorage.StarfallAssets (Pip, Lumi,
--- StarKid, Nox) und baut daraus fertige Figuren in ReplicatedStorage.Characters:
+-- StarKid, Nox, Umbra, Grusella, Kuerbert) und baut daraus fertige Figuren in
+-- ReplicatedStorage.Characters:
 --   Root   unsichtbarer Anker (PrimaryPart), alle Teile sind verankert –
 --          bewegt wird die Figur per PivotTo (Client, siehe Shared.Client.Actor)
 --   Face   unsichtbare Platte vor dem Körper mit SurfaceGui > ImageLabel "Image";
@@ -31,6 +32,11 @@ type Spec = {
 	-- Bewegliche Gruppen (Config.ActorRigs): Gruppe -> Teile-Namen. "Face" ist
 	-- die Gesichtsplatte. Die Teile bekommen das Attribut "RigPart".
 	Rig: { [string]: { string } }?,
+	-- benannte Attachments: Name -> { Teil, Lage im Modell relativ zum Pivot }. Sie
+	-- sitzen im Teil und bewegen sich mit seiner Gruppe (Grusellas Beutelöffnung).
+	Attachments: { [string]: { any } }?,
+	-- zusätzliche Attribute am Model (z. B. CoreOffset für den Boss)
+	Attributes: { [string]: any }?,
 }
 
 local SPECS: { [string]: Spec } = {
@@ -97,6 +103,61 @@ local SPECS: { [string]: Spec } = {
 			HandL = { "NoxHandL" },
 			HandR = { "NoxHandR" },
 		},
+	},
+	-- Grusella (Laternental): kleine Hexe, Pivot = Boden, ca. 6,4 hoch bis zur Hutspitze.
+	-- Ihr Besen gehört zur Figur (Gruppe Broom); das Attachment "Bag" sitzt in der
+	-- Öffnung des Laternenbeutels – dorthin fliegen im Live-Moment die Lichter.
+	Grusella = {
+		FaceSet = "face_grusella_",
+		Expression = "smug",
+		FaceSize = 1.55,
+		FaceOffset = Vector3.new(0, 3.9, -0.85),
+		Light = Color3.fromRGB(255, 220, 190),
+		LightRange = 12,
+		LightBrightness = 1.2,
+		LightOffset = Vector3.new(0, 4.2, -4),
+		PartLights = {
+			GrusellaBagGlow = { Color3.fromRGB(255, 196, 90), 10, 1.4 },
+			GbLight = { Color3.fromRGB(255, 204, 110), 8, 1.1 },
+		},
+		Rig = {
+			Head = { "GrusellaHead", "GrusellaHair", "GrusellaHat", "Face" },
+			HandL = { "GrusellaHandL" },
+			HandR = { "GrusellaHandR" },
+			Bag = { "GrusellaBag", "GrusellaBagGlow" },
+			Broom = { "GbWood", "GbStraw", "GbTrim", "GbBrass", "GbLight" },
+		},
+		Attachments = { Bag = { "GrusellaBag", Vector3.new(-0.97, 2.3, 0.06) } },
+	},
+	-- Kürbert (Boss H-5): Pivot = Boden Mitte, ca. 23 hoch. Das geschnitzte Gesicht ist
+	-- Geometrie (KuerbertFace leuchtet), die Gesichtsplatte bleibt leer. CoreOffset = Mitte
+	-- des leuchtenden Kerns (Schwachpunkt) relativ zum Pivot, Maßstab 1.
+	Kuerbert = {
+		FaceSet = "face_kuerbert_",
+		Expression = "idle",
+		FaceSize = 4,
+		FaceOffset = Vector3.new(0, 17.4, -4.6),
+		Light = Color3.fromRGB(255, 190, 100),
+		-- (zurückhaltend: die Figur ist groß und orange – starkes Eigenlicht brennt sie aus)
+		LightRange = 18,
+		LightBrightness = 0.7,
+		LightOffset = Vector3.new(0, 11, -7),
+		PartLights = {
+			KuerbertCore = { Color3.fromRGB(255, 210, 120), 12, 1.4 },
+			KuerbertFace = { Color3.fromRGB(255, 170, 70), 10, 1.0 },
+		},
+		Rig = {
+			Head = { "KuerbertHead", "KuerbertFace", "Face" },
+			Lid = { "KuerbertLid" },
+			Core = { "KuerbertCore" },
+			ArmL = { "KuerbertArmL" },
+			ArmR = { "KuerbertArmR" },
+			LegL = { "KuerbertLegL" },
+			LegR = { "KuerbertLegR" },
+			-- Ranken um den Leib: eigene Gruppe, damit sie träge nachschwingen (Config.ActorRigs)
+			Vines = { "KuerbertVines" },
+		},
+		Attributes = { CoreOffset = Vector3.new(0, 10.4, -3.55) },
 	},
 }
 
@@ -248,6 +309,21 @@ return function(): string
 			glow.ImageColor3 = spec.Glow
 			glow.ImageTransparency = 0.45
 			glow.Parent = halo
+		end
+
+		for attachmentName, where in spec.Attachments or {} do
+			local part = model:FindFirstChild(where[1])
+			if part and part:IsA("BasePart") then
+				local attachment = Instance.new("Attachment")
+				attachment.Name = attachmentName
+				attachment.Parent = part
+				attachment.WorldCFrame = pivot * CFrame.new(where[2])
+			else
+				warn("[Characters] Teil für Attachment fehlt:", name, where[1])
+			end
+		end
+		for key, value in spec.Attributes or {} do
+			model:SetAttribute(key, value)
 		end
 
 		model:SetAttribute("FaceSet", spec.FaceSet)

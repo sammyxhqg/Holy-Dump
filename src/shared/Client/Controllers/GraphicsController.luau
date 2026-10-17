@@ -4,6 +4,8 @@
 --   SF_Particle    – ParticleEmitter (Attribut BaseRate wird automatisch gemerkt)
 --   SF_DecorLight  – Light, das auf "Niedrig" abgeschaltet wird
 --   SF_ShadowLight – Light, dessen Schatten nur auf "Hoch" aktiv sind
+-- Effekte aus dem Code nutzen dieselben Tags (Emitter mit fester Rate, Lichter, die immer an
+-- sind) und für einzelne Partikelstöße GraphicsController.particles(count).
 -- Außerdem stimmt er die Welt selbst auf die Stufe ab (workspace.Lobby / WorldMap / Level):
 -- Belichtung, Farbe leuchtender Teile (Neon), Helligkeit der Lichter, Lichtscheine um
 -- Sammelobjekte und Schatten kleiner Teile. Schwächere Geräte rechnen das Licht einfacher –
@@ -24,14 +26,17 @@ local SettingsStore = require(ReplicatedStorage.Shared.Client.Stores.SettingsSto
 local GraphicsController = {}
 
 -- Teile der Welt, die abgestimmt werden (Spielfiguren und Effekte bleiben, wie sie sind)
-local WORLD_ROOTS = { Lobby = true, WorldMap = true, Level = true }
+local WORLD_ROOTS = { Lobby = true, WorldMap = true, WorldMapHollow = true, Level = true }
 
-local weak = { __mode = "k" }
-local baseBrightness: { [Light]: number } = setmetatable({}, weak) :: any
-local baseColor: { [BasePart]: Color3 } = setmetatable({}, weak) :: any
-local appliedColor: { [BasePart]: Color3 } = setmetatable({}, weak) :: any
-local baseHalo: { [ImageLabel]: number } = setmetatable({}, weak) :: any
-local castsShadow: { [BasePart]: boolean } = setmetatable({}, weak) :: any
+-- Ausgangswerte stehen als Attribut am Teil selbst: Tabellen mit schwachen Instanz-Schlüsseln
+-- verlieren Einträge, sobald Luau die Instanz-Hülle einsammelt (die Instanz lebt weiter) –
+-- dann galt der schon abgedunkelte Wert als neuer Ausgangswert und jeder Wechsel der Stufe
+-- dunkelte weiter ab.
+local BASE_BRIGHTNESS = "SF_GfxBrightness"
+local BASE_COLOR = "SF_GfxColor"
+local APPLIED_COLOR = "SF_GfxApplied"
+local BASE_HALO = "SF_GfxHalo"
+local CASTS_SHADOW = "SF_GfxShadow"
 local watched: { [Instance]: RBXScriptConnection } = {}
 
 local baseExposure = 0 -- Belichtung des Places bzw. des Levels, ohne den Versatz der Stufe
@@ -66,6 +71,17 @@ function GraphicsController.getPreset(): GraphicsPresets.Preset
 	return GraphicsPresets[AppStore:get().quality]
 end
 
+-- Partikelzahl für einen einzelnen Stoß (ParticleEmitter:Emit) auf der aktuellen Stufe.
+-- Dauerhafte Emitter brauchen das nicht: sie bekommen den Tag SF_Particle. Auf "Hoch"
+-- bleibt die Zahl, wie sie ist.
+function GraphicsController.particles(count: number): number
+	local rate = GraphicsController.getPreset().ParticleRate
+	if rate >= 1 then
+		return count
+	end
+	return math.max(1, math.ceil(count * rate))
+end
+
 local function applyParticle(emitter: Instance, preset: GraphicsPresets.Preset)
 	if not emitter:IsA("ParticleEmitter") then
 		return
@@ -93,43 +109,44 @@ end
 -- Ein Teil der Welt auf die Stufe abstimmen
 local function tune(instance: Instance, preset: GraphicsPresets.Preset)
 	if instance:IsA("Light") then
-		local base = baseBrightness[instance]
-		if not base then
+		local base = instance:GetAttribute(BASE_BRIGHTNESS)
+		if type(base) ~= "number" then
 			base = instance.Brightness
-			baseBrightness[instance] = base
+			instance:SetAttribute(BASE_BRIGHTNESS, base)
 		end
-		instance.Brightness = base * preset.LocalLights
+		instance.Brightness = (base :: number) * preset.LocalLights
 	elseif instance:IsA("BasePart") then
 		if instance.Material == Enum.Material.Neon then
 			-- nur anfassen, was seit dem letzten Mal niemand sonst umgefärbt hat (Laternen ...)
-			local applied = appliedColor[instance]
-			if applied == nil or applied == instance.Color then
-				local base = baseColor[instance]
-				if not base then
+			local applied = instance:GetAttribute(APPLIED_COLOR)
+			if typeof(applied) ~= "Color3" or applied == instance.Color then
+				local base = instance:GetAttribute(BASE_COLOR)
+				if typeof(base) ~= "Color3" then
 					base = instance.Color
-					baseColor[instance] = base
+					instance:SetAttribute(BASE_COLOR, base)
 				end
-				local color = Color3.new(base.R * preset.Neon, base.G * preset.Neon, base.B * preset.Neon)
+				local color = base :: Color3
+				color = Color3.new(color.R * preset.Neon, color.G * preset.Neon, color.B * preset.Neon)
 				instance.Color = color
-				appliedColor[instance] = color
+				instance:SetAttribute(APPLIED_COLOR, color)
 			end
 		end
-		local casts = castsShadow[instance]
-		if casts == nil then
+		local casts = instance:GetAttribute(CASTS_SHADOW)
+		if type(casts) ~= "boolean" then
 			casts = instance.CastShadow
-			castsShadow[instance] = casts
+			instance:SetAttribute(CASTS_SHADOW, casts)
 		end
 		if casts then
 			local size = instance.Size
 			instance.CastShadow = math.max(size.X, size.Y, size.Z) >= preset.SmallShadows
 		end
 	elseif instance:IsA("ImageLabel") and instance.Parent and instance.Parent.Name == "Halo" then
-		local base = baseHalo[instance]
-		if not base then
+		local base = instance:GetAttribute(BASE_HALO)
+		if type(base) ~= "number" then
 			base = instance.ImageTransparency
-			baseHalo[instance] = base
+			instance:SetAttribute(BASE_HALO, base)
 		end
-		instance.ImageTransparency = 1 - (1 - base) * preset.Halo
+		instance.ImageTransparency = 1 - (1 - (base :: number)) * preset.Halo
 	end
 end
 

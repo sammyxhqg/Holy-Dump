@@ -27,6 +27,11 @@ function Cosmetics.publish(player: Player, data: Schema.PlayerData)
 	local starColor = Seasons.CosmeticById[selected.StarColor]
 	player:SetAttribute("SF_StarColor", starColor and starColor.Color)
 	player:SetAttribute("SF_Skin", if selected.Skin ~= "" then selected.Skin else nil)
+	-- (seit Phase 8; ältere Spielstände bekommen die Plätze erst mit ArenaCore.repair)
+	local trail = selected.Trail
+	player:SetAttribute("SF_Trail", if type(trail) == "string" and trail ~= "" then trail else nil)
+	local outfit = selected.PipOutfit
+	player:SetAttribute("SF_PipOutfit", if type(outfit) == "string" and outfit ~= "" then outfit else nil)
 end
 
 function Cosmetics.start()

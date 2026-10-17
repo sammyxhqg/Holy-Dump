@@ -41,6 +41,21 @@
 -- ShadowSpitter:  Aimed = true macht daraus einen Schattenschützen (zielt, kündigt an).
 -- StarPoint:      Rope = true -> zwei solche Punkte ergeben ein Sternenseil statt einer Brücke.
 --
+-- Laternental (Welt 10, Werte in Config.HollowMechanics):
+--   LanternPost    Part     Zone am Laternenpfosten: zündet die eigene Laterne (Duration)
+--   GhostGlass     Part     Geisterglas: fest nur im Licht der eigenen Laterne (Teile darunter = Optik)
+--   SpookBell      Part     Kugel an der Spukglocke: läutet die Phase um (Group, Standard "Main")
+--   BellBlock      Part     Glockenblock: Phase ("Orange" | "Violet"), Group – fest nur in seiner Phase
+--   MeltCandle     Model    Schmelzkerze (PrimaryPart = Kollision, Pivot = Oberkante); MaxSink, SinkSpeed
+--   PumpkinRoller  Model    Rollkürbis-Rutsche: Bahn P1 … Pn (Vector3), Points, Interval, Speed, Phase;
+--                           Kind-Model "Template" = Kürbis (unsichtbar, ShownTransparency je Teil)
+--   ShyGhost       Model    Schüchterling (Teil "Hands" bzw. "ShylingHands"); Range, Speed
+--   BroomStart     Part     Zone am Startplatz des Besenflugs: Rail (Id der Schiene)
+--   BroomRail      Model    Schiene: RailId, Points, P1 … Pn, Speed, Tube; Kind "Broom" = Besen-Vorlage
+--   BatSwarm       Model    Fledermäuse "Bat1" … : Mode ("Path" | "Circle"), P1 … Pn bzw. Center + Radius,
+--                           Speed, Phase, Spread
+--   Cauldron       Part     Hexenkessel: dieselbe Zone trägt auch Updraft (Aufwind), hier nur Optik/Klang
+--
 -- Am Level-Model selbst: Attribut VoidHeight (Höhe, unter der man stirbt).
 
 return table.freeze({
@@ -72,6 +87,18 @@ return table.freeze({
 	StarCage = "SF_StarCage",
 	DragonGate = "SF_DragonGate",
 	DragonLanding = "SF_DragonLanding",
+	-- Laternental
+	LanternPost = "SF_LanternPost",
+	GhostGlass = "SF_GhostGlass",
+	SpookBell = "SF_SpookBell",
+	BellBlock = "SF_BellBlock",
+	MeltCandle = "SF_MeltCandle",
+	PumpkinRoller = "SF_PumpkinRoller",
+	ShyGhost = "SF_ShyGhost",
+	BroomStart = "SF_BroomStart",
+	BroomRail = "SF_BroomRail",
+	BatSwarm = "SF_BatSwarm",
+	Cauldron = "SF_Cauldron",
 
 	-- Server vergibt beim Laden eindeutige Ids an Sammelobjekte
 	PickupIdAttribute = "PickupId",

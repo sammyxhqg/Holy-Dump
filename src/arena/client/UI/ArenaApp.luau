@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
+local Locale = require(Shared.Locale)
 local Config = require(Shared.Config.Arena)
 local Format = require(Shared.Util.Format)
 local Ranks = require(Shared.Config.Ranks)
@@ -261,20 +262,29 @@ local function HeistScore(props: { State: ArenaController.State })
 	})
 end
 
+local TICKER_LIFE = 10 -- Sekunden, die eine Meldung im Ticker steht
+
 local function TickerLines(props: { State: ArenaController.State })
 	local t = useApp.useLocale()
 	local state = props.State
 	local lines: { [string]: any } = {}
+	local clock = os.clock()
 	for index, entry in state.ticker do
 		local key = "arena.event." .. entry.Kind
 		local text = t(key)
-		if text ~= key then
-			text = string.gsub(text, "{a}", nameOf(state, entry.A))
-			text = string.gsub(
-				text,
-				"{b}",
-				if entry.B and state.members[entry.B] then nameOf(state, entry.B) else tostring(entry.B or "")
-			)
+		-- (alte Meldungen verschwinden nach einer Weile von selbst)
+		if text ~= key and clock - entry.At < TICKER_LIFE then
+			-- (Ersetzung als Funktion: ein "%" im Namen wäre sonst ein Muster)
+			local a = nameOf(state, entry.A)
+			local b = if entry.B and state.members[entry.B]
+				then nameOf(state, entry.B)
+				else tostring(entry.B or "")
+			text = string.gsub(text, "{a}", function()
+				return a
+			end)
+			text = string.gsub(text, "{b}", function()
+				return b
+			end)
 			lines[tostring(entry.Id)] = e(Label, {
 				Text = text,
 				Font = Theme.Fonts.BodyBold,
@@ -376,7 +386,9 @@ local function IntroCard(props: { State: ArenaController.State })
 	local t = useApp.useLocale()
 	local state = props.State
 	local waiting = state.phase == "Waiting"
-	local shown = useMotion.useAnimatedValue(1, Theme.Motion.Slide)
+	-- (erst nach dem Einhängen auf 1: sonst stünde der Wert gleich am Ziel und nichts gleitet)
+	local mounted = useMotion.useMounted()
+	local shown = useMotion.useAnimatedValue(if mounted then 1 else 0, Theme.Motion.Slide)
 	local host = state.private and state.host == state.you
 	return e("Frame", {
 		BackgroundTransparency = 1,
@@ -452,16 +464,19 @@ local function Countdown(props: { State: ArenaController.State })
 		return nil
 	end
 	local beat = if left > 0 then left - math.floor(left) else 1 + left
+	-- (TextSize endet bei 100: der Puls läuft über eine Skalierung)
 	return e(Label, {
 		Text = text,
 		Font = Theme.Fonts.Title,
-		TextSize = 120 + 50 * beat,
+		TextSize = 100,
 		TextColor3 = if left > 0 then Theme.Colors.Star else Theme.Colors.Mint,
 		Stroke = Theme.Colors.Outline,
 		StrokeThickness = 5,
 		Size = UDim2.fromOffset(500, 220),
 		Position = UDim2.fromScale(0.5, 0.36),
 		AnchorPoint = Vector2.new(0.5, 0.5),
+	}, {
+		Pulse = e("UIScale", { Scale = 1.2 + 0.5 * beat }),
 	})
 end
 
@@ -472,6 +487,15 @@ local function PodiumCard(props: { State: ArenaController.State })
 		return nil
 	end
 	local first = podium.Top[1]
+	-- Team-Modus: das Siegerteam statt eines Namens; bei Gleichstand kein Sieger
+	local team = props.State.mode == "Heist"
+	local title = if podium.Draw
+		then t("arena.result.draw")
+		else t(if podium.Photo then "arena.podium.photo" else "arena.podium.title")
+	local name = if podium.Draw or not first
+		then nil
+		elseif team and first.Team >= 1 then t("arena.hud.team" .. first.Team)
+		else first.Name
 	return e("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 150),
@@ -479,7 +503,7 @@ local function PodiumCard(props: { State: ArenaController.State })
 		AnchorPoint = Vector2.new(0.5, 0),
 	}, {
 		Title = e(Label, {
-			Text = t(if podium.Photo then "arena.podium.photo" else "arena.podium.title"),
+			Text = title,
 			Font = Theme.Fonts.Title,
 			TextSize = Theme.TextSize.H1,
 			TextColor3 = Theme.Colors.Brass,
@@ -487,8 +511,8 @@ local function PodiumCard(props: { State: ArenaController.State })
 			StrokeThickness = 4,
 			Size = UDim2.new(1, 0, 0, 60),
 		}),
-		Name = first and e(Label, {
-			Text = first.Name,
+		Name = name and e(Label, {
+			Text = name,
 			Font = Theme.Fonts.Display,
 			TextSize = Theme.TextSize.H2,
 			TextColor3 = if first.Team >= 1 then TEAM_COLORS[first.Team] else Theme.Colors.Star,
@@ -508,7 +532,7 @@ local function detailText(t: (key: string) -> string, mode: string, detail: { [s
 	if mode == "Race" then
 		return if detail.Time then Format.time(detail.Time) else t("arena.result.dnf")
 	elseif mode == "LastStar" then
-		return string.format(t("arena.result.takedowns"), detail.Hits or 0)
+		return string.format(t(Locale.countKey("arena.result.takedowns", detail.Hits or 0)), detail.Hits or 0)
 	end
 	return string.format(t("arena.result.heist"), detail.Stars or 0, detail.Hits or 0)
 end
@@ -519,7 +543,8 @@ local function RankChange(props: { Rank: { [string]: any }, Weight: number })
 	local before, after = rank.Before, rank.After
 	local big = rank.Promoted or rank.Placed
 	-- Aufstieg: das neue Abzeichen springt groß herein
-	local pop = useMotion.useAnimatedValue(1, Theme.Motion.Slide)
+	local mounted = useMotion.useMounted()
+	local pop = useMotion.useAnimatedValue(if mounted then 1 else 0, Theme.Motion.Slide)
 	local points = rank.Points or 0
 	local def = after.Ranked and Ranks.ById[after.Rank]
 	return e("Frame", {
@@ -591,13 +616,16 @@ local function ResultCard(props: { State: ArenaController.State })
 	local t = useApp.useLocale()
 	local state = props.State
 	local result = state.result
-	local shown = useMotion.useAnimatedValue(if result then 1 else 0, Theme.Motion.Slide)
+	local mounted = useMotion.useMounted()
+	local shown = useMotion.useAnimatedValue(if result and mounted then 1 else 0, Theme.Motion.Slide)
 	if not result then
 		return nil
 	end
 	local team = state.mode == "Heist"
-	local headline = if team
-		then t(
+	local spectator = result.Spectator == true
+	local headline = if spectator
+		then t(if result.LeftMatch then "arena.result.leftTitle" else "arena.result.spectator")
+		elseif team then t(
 			if result.Draw
 				then "arena.result.draw"
 				elseif result.Won then "arena.result.win"
@@ -697,8 +725,11 @@ local function ResultCard(props: { State: ArenaController.State })
 					then e(RankChange, { Rank = result.Rank, Weight = result.Weight or 1 })
 					else e(Label, {
 						Text = t(
-							if result.Invalid
-								then "arena.result.invalid"
+							if spectator
+								then (if result.LeftMatch
+									then "arena.result.leftNote"
+									else "arena.result.spectatorNote")
+								elseif result.Invalid then "arena.result.invalid"
 								elseif result.Private then "arena.result.private"
 								else "arena.result.casual"
 						),
@@ -720,7 +751,7 @@ local function ResultCard(props: { State: ArenaController.State })
 					),
 					Rows = e(React.Fragment, nil, rows),
 				}),
-				Rewards = e("Frame", {
+				Rewards = not spectator and e("Frame", {
 					BackgroundTransparency = 1,
 					Size = UDim2.new(1, 0, 0, 36),
 					LayoutOrder = 5,
@@ -803,7 +834,11 @@ local function Menus()
 	end
 	return e("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, {
 		Intro = (state.phase == "Waiting" or state.phase == "Intro") and e(IntroCard, { State = state }),
-		Count = (state.phase == "Countdown" or state.phase == "Playing") and e(Countdown, { State = state }),
+		-- (nach dem "Los!" nicht mehr eingehängt: sonst zählte es die ganze Runde mit)
+		Count = (
+			state.phase == "Countdown"
+			or (state.phase == "Playing" and workspace:GetServerTimeNow() - state.goAt < 1.5)
+		) and e(Countdown, { State = state }),
 		Podium = state.phase == "Podium" and e(PodiumCard, { State = state }),
 		Result = state.phase == "Results" and e(ResultCard, { State = state }),
 	})

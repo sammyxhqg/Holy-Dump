@@ -91,7 +91,9 @@ local function Avatar(props: Props)
 		}, {
 			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
 		}),
-		Crown = e(Badge, {
+		-- (Abzeichen nur einhängen, wo der Aufrufer sie überhaupt nutzt: in langen Listen –
+		-- Bestenlisten, Freunde – wären das sonst zwei unsichtbare Schilder pro Zeile)
+		Crown = props.Crown ~= nil and e(Badge, {
 			Shown = props.Crown == true,
 			Text = "★",
 			Icon = "Crown",
@@ -100,7 +102,7 @@ local function Avatar(props: Props)
 			Corner = Vector2.new(0.12, 0.1),
 			Size = badge,
 		}),
-		Ready = e(Badge, {
+		Ready = props.Ready ~= nil and e(Badge, {
 			Shown = props.Ready == true,
 			Text = "✓",
 			Color = Theme.Colors.Mint,

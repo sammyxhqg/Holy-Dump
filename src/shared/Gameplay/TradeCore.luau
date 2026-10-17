@@ -124,6 +124,21 @@ function TradeCore.validateOffer(
 	return true, nil
 end
 
+-- Liegt in dieser Liste ein Sternwesen aus einer Robux-Kapsel? (Der Server lehnt solche
+-- Angebote ab, wenn Roblox einem der beiden Spieler den Handel mit Bezahltem verbietet.)
+function TradeCore.hasPaid(data: CreatureCore.Collection, uuids: unknown): boolean
+	if type(uuids) ~= "table" then
+		return false
+	end
+	for _, uuid in uuids :: { any } do
+		local creature = if type(uuid) == "string" then data.Creatures[uuid] else nil
+		if creature and creature.Paid then
+			return true
+		end
+	end
+	return false
+end
+
 -- Angebot einer Seite neu setzen. Setzt beide Bestätigungen zurück.
 function TradeCore.setOffer(
 	session: Session,
@@ -215,10 +230,10 @@ function TradeCore.check(
 			return false, "Conflict"
 		end
 	end
-	if CreatureCore.count(dataA) - #giveA + #giveB > dataA.InventorySlots then
+	if CreatureCore.count(dataA) - #giveA + #giveB > CreatureCore.slots(dataA) then
 		return false, "FullA"
 	end
-	if CreatureCore.count(dataB) - #giveB + #giveA > dataB.InventorySlots then
+	if CreatureCore.count(dataB) - #giveB + #giveA > CreatureCore.slots(dataB) then
 		return false, "FullB"
 	end
 	return true, nil
@@ -258,6 +273,10 @@ function TradeCore.applySide(data: TradeData, record: Record, userId: number): b
 				creature.Nova,
 				creature.Level
 			)
+			-- aus einer Robux-Kapsel geschlüpft: der Vermerk wandert mit
+			if creature.Paid then
+				data.Creatures[uuid].Paid = true
+			end
 		end
 		table.insert(entry.Got, brief(creature))
 	end

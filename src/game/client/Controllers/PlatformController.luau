@@ -23,7 +23,14 @@ local InputController = require(Shared.Client.Controllers.InputController)
 local LevelReady = require(script.Parent.Parent.LevelReady)
 local MovementController = require(Shared.Client.Controllers.MovementController)
 
-type Mover = { instance: PVInstance, base: CFrame, offset: Vector3, period: number, phase: number }
+type Mover = {
+	instance: PVInstance,
+	base: CFrame,
+	offset: Vector3,
+	period: number,
+	phase: number,
+	part: BasePart?, -- Teil, dessen Geschwindigkeit gesetzt wird (einmal gesucht, nicht jedes Bild)
+}
 type Faller = { part: BasePart, base: CFrame, delay: number, respawn: number, state: string }
 
 local PlatformController = {}
@@ -58,10 +65,17 @@ end
 local function updateMovers()
 	local t = workspace:GetServerTimeNow()
 	for _, mover in movers do
+		if not mover.instance.Parent then
+			continue -- (altes Level schon entfernt, das neue ist noch nicht registriert)
+		end
 		local offset, velocity = moverOffset(mover, t)
 		mover.instance:PivotTo(mover.base + offset)
 		-- Geschwindigkeit setzen, damit der Humanoid auf der Plattform mitfährt
-		local part = primaryPart(mover.instance)
+		local part = mover.part
+		if not part or part.Parent == nil then
+			part = primaryPart(mover.instance)
+			mover.part = part
+		end
 		if part then
 			part.AssemblyLinearVelocity = velocity
 		end
@@ -259,6 +273,7 @@ local function register()
 				offset = attr(instance, "Offset", Vector3.new(0, 0, 20)),
 				period = attr(instance, "Period", 4),
 				phase = attr(instance, "Phase", 0),
+				part = primaryPart(instance),
 			}
 		end
 	end

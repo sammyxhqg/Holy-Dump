@@ -121,12 +121,15 @@ local function chunksOf(theme: string, slot: string): { Chunks.ChunkDef }
 	return list
 end
 
--- Themen, für die es Start, Ende und genug Mittelstücke gibt
-local function playableThemes(tier: number): { Config.ThemeDef }
+-- Themen, für die es Start, Ende und genug Mittelstücke gibt. Saison-Themen (Window) zählen
+-- nur, wenn der Zeitpunkt at in ihrem Zeitraum liegt.
+local function playableThemes(tier: number, at: number): { Config.ThemeDef }
 	local list = {}
 	for _, theme in Config.Themes do
+		local window = theme.Window
 		if
 			theme.FromTier <= tier
+			and (window == nil or (at >= window.From and at < window.To))
 			and #chunksOf(theme.Id, "Start") > 0
 			and #chunksOf(theme.Id, "End") > 0
 			and #chunksOf(theme.Id, "Mid") > 0
@@ -215,13 +218,18 @@ end
 
 -- Den ganzen Lauf aus seiner Kennung bestimmen. nil: unbekannte Kennung oder es fehlen
 -- Stücke (z. B. noch kein Thema gebaut).
-function RiftCore.plan(id: unknown): Plan?
+-- Saison-Themen (Kürbisnacht) hängen am Datum: der Tages-Riss rechnet mit seinem eigenen Tag
+-- (überall und jederzeit dasselbe Ergebnis), alle anderen Risse mit now (Unix-Sekunden UTC;
+-- ohne Angabe die Uhr, auf dem Client besser die Serverzeit hereinreichen). Außerhalb eines
+-- Saison-Zeitraums ändert sich an keinem Riss etwas.
+function RiftCore.plan(id: unknown, now: number?): Plan?
 	local parsed = RiftCore.parse(id)
 	if not parsed then
 		return nil
 	end
 	local tier = Config.Tiers[parsed.Tier]
-	local themes = playableThemes(parsed.Tier)
+	local at = if parsed.Day then parsed.Day * SECONDS_PER_DAY else (now or os.time())
+	local themes = playableThemes(parsed.Tier, at)
 	if not tier or #themes == 0 then
 		return nil
 	end

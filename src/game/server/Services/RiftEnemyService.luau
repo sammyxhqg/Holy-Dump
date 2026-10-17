@@ -62,10 +62,10 @@ local function setVisible(model: Model, visible: boolean)
 	model:SetAttribute("Gone", if visible then nil else true)
 end
 
-local function nearestPlayer(position: Vector3, range: number): Vector3?
+local function nearestPlayer(alive: { Player }, position: Vector3, range: number): Vector3?
 	local best = range
 	local found: Vector3? = nil
-	for _, player in LevelService.alivePlayers() do
+	for _, player in alive do
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
@@ -148,10 +148,15 @@ local function reset()
 end
 
 local function step(dt: number)
+	if #wisps == 0 and #eaters == 0 then
+		return
+	end
+	-- (einmal pro Bild statt für jedes Wesen eine neue Liste)
+	local alive = LevelService.alivePlayers()
 	local wispConfig = Enemies.RiftWisp
 	for _, wisp in wisps do
 		if wisp.alive and wisp.model.Parent then
-			local target = nearestPlayer(wisp.home.Position, wispConfig.Range)
+			local target = nearestPlayer(alive, wisp.home.Position, wispConfig.Range)
 			local goal = target or wisp.home.Position
 			local offset = goal - wisp.position
 			local speed = if target then wispConfig.Speed else wispConfig.Speed * 0.6
@@ -180,7 +185,7 @@ local function step(dt: number)
 				eater.hunger = 0
 				setPoints(eater, true)
 			end
-		elseif nearestPlayer(eater.home.Position, eaterConfig.Range) then
+		elseif nearestPlayer(alive, eater.home.Position, eaterConfig.Range) then
 			eater.hunger = math.min(1, eater.hunger + dt / eaterConfig.Patience)
 			if eater.hunger >= 1 then
 				eater.fullUntil = clock + eaterConfig.FullTime

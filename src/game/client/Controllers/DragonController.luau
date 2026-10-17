@@ -96,6 +96,7 @@ local scanElapsed = 0
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
 rayParams.RespectCanCollide = true
+local rayLevel: Instance? = nil -- Level, das gerade im Filter steht (nicht jedes Bild neu setzen)
 
 local function container(): Folder
 	local existing = effects
@@ -414,7 +415,10 @@ local function steer(current: Flight, dt: number)
 		elseif type(void) == "number" then
 			floor = void + Config.SeaClearance + 6
 		end
-		rayParams.FilterDescendantsInstances = { level }
+		if rayLevel ~= level then
+			rayLevel = level
+			rayParams.FilterDescendantsInstances = { level }
+		end
 		local ground = workspace:Raycast(position, Vector3.new(0, -60, 0), rayParams)
 		if ground then
 			floor = math.max(floor, ground.Position.Y + Config.Clearance)
@@ -467,20 +471,44 @@ local function glide(current: Flight, spot: Vector3, dt: number)
 	CameraController.setChase(math.deg(current.yaw), Config.CameraPitch, Config.CameraSharpness, Vector3.zero)
 end
 
+-- Getaggte Teile, nur neu geholt, wenn eines dazukommt oder wegfällt (scan läuft im Flug
+-- zwölfmal pro Sekunde; GetTagged baut jedes Mal eine neue Liste)
+local taggedCache: { [string]: { Instance } } = {}
+local taggedWatched: { [string]: boolean } = {}
+
+local function tagged(tagName: string): { Instance }
+	if not taggedWatched[tagName] then
+		taggedWatched[tagName] = true
+		local function dirty()
+			taggedCache[tagName] = nil
+		end
+		CollectionService:GetInstanceAddedSignal(tagName):Connect(dirty)
+		CollectionService:GetInstanceRemovedSignal(tagName):Connect(dirty)
+	end
+	local list = taggedCache[tagName]
+	if not list then
+		list = CollectionService:GetTagged(tagName)
+		taggedCache[tagName] = list
+	end
+	return list :: { Instance }
+end
+
+local PICKUP_TAGS = { LevelTags.Stardust, LevelTags.Shard }
+
 -- Einsammeln im Umkreis und Himmelstore (Checkpoints im Flug)
 local function scan(position: Vector3)
-	for _, tagName in { LevelTags.Stardust, LevelTags.Shard } do
-		for _, part in CollectionService:GetTagged(tagName) do
+	for _, tagName in PICKUP_TAGS do
+		for _, part in tagged(tagName) do
 			if
 				part:IsA("BasePart")
-				and not part:GetAttribute("Collected")
 				and (part.Position - position).Magnitude <= Config.PickupRadius
+				and not part:GetAttribute("Collected")
 			then
 				LevelController.touch(part)
 			end
 		end
 	end
-	for _, part in CollectionService:GetTagged(LevelTags.Checkpoint) do
+	for _, part in tagged(LevelTags.Checkpoint) do
 		if part:IsA("BasePart") and part:GetAttribute("Flight") ~= nil then
 			local point = part.CFrame:PointToObjectSpace(position)
 			local half = part.Size / 2

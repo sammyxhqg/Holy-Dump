@@ -106,13 +106,16 @@ end
 
 local function DragonCard()
 	local t = useApp.useLocale()
-	local clock = useMotion.useClock()
 	local input = useApp.useAppState(function(state)
 		return state.input
 	end)
 	local dragon = useStore(DragonController.Store, function(state: DragonController.DragonState)
 		return state
 	end)
+	-- Uhr nur, solange die Karte zu sehen ist (samt Ausfahren): sonst lief sie jedes Bild in
+	-- jedem Level mit
+	local live = useMotion.useDelayedUnmount(dragon.flying == true, Theme.Motion.Slide.Time + 0.3)
+	local clock = useMotion.useClock(live)
 	local shown = useMotion.useAnimatedValue(if dragon.flying then 1 else 0, Theme.Motion.Slide)
 	local warn =
 		useMotion.useAnimatedValue(if dragon.flying and dragon.offCourse then 1 else 0, Theme.Motion.Smooth)

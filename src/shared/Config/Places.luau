@@ -5,9 +5,9 @@ return table.freeze({
 	UniverseId = 10770020685,
 	Lobby = 139251209601130,
 	Game = 106161985633662,
-	-- Arena-Place (dritter Place des Experience). 0 = noch nicht eingetragen: dann bleibt das
+	-- Arena-Place (dritter Place des Experience). 0 = noch nicht eingetragen: dann bliebe das
 	-- Matchmaking in der Lobby geschlossen.
-	Arena = 0,
+	Arena = 105192211124139,
 
 	-- Studio-Testmodus: Teleports gehen im Playtest nicht, darum lädt der
 	-- Gameplay-Place in Studio direkt dieses Level.
@@ -16,7 +16,12 @@ return table.freeze({
 	-- Lobby-Place im Studio direkt auf der Weltkarte starten (überspringt Title
 	-- und Sternwarte), so als käme man gerade aus diesem Level zurück.
 	StudioStartOnMap = false,
-	StudioMapLevel = "1-1",
+	StudioMapLevel = "1-1", -- "H-1" … "H-5": Start auf der Karte des Laternentals
+
+	-- Studio: das Laternental (Welt 10) gilt als offen, auch ohne laufende Kürbisnacht und ohne
+	-- die Welt-Flagge PumpkinNightDone – Tor, Karte und H-Level lassen sich so direkt testen.
+	-- (Den Moment selbst testet man über das Admin-Panel, Reiter Events.)
+	StudioHollowOpen = false,
 
 	-- Studio-Testmodus für Himmelsrisse: mit Enabled lädt der Gameplay-Place statt des
 	-- Story-Levels direkt einen Riss. Modifiers und Chunks überschreiben, was der Seed ergäbe

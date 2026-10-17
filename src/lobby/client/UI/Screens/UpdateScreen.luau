@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
+local Locale = require(Shared.Locale)
 local Theme = require(Shared.Theme)
 
 local Icon = require(Shared.UI.Components.Icon)
@@ -106,7 +107,9 @@ local function UpdateScreen()
 				Text = clock:map(function()
 					if current == "Restart" then
 						local left = math.max(0, math.ceil(state.at - workspace:GetServerTimeNow()))
-						return if left > 0 then string.format(t("update.countdown"), left) else t("update.go")
+						return if left > 0
+							then string.format(t(Locale.countKey("update.countdown", left)), left)
+							else t("update.go")
 					elseif current == "Go" then
 						return t("update.go")
 					end

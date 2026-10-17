@@ -13,6 +13,7 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config.Arena)
@@ -57,6 +58,7 @@ export type State = {
 	podium: {
 		Top: { { Id: number, Name: string, Place: number, Team: number } },
 		Photo: boolean,
+		Draw: boolean,
 		Until: number,
 	}?,
 	result: { [string]: any }?,
@@ -97,6 +99,8 @@ local podiumFrame: CFrame? = nil
 local podiumStart = 0
 local lastInput = 0
 local speed = { carry = 1, boost = 1 }
+local boostSerial = 0
+local stunSerial = 0
 local gust: { Velocity: Vector3, From: number, Until: number }? = nil
 local highlights: { [Instance]: Highlight } = {}
 local confetti: Instance? = nil
@@ -118,6 +122,22 @@ local function applyLock()
 	local current = state()
 	local free = current.phase == "Playing" or not current.active
 	InputController.block("Arena", not free)
+end
+
+-- Windstoß beenden (Ende der Runde: sonst schöbe er die Sieger vom Podest)
+local function stopGust()
+	if gust then
+		gust = nil
+		MovementController.setWind(Vector3.zero)
+	end
+end
+
+-- Siegerehrung/Ergebnis: Kamera fährt ums Podest (auch nach einem späten Sync)
+local function enterPodium()
+	speed.carry, speed.boost = 1, 1
+	applySpeed()
+	stopGust()
+	CameraController.setEnabled(false)
 end
 
 local function setMembers(list: unknown): { [number]: Member }
@@ -180,6 +200,8 @@ local function startConfetti(base: CFrame)
 		emitter.Rotation = NumberRange.new(0, 360)
 		emitter.RotSpeed = NumberRange.new(-180, 180)
 		emitter.Parent = part
+		-- (GraphicsController passt die Rate an die Grafikstufe an)
+		CollectionService:AddTag(emitter, "SF_Particle")
 	end
 	part.Parent = workspace
 	confetti = part
@@ -241,21 +263,29 @@ local function onState(payload: { [string]: any })
 	local kind = payload.Type
 	if kind == "Match" then
 		local mode = Config.ModeById[payload.Mode]
+		local members = setMembers(payload.Members)
+		local previous = state().phase
 		ArenaController.Store:set({
 			active = true,
 			mode = payload.Mode,
 			map = payload.Map,
 			ranked = payload.Ranked == true,
 			private = payload.Private == true,
-			members = setMembers(payload.Members),
+			members = members,
 			you = payload.You,
 			phase = payload.State,
 			goAt = payload.GoAt or math.huge,
 			endAt = payload.EndAt or math.huge,
 			host = payload.Host or Store.None,
 			code = payload.Code or Store.None,
+			-- zu spät angekommen (nicht im Match): schaut von der Tribüne zu
+			out = state().out or (payload.State ~= "Waiting" and members[payload.You] == nil),
 		})
 		podiumFrame = payload.Podium
+		if (payload.State == "Podium" or payload.State == "Results") and previous ~= payload.State then
+			podiumStart = os.clock()
+			enterPodium()
+		end
 		if mode then
 			AudioController.setMusicOverride(mode.Music, 1.2)
 		end
@@ -333,16 +363,30 @@ local function onState(payload: { [string]: any })
 			MovementController.adopt(velocity)
 			AudioController.play("Impact")
 			InputController.block("ArenaStun", true)
-			task.delay(payload.Stun or 0.4, InputController.block, "ArenaStun", false)
+			-- (ein zweiter Treffer während der Starre verlängert sie: nur der jüngste gibt frei)
+			stunSerial += 1
+			local serial = stunSerial
+			task.delay(payload.Stun or 0.4, function()
+				if serial == stunSerial then
+					InputController.block("ArenaStun", false)
+				end
+			end)
 		end
 	elseif kind == "Boost" then
 		speed.boost = payload.Factor or 1.3
 		applySpeed()
 		ArenaController.Store:set({ boostUntil = payload.Until or 0 })
 		AudioController.play("Sparkle")
+		-- (ein neuer Schub vor dem Ende des alten verlängert ihn: nur der jüngste setzt zurück)
+		boostSerial += 1
+		local serial = boostSerial
 		task.delay(math.max(0, (payload.Until or 0) - workspace:GetServerTimeNow()), function()
-			speed.boost = 1
-			applySpeed()
+			if serial == boostSerial then
+				speed.boost = 1
+				applySpeed()
+				-- (der HUD-Hinweis "Schub" liest boostUntil nur beim Neuzeichnen: jetzt auslösen)
+				ArenaController.Store:set({ boostUntil = 0 })
+			end
 		end)
 	elseif kind == "Carry" then
 		speed.carry = if payload.On then payload.Factor or 0.8 else 1
@@ -357,12 +401,15 @@ local function onState(payload: { [string]: any })
 		podiumStart = os.clock()
 		ArenaController.Store:set({
 			phase = "Podium",
-			podium = { Top = payload.Top or {}, Photo = payload.Photo == true, Until = payload.Until or 0 },
+			podium = {
+				Top = payload.Top or {},
+				Photo = payload.Photo == true,
+				Draw = payload.Draw == true,
+				Until = payload.Until or 0,
+			},
 		})
-		speed.carry, speed.boost = 1, 1
-		applySpeed()
+		enterPodium()
 		applyLock()
-		CameraController.setEnabled(false)
 		if podiumFrame then
 			startConfetti(podiumFrame)
 		end
@@ -377,6 +424,7 @@ local function onState(payload: { [string]: any })
 		end
 		ArenaController.Store:set({ phase = "Results", result = payload })
 		AppStore:set({ phase = "Results", modal = Store.None })
+		stopGust()
 		applyLock()
 	elseif kind == "Afk" then
 		ArenaController.Store:set({ afk = payload.Seconds })
@@ -428,6 +476,17 @@ function ArenaController.start()
 		end
 	end)
 
+	-- Lebenszeichen: auch Tasten, Klicks und Berührungen zählen (Sternenschuss, Schild,
+	-- Menüs) – nicht nur Laufen und Springen
+	UserInputService.InputBegan:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseMovement then
+			lastInput = os.clock()
+			if state().afk then
+				ArenaController.Store:set({ afk = Store.None })
+			end
+		end
+	end)
+
 	local sincePing = 0
 	RunService.Heartbeat:Connect(function(dt)
 		local current = state()
@@ -450,7 +509,7 @@ function ArenaController.start()
 		local wind = gust
 		if wind then
 			local now = workspace:GetServerTimeNow()
-			if now >= wind.Until then
+			if now >= wind.Until or current.phase ~= "Playing" then
 				gust = nil
 				MovementController.setWind(Vector3.zero)
 			elseif now >= wind.From then

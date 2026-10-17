@@ -25,6 +25,7 @@ local Boss = require(Shared.Config.Boss)
 local CompanionController = require(Shared.Client.Controllers.CompanionController)
 local CutscenePlayer = require(Shared.Client.Cutscene.CutscenePlayer)
 local Cutscenes = require(Shared.Config.Cutscenes)
+local GraphicsController = require(Shared.Client.Controllers.GraphicsController)
 local Net = require(Shared.Net)
 local Party = require(Shared.Config.Party)
 local ProgressStore = require(Shared.Client.Stores.ProgressStore)
@@ -47,6 +48,7 @@ export type BossState = {
 	maxHits: number,
 	vulnerable: boolean,
 	announce: number, -- zählt hoch, wenn der Phasenname groß gezeigt werden soll
+	bossId: string, -- welcher Boss (Config.Boss) – die Leiste zeigt seinen Namen und seine Phasen
 }
 
 local BossController = {}
@@ -58,6 +60,7 @@ BossController.Store = Store.new({
 	maxHits = 0,
 	vulnerable = false,
 	announce = 0,
+	bossId = "Umbra",
 } :: BossState)
 
 type Running = { update: (dt: number, time: number) -> boolean, cleanup: () -> () }
@@ -72,6 +75,7 @@ local swordTrail: Trail? = nil
 local effects: Folder? = nil
 local running: { Running } = {}
 local darkness: BasePart? = nil
+local darknessShown: number? = nil -- gezeigte Höhe der Dunkelheit (folgt weich dem Attribut)
 local lastDeath = 0
 local attrPose: string? = nil -- Haltung laut Server
 local shownPose: string? = nil -- Haltung, die die Figur gerade zeigt
@@ -239,7 +243,8 @@ local function burst(
 	emitter.Drag = 2.4
 	emitter.Rate = 0
 	emitter.Parent = holder
-	emitter:Emit(count)
+	-- (Menge je Grafikstufe)
+	emitter:Emit(GraphicsController.particles(count))
 	Debris:AddItem(holder, 2.5)
 end
 
@@ -269,13 +274,15 @@ local function dustRing(center: Vector3, speed: number, range: number, color: Co
 	emitter.Shape = Enum.ParticleEmitterShape.Cylinder
 	emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
 	emitter.EmissionDirection = Enum.NormalId.Right
-	emitter.Rate = 90
+	-- (die Rate wächst mit dem Ring; ihre Menge folgt der Grafikstufe)
+	local amount = GraphicsController.getPreset().ParticleRate
+	emitter.Rate = 90 * amount
 	emitter.Parent = part
 	local started = os.clock()
 	run(function()
 		local radius = (os.clock() - started) * speed
 		part.Size = Vector3.new(1.2, radius * 2, radius * 2)
-		emitter.Rate = math.clamp(60 + radius * 3, 60, 220)
+		emitter.Rate = math.clamp(60 + radius * 3, 60, 220) * amount
 		return radius < range
 	end, function()
 		emitter.Enabled = false
@@ -315,17 +322,24 @@ local function flashSphere(center: Vector3, color: Color3, size: number, time: n
 	local sphere = glowPart(Vector3.one, color, 0.1)
 	sphere.Shape = Enum.PartType.Ball
 	sphere.Position = center
-	local light = Instance.new("PointLight")
-	light.Color = color
-	light.Brightness = 6
-	light.Range = math.min(60, size * 1.5)
-	light.Parent = sphere
+	-- (das Licht dazu entfällt auf "Niedrig": dekorative Lichter sind dort aus)
+	local light: PointLight? = nil
+	if GraphicsController.getPreset().DecorLights then
+		local created = Instance.new("PointLight")
+		created.Color = color
+		created.Brightness = 6
+		created.Range = math.min(60, size * 1.5)
+		created.Parent = sphere
+		light = created
+	end
 	local started = os.clock()
 	run(function()
 		local t = math.clamp((os.clock() - started) / time, 0, 1)
 		sphere.Size = Vector3.one * math.max(0.1, size * (1 - (1 - t) ^ 3))
 		sphere.Transparency = 0.1 + t * 0.9
-		light.Brightness = 6 * (1 - t)
+		if light then
+			light.Brightness = 6 * (1 - t)
+		end
 		return t < 1
 	end, function()
 		sphere:Destroy()
@@ -502,6 +516,7 @@ local function shadowWave(at: number, from: Vector3, to: Vector3)
 	light.Brightness = 3
 	light.Range = 26
 	light.Parent = carrier
+	CollectionService:AddTag(light, "SF_DecorLight") -- auf "Niedrig" aus
 
 	local function ball(size: Vector3, color: Color3, transparency: number): Part
 		local part = glowPart(Vector3.one, color, transparency)
@@ -553,6 +568,8 @@ local function shadowWave(at: number, from: Vector3, to: Vector3)
 		particles.EmissionDirection = Enum.NormalId.Top
 		particles.Rate = rate
 		particles.Parent = carrier
+		-- (GraphicsController passt die Rate an die Grafikstufe an)
+		CollectionService:AddTag(particles, "SF_Particle")
 		return particles
 	end
 	local smoke = emitter(Images.fx_puff or "", ColorSequence.new(Colors.Glow, Colors.Shadow), 4, 9, 150)
@@ -816,6 +833,7 @@ local function decorateOrb(source: Instance)
 	smoke.Rotation = NumberRange.new(0, 360)
 	smoke.Rate = 40
 	smoke.Parent = orb
+	CollectionService:AddTag(smoke, "SF_Particle")
 	local core = glowPart(Vector3.one * radius, Color3.fromRGB(255, 190, 255), 0.1)
 	core.Shape = Enum.PartType.Ball
 	local follow = RunService.RenderStepped:Connect(function()
@@ -1002,6 +1020,7 @@ local function setChargeOrb(on: boolean)
 	light.Brightness = 3
 	light.Range = 16
 	light.Parent = orb
+	CollectionService:AddTag(light, "SF_DecorLight") -- auf "Niedrig" aus
 	local shell = ghostPart(Vector3.one * 14)
 	shell.Shape = Enum.PartType.Ball
 	shell.Transparency = 1
@@ -1021,6 +1040,7 @@ local function setChargeOrb(on: boolean)
 	pull.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
 	pull.Rate = 60
 	pull.Parent = shell
+	CollectionService:AddTag(pull, "SF_Particle")
 	chargeOrb = orb
 	chargeStart = os.clock()
 end
@@ -1054,6 +1074,7 @@ local function ensureDarkness(): BasePart
 	source.Name = "Smoke"
 	source.Parent = part
 	smoke.Parent = source
+	CollectionService:AddTag(smoke, "SF_Particle")
 	part.Parent = workspace
 	darkness = part
 	return part
@@ -1076,6 +1097,7 @@ local function startStarRain(center: Vector3)
 	emitter.RotSpeed = NumberRange.new(-120, 120)
 	emitter.Rate = 70
 	emitter.Parent = part
+	CollectionService:AddTag(emitter, "SF_Particle")
 	part.Parent = workspace
 	starRain = part
 end
@@ -1100,6 +1122,7 @@ local function syncStore()
 	end
 	local state = a:GetAttribute("State")
 	BossController.Store:set({
+		bossId = "Umbra",
 		active = state == "Fight",
 		phase = a:GetAttribute("Phase") or 0,
 		hits = a:GetAttribute("Hits") or 0,
@@ -1112,16 +1135,32 @@ local function playIntro(force: boolean?)
 	local id = Config.IntroCutscene
 	local seen = ProgressStore:get().snapshot.Cutscenes[id]
 	-- force: die Gruppe sieht sie gemeinsam, weil ein Mitspieler sie noch nicht kennt
+	local played = false
 	if Cutscenes.ById[id] and (force or not seen) then
-		CutscenePlayer.play(id)
-	else
+		local ok, result = pcall(CutscenePlayer.play, id)
+		played = ok and result == true
+		if not ok then
+			warn(`[Boss] Intro-Cutscene: {result}`)
+		end
+		if not played then
+			-- konnte nicht spielen: trotzdem fertig melden (SceneService), weiter mit dem Brüllen
+			Net.event(Net.Events.CutsceneVote):FireServer(id, "Done")
+		end
+	end
+	if not played then
 		-- schon gesehen: Umbra brüllt, der Name erscheint, dann geht es los
-		BossController.Store:set({ announce = BossController.Store:get().announce + 1, phase = 1 })
-		overridePose("Roar", 1.8)
-		AudioController.play("Roar")
-		shake(0.7, 1.2)
+		local ok, err = pcall(function()
+			BossController.Store:set({ announce = BossController.Store:get().announce + 1, phase = 1 })
+			overridePose("Roar", 1.8)
+			AudioController.play("Roar")
+			shake(0.7, 1.2)
+		end)
+		if not ok then
+			warn(`[Boss] Intro: {err}`)
+		end
 		task.wait(2.2)
 	end
+	-- immer melden: der Server wartet sonst bis zur Zeitgrenze
 	Net.event(Net.Events.BossAction):FireServer("IntroDone")
 end
 
@@ -1503,9 +1542,18 @@ local function update(dt: number)
 		end
 	end
 
-	local height = a:GetAttribute("Darkness")
-	if type(height) == "number" then
+	local target = a:GetAttribute("Darkness")
+	if type(target) == "number" then
 		local plane = ensureDarkness()
+		-- der Server meldet die Höhe nur einige Male pro Sekunde: weich nachführen (ein
+		-- Sprung, z. B. wenn die Dunkelheit neu beginnt, gilt sofort)
+		local height = darknessShown or target
+		if math.abs(target - height) > 2 then
+			height = target
+		else
+			height += (target - height) * (1 - math.exp(-14 * dt))
+		end
+		darknessShown = height
 		local part = root()
 		local center = if part then part.Position else origin.Position
 		plane.Position = Vector3.new(center.X, height - 1, center.Z)
@@ -1513,9 +1561,12 @@ local function update(dt: number)
 		if smoke and smoke:IsA("Attachment") then
 			smoke.WorldPosition = Vector3.new(center.X, height, center.Z)
 		end
-	elseif darkness then
-		darkness:Destroy()
-		darkness = nil
+	else
+		darknessShown = nil
+		if darkness then
+			darkness:Destroy()
+			darkness = nil
+		end
 	end
 
 	local time = os.clock()
@@ -1562,6 +1613,11 @@ local function bind(level: Model)
 		end
 	end
 	local a = anchor
+	-- andere Bosse (Config.Boss.idFor, z. B. Kürbert) zeichnet ihr eigener Controller
+	if a and Boss.idFor(level:GetAttribute("LevelId"), a) ~= "Umbra" then
+		anchor = nil
+		return
+	end
 	if not a then
 		return
 	end

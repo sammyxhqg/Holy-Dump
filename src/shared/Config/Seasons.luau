@@ -9,7 +9,17 @@
 -- Neue Saison: Eintrag in Seasons (Number fortlaufend, Start = Ende der vorigen), Kosmetik
 -- dazu in Cosmetics, Texte in Locale ("season.<n>", "cosmetic.<Id>").
 
-export type Kind = "Title" | "NameColor" | "StarColor" | "Aura" | "Badge" | "Skin"
+-- Weitere Kosmetik (Sternenpass, Shop, Events) steht in Config.Cosmetics und wird hier
+-- eingemischt: CosmeticById kennt alles, was man tragen kann.
+export type Kind =
+	"Title"
+	| "NameColor"
+	| "StarColor"
+	| "Aura"
+	| "Badge"
+	| "Skin"
+	| "Trail" -- Spur hinter der Figur
+	| "PipOutfit" -- Pips Aufmachung
 
 export type Cosmetic = {
 	Id: string,
@@ -21,6 +31,7 @@ export type Cosmetic = {
 	Season: number?, -- Abzeichen: Saisonnummer im Abzeichen
 	Creature: string?, -- Skin: für dieses Sternwesen (Config.Creatures)
 	Tint: Color3?, -- Skin: Körperfarbe
+	Style: string?, -- Trail / PipOutfit: Machart (siehe Config.Cosmetics)
 }
 
 export type Season = {
@@ -98,6 +109,10 @@ local Seasons: { Season } = {
 	},
 }
 
+for _, cosmetic in require(script.Parent.Cosmetics) :: { Cosmetic } do
+	table.insert(Cosmetics, cosmetic)
+end
+
 local cosmeticById: { [string]: Cosmetic } = {}
 for _, cosmetic in Cosmetics do
 	assert(not cosmeticById[cosmetic.Id], `Kosmetik doppelt: {cosmetic.Id}`)
@@ -121,7 +136,7 @@ local Config = {
 	Cosmetics = Cosmetics,
 	CosmeticById = cosmeticById,
 	-- Was man an Kosmetik gleichzeitig tragen kann: je eine pro Art
-	Slots = table.freeze({ "Title", "NameColor", "StarColor", "Aura", "Badge", "Skin" }),
+	Slots = table.freeze({ "Title", "NameColor", "StarColor", "Aura", "Badge", "Skin", "Trail", "PipOutfit" }),
 }
 
 -- Laufende Saison zu einem Zeitpunkt (nil = Zwischensaison: nur ungewertete Spiele)

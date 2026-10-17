@@ -1,0 +1,350 @@
+{
+ "file": "starfall_trailer.wav",
+ "duration_s": 82.5,
+ "ffmpeg_ebur128": {
+  "I_LUFS": -14.0,
+  "LRA_LU": 10.2,
+  "TruePeak_dBFS": -1.0
+ },
+ "own_bs1770_LUFS": -14.02,
+ "true_peak_dBTP": -1.0,
+ "sample_peak_dBFS": -1.01,
+ "clipped_samples(|x|>=0.999)": 0,
+ "dc_offset": [
+  -1e-06,
+  -2e-06
+ ],
+ "stereo_correlation": 0.801,
+ "bands_full": {
+  "sub": -8.9,
+  "bass": -8.6,
+  "low-mid": -4.6,
+  "mid": -4.7,
+  "high": -13.6,
+  "air": -23.0
+ },
+ "sections": [
+  {
+   "section": "Sternenfest",
+   "t0": 0,
+   "t1": 10,
+   "master_rms_db": -24.5,
+   "master_lufs": -21.5,
+   "melodie_rms_db": -27.4,
+   "streicher_rms_db": -28.1,
+   "blech_rms_db": -200.0,
+   "percussion_rms_db": -60.3,
+   "effekte_rms_db": -37.9,
+   "bands": {
+    "sub": -16.4,
+    "bass": -6.0,
+    "low-mid": -3.5,
+    "mid": -5.6,
+    "high": -20.8,
+    "air": -31.3
+   }
+  },
+  {
+   "section": "Nox",
+   "t0": 10,
+   "t1": 14,
+   "master_rms_db": -16.7,
+   "master_lufs": -16.6,
+   "melodie_rms_db": -67.0,
+   "streicher_rms_db": -23.3,
+   "blech_rms_db": -24.8,
+   "percussion_rms_db": -22.6,
+   "effekte_rms_db": -20.0,
+   "bands": {
+    "sub": -3.0,
+    "bass": -5.9,
+    "low-mid": -6.9,
+    "mid": -14.0,
+    "high": -27.7,
+    "air": -39.1
+   }
+  },
+  {
+   "section": "Himmel zerbricht",
+   "t0": 14,
+   "t1": 22,
+   "master_rms_db": -15.7,
+   "master_lufs": -12.6,
+   "melodie_rms_db": -30.4,
+   "streicher_rms_db": -23.6,
+   "blech_rms_db": -21.1,
+   "percussion_rms_db": -20.7,
+   "effekte_rms_db": -21.7,
+   "bands": {
+    "sub": -7.1,
+    "bass": -7.6,
+    "low-mid": -5.0,
+    "mid": -6.8,
+    "high": -10.2,
+    "air": -22.4
+   }
+  },
+  {
+   "section": "Pip",
+   "t0": 22,
+   "t1": 24,
+   "master_rms_db": -24.5,
+   "master_lufs": -19.2,
+   "melodie_rms_db": -32.1,
+   "streicher_rms_db": -43.7,
+   "blech_rms_db": -44.6,
+   "percussion_rms_db": -42.9,
+   "effekte_rms_db": -25.6,
+   "bands": {
+    "sub": -47.1,
+    "bass": -45.0,
+    "low-mid": -14.8,
+    "mid": -0.7,
+    "high": -9.2,
+    "air": -23.8
+   }
+  },
+  {
+   "section": "Abenteuer: Sprünge",
+   "t0": 24,
+   "t1": 31,
+   "master_rms_db": -20.1,
+   "master_lufs": -16.3,
+   "melodie_rms_db": -23.1,
+   "streicher_rms_db": -28.8,
+   "blech_rms_db": -31.0,
+   "percussion_rms_db": -27.4,
+   "effekte_rms_db": -30.1,
+   "bands": {
+    "sub": -8.6,
+    "bass": -10.0,
+    "low-mid": -8.1,
+    "mid": -2.9,
+    "high": -10.8,
+    "air": -22.0
+   }
+  },
+  {
+   "section": "Abenteuer: Sternbilder",
+   "t0": 31,
+   "t1": 38,
+   "master_rms_db": -17.6,
+   "master_lufs": -14.5,
+   "melodie_rms_db": -19.6,
+   "streicher_rms_db": -24.1,
+   "blech_rms_db": -29.7,
+   "percussion_rms_db": -31.8,
+   "effekte_rms_db": -31.0,
+   "bands": {
+    "sub": -18.0,
+    "bass": -11.1,
+    "low-mid": -3.4,
+    "mid": -3.6,
+    "high": -19.9,
+    "air": -28.2
+   }
+  },
+  {
+   "section": "Abenteuer: Sammeln",
+   "t0": 38,
+   "t1": 45,
+   "master_rms_db": -20.4,
+   "master_lufs": -17.9,
+   "melodie_rms_db": -25.4,
+   "streicher_rms_db": -26.0,
+   "blech_rms_db": -29.2,
+   "percussion_rms_db": -26.8,
+   "effekte_rms_db": -34.9,
+   "bands": {
+    "sub": -8.3,
+    "bass": -6.3,
+    "low-mid": -4.6,
+    "mid": -6.4,
+    "high": -14.0,
+    "air": -20.6
+   }
+  },
+  {
+   "section": "Abenteuer: Freunde",
+   "t0": 45,
+   "t1": 52,
+   "master_rms_db": -16.7,
+   "master_lufs": -13.0,
+   "melodie_rms_db": -20.5,
+   "streicher_rms_db": -26.4,
+   "blech_rms_db": -23.1,
+   "percussion_rms_db": -23.3,
+   "effekte_rms_db": -28.6,
+   "bands": {
+    "sub": -9.2,
+    "bass": -8.7,
+    "low-mid": -6.1,
+    "mid": -3.6,
+    "high": -12.4,
+    "air": -22.4
+   }
+  },
+  {
+   "section": "Lumi",
+   "t0": 52,
+   "t1": 62,
+   "master_rms_db": -18.3,
+   "master_lufs": -14.8,
+   "melodie_rms_db": -20.0,
+   "streicher_rms_db": -24.0,
+   "blech_rms_db": -59.1,
+   "percussion_rms_db": -33.3,
+   "effekte_rms_db": -37.1,
+   "bands": {
+    "sub": -21.2,
+    "bass": -8.6,
+    "low-mid": -4.6,
+    "mid": -3.0,
+    "high": -20.7,
+    "air": -34.0
+   }
+  },
+  {
+   "section": "Finale",
+   "t0": 62,
+   "t1": 75,
+   "master_rms_db": -14.2,
+   "master_lufs": -10.9,
+   "melodie_rms_db": -19.3,
+   "streicher_rms_db": -19.7,
+   "blech_rms_db": -20.1,
+   "percussion_rms_db": -22.0,
+   "effekte_rms_db": -32.2,
+   "bands": {
+    "sub": -11.2,
+    "bass": -9.3,
+    "low-mid": -3.7,
+    "mid": -4.7,
+    "high": -14.3,
+    "air": -26.0
+   }
+  },
+  {
+   "section": "Logo",
+   "t0": 75,
+   "t1": 82.5,
+   "master_rms_db": -18.8,
+   "master_lufs": -14.8,
+   "melodie_rms_db": -28.0,
+   "streicher_rms_db": -23.2,
+   "blech_rms_db": -25.8,
+   "percussion_rms_db": -30.3,
+   "effekte_rms_db": -22.2,
+   "bands": {
+    "sub": -5.6,
+    "bass": -11.5,
+    "low-mid": -5.2,
+    "mid": -5.5,
+    "high": -13.9,
+    "air": -15.9
+   }
+  }
+ ],
+ "transitions": [
+  {
+   "t": 10.0,
+   "event": "Nox hit",
+   "pre_db": -27.1,
+   "post_db": -11.1,
+   "jump_db": 15.9,
+   "detected_onset_s": 10.0
+  },
+  {
+   "t": 22.0,
+   "event": "hard cut",
+   "pre_db": -12.6,
+   "post_db": -30.9,
+   "jump_db": -18.3,
+   "detected_onset_s": null
+  },
+  {
+   "t": 22.35,
+   "event": "Pip tone",
+   "pre_db": -53.0,
+   "post_db": -20.9,
+   "jump_db": 32.0,
+   "detected_onset_s": 22.325
+  },
+  {
+   "t": 24.0,
+   "event": "Adventure start",
+   "pre_db": -21.0,
+   "post_db": -16.0,
+   "jump_db": 5.0,
+   "detected_onset_s": 24.02
+  },
+  {
+   "t": 31.0,
+   "event": "Block 2",
+   "pre_db": -19.9,
+   "post_db": -15.7,
+   "jump_db": 4.2,
+   "detected_onset_s": 31.015
+  },
+  {
+   "t": 38.0,
+   "event": "Block 3",
+   "pre_db": -17.5,
+   "post_db": -16.3,
+   "jump_db": 1.1,
+   "detected_onset_s": null
+  },
+  {
+   "t": 45.0,
+   "event": "Block 4",
+   "pre_db": -15.6,
+   "post_db": -14.4,
+   "jump_db": 1.2,
+   "detected_onset_s": null
+  },
+  {
+   "t": 51.125,
+   "event": "Tutti hit",
+   "pre_db": -18.3,
+   "post_db": -12.5,
+   "jump_db": 5.8,
+   "detected_onset_s": 51.135
+  },
+  {
+   "t": 52.0,
+   "event": "Lumi",
+   "pre_db": -21.1,
+   "post_db": -20.2,
+   "jump_db": 1.0,
+   "detected_onset_s": null
+  },
+  {
+   "t": 62.0,
+   "event": "Finale",
+   "pre_db": -13.6,
+   "post_db": -13.8,
+   "jump_db": -0.3,
+   "detected_onset_s": null
+  },
+  {
+   "t": 75.0,
+   "event": "Final chord",
+   "pre_db": -18.1,
+   "post_db": -12.0,
+   "jump_db": 6.1,
+   "detected_onset_s": 75.0
+  },
+  {
+   "event": "silence 22.05–22.30 (rms dB)",
+   "value": -200.0
+  },
+  {
+   "event": "gap after Nox hit 10.55–10.78 (rms dB)",
+   "value": -31.7
+  },
+  {
+   "event": "tail 81.8–82.5 (rms dB)",
+   "value": -49.8
+  }
+ ]
+}

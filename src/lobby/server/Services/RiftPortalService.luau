@@ -25,6 +25,7 @@ local RiftCore = require(Shared.Gameplay.RiftCore)
 local Rifts = require(Shared.Config.Rifts)
 
 local SharedServer = ServerScriptService:WaitForChild("Shared")
+local Analytics = require(SharedServer.Analytics)
 local AuditLog = require(SharedServer.AuditLog)
 local CreatureService = require(SharedServer.CreatureService)
 local DataService = require(SharedServer.Data.DataService)
@@ -114,22 +115,34 @@ end
 
 local function start(player: Player, id: string)
 	local now = os.clock()
-	if now - (lastStart[player] or -math.huge) < START_COOLDOWN or player:GetAttribute("Teleporting") then
+	if player:GetAttribute("Teleporting") then
 		return
+	end
+	if now - (lastStart[player] or -math.huge) < START_COOLDOWN then
+		-- (der Ladebildschirm steht womöglich schon: eine Antwort nimmt ihn zurück)
+		return fail(player, "island.error.wait")
 	end
 	lastStart[player] = now
 	local data = DataService.waitFor(player, 10)
 	if not data then
 		return fail(player, "travel.error.data")
 	end
-	local ok, reason = RiftRules.canPlay(data, id, os.time(), false)
+	-- (nur eigene Angebote: die Kennung kommt aus offers, nie vom Client)
+	local ok, reason = RiftRules.canPlay(data, id, os.time(), false, offers[player])
 	if not ok then
 		return fail(player, reason or "rift.error.unknown")
 	end
-	-- gespielt wird das Angebot nur einmal: beim nächsten Öffnen liegt dort ein neues
+	-- gespielt wird das Angebot nur einmal: beim nächsten Öffnen liegt dort ein neues.
+	-- Der Spielstand merkt es sich als Ticket – damit lassen ihn der Gameplay-Server und der
+	-- Party-Start (LevelSelectService) hinein, mit keinem anderen Seed derselben Stufe.
 	local parsed = RiftCore.parse(id)
-	if parsed and not parsed.Daily and offers[player] then
-		offers[player][parsed.Tier] = nil
+	if parsed and not parsed.Daily then
+		if offers[player] then
+			offers[player][parsed.Tier] = nil
+		end
+		DataService.update(player, function(current)
+			current.Rifts.Ticket = id
+		end)
 	end
 	-- In einer Party wählt der Leiter; es geht los, wenn alle bereit sind
 	if PartyService.requestStart(player, id) then
@@ -281,6 +294,7 @@ local function rewardRank(player: Player)
 		CreatureService.grantCapsule(player, Rifts.Daily.Capsule, reward.Capsules, "RiftRank")
 	end
 	AuditLog.write(player.UserId, "RiftRank", { Day = day, Mode = mode, Rank = rank, Reward = reward })
+	Analytics.economy(player, "Source", "Stardust", reward.Stardust, data.Stardust, "RiftRank")
 	send(player, {
 		Type = "RankReward",
 		Rank = rank,

@@ -493,8 +493,10 @@ end
 -- Kommen und Gehen
 ---------------------------------------------------------------------------
 
--- Party aus dem Speicher auf diesen Server holen (wenn sie gerade keinen Gastgeber hat)
-local function adopt(partyId: string): Party?
+-- Party aus dem Speicher auf diesen Server holen (wenn sie gerade keinen Gastgeber hat).
+-- Nur für ein Mitglied: die PartyId kommt aus den Teleport-Daten, und die laufen über den
+-- Client – ein Fremder darf damit keine Party übernehmen oder ihre Mitglieder abmelden.
+local function adopt(partyId: string, userId: number): Party?
 	local existing = parties[partyId]
 	if existing then
 		return existing
@@ -502,6 +504,9 @@ local function adopt(partyId: string): Party?
 	local me = jobId()
 	local record = PartyStore.update(partyId, function(party)
 		if party.Host ~= "" and party.Host ~= me then
+			return false
+		end
+		if not PartyCore.find(party, userId) then
 			return false
 		end
 		party.Host = me
@@ -546,6 +551,9 @@ local function joinAdhoc(player: Player)
 	PartyService.MemberArrived:Fire(player, party)
 end
 
+-- (onPlayerRemoving steht weiter unten)
+local leaveAfterYield: (player: Player) -> ()
+
 local function onPlayerAdded(player: Player)
 	local arrival = Travel.arrivalData(player)
 	local partyId = arrival and arrival.PartyId
@@ -556,10 +564,16 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	if partyId then
-		local party = adopt(partyId)
+		local party = adopt(partyId, player.UserId)
 		if party and PartyCore.find(party, player.UserId) then
 			partyOf[player] = party
 			PartyCore.setOnline(party, player.UserId, true, os.time())
+			if not player.Parent then
+				-- während adopt() (wartet auf den Speicher) schon wieder gegangen: PlayerRemoving
+				-- lief ohne Party – jetzt nachholen, sonst bliebe er als online in der Party stehen
+				leaveAfterYield(player)
+				return
+			end
 			apply(party)
 			PartyService.MemberArrived:Fire(player, party)
 			return
@@ -567,6 +581,9 @@ local function onPlayerAdded(player: Player)
 		if not party then
 			-- die Party spielt auf einem anderen Server: Rückkehr anbieten
 			local record = PartyStore.load(partyId)
+			if not player.Parent then
+				return
+			end
 			if record and record.Host ~= "" and PartyCore.find(record, player.UserId) and mode == "Lobby" then
 				offers[player] = partyId
 				send(player, { Type = "Rejoin", Where = record.Where, LevelId = record.LevelId })
@@ -574,6 +591,9 @@ local function onPlayerAdded(player: Player)
 			end
 		end
 		PartyStore.setPartyOf(player.UserId, nil)
+		if not player.Parent then
+			return
+		end
 	end
 	if mode == "Level" then
 		-- ohne Party: alle auf diesem Server spielen zusammen (Solo oder Studio-Test)
@@ -617,6 +637,8 @@ local function onPlayerRemoving(player: Player)
 	end
 end
 
+leaveAfterYield = onPlayerRemoving
+
 -- Fristen: Mitglieder, die zu lange weg sind, und abgelaufene Einladungen
 local function sweep()
 	local now = os.time()
@@ -650,6 +672,19 @@ function PartyService.start(where: "Lobby" | "Level")
 		task.spawn(onPlayerAdded, player)
 	end
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	-- eine gemeinsame Reise ist nachträglich endgültig gescheitert und niemand ist abgereist:
+	-- die Party bleibt hier (wie bei einem sofortigen Fehlschlag)
+	Travel.Failed:Connect(function(players, whole)
+		if not whole then
+			return
+		end
+		for _, player in players do
+			local party = partyOf[player]
+			if party and party.Host == "" then
+				PartyService.cancelTransit(party)
+			end
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(10)

@@ -65,6 +65,8 @@ export type CutsceneDef = {
 	Id: string,
 	TitleKey: string, -- Name im Erinnerungen-Menü
 	Order: number,
+	-- Szene einer Event-Welt (z. B. 10 = Laternental): steht erst nach dem Ansehen in den Erinnerungen
+	World: number?,
 	Sets: { [string]: { { [string]: any } } }?,
 	Steps: { Step },
 }
@@ -1285,8 +1287,14 @@ local Cutscenes: { CutsceneDef } = {
 	},
 }
 
+-- Szenen des Laternentals (Kürbisnacht) stehen in einem eigenen Modul
+for _, def in require(script.Parent.CutscenesHollow) :: { any } do
+	table.insert(Cutscenes, def :: CutsceneDef)
+end
+
 local byId: { [string]: CutsceneDef } = {}
 for _, def in Cutscenes do
+	assert(not byId[def.Id], `Config.Cutscenes: Id doppelt: {def.Id}`)
 	byId[def.Id] = def
 end
 

@@ -2,6 +2,7 @@
 -- Rückmeldung zur Bewegung: Staubwölkchen, Sounds und kleine Kamerastöße.
 -- Hört nur auf Signale des MovementControllers – keine Spiellogik hier.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared.Config.AssetIds)
 local AudioController = require(Shared.Client.Controllers.AudioController)
+local GraphicsController = require(Shared.Client.Controllers.GraphicsController)
 local Movement = require(Shared.Config.Movement)
 
 local AnimationController = require(script.Parent.AnimationController)
@@ -21,6 +23,7 @@ local dust: ParticleEmitter? = nil
 local sparkle: ParticleEmitter? = nil
 local stepDust: { [string]: ParticleEmitter } = {}
 local sprintTrail: ParticleEmitter? = nil
+local sprintShown = false -- zuletzt gesetzter Zustand des Schweifs (nur bei Wechsel schreiben)
 
 -- Kleine Staubwolke unter einem Fuß (Schritt)
 local function makeStepEmitter(parent: Instance, position: Vector3): ParticleEmitter
@@ -118,12 +121,16 @@ local function makeEmitters(character: Model)
 	trail.Rate = 28
 	trail.Enabled = false
 	trail.Parent = waist
+	-- (GraphicsController passt die Rate an die Grafikstufe an)
+	CollectionService:AddTag(trail, "SF_Particle")
 	sprintTrail = trail
+	sprintShown = false
 end
 
+-- (Partikelstöße: Menge je Grafikstufe)
 local function puff(count: number)
 	if dust then
-		dust:Emit(count)
+		dust:Emit(GraphicsController.particles(count))
 	end
 end
 
@@ -137,7 +144,7 @@ function EffectsController.start()
 		if kind == "Double" then
 			AudioController.play("DoubleJump")
 			if sparkle then
-				sparkle:Emit(10)
+				sparkle:Emit(GraphicsController.particles(10))
 			end
 		else
 			AudioController.play("Jump")
@@ -147,8 +154,10 @@ function EffectsController.start()
 
 	-- Sternenschweif nur während des Sprints
 	RunService.Heartbeat:Connect(function()
-		if sprintTrail then
-			sprintTrail.Enabled = MovementController.isSprinting()
+		local sprinting = MovementController.isSprinting()
+		if sprintTrail and sprinting ~= sprintShown then
+			sprintShown = sprinting
+			sprintTrail.Enabled = sprinting
 		end
 	end)
 
@@ -164,7 +173,9 @@ function EffectsController.start()
 			NumberSequenceKeypoint.new(1, size * 1.6),
 		})
 		emitter.Speed = if sprinting then NumberRange.new(4, 9) else NumberRange.new(2, 5)
-		emitter:Emit(if sprinting then Movement.SprintStepDust else Movement.StepDust)
+		emitter:Emit(
+			GraphicsController.particles(if sprinting then Movement.SprintStepDust else Movement.StepDust)
+		)
 	end)
 
 	MovementController.Landed:Connect(function(impact)
@@ -179,7 +190,7 @@ function EffectsController.start()
 		AudioController.play("Pound")
 		puff(22)
 		if sparkle then
-			sparkle:Emit(14)
+			sparkle:Emit(GraphicsController.particles(14))
 		end
 	end)
 end

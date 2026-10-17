@@ -25,6 +25,10 @@ local camera = workspace.CurrentCamera
 local yaw = 0
 local pitch = CameraConfig.Pitch
 local distance = CameraConfig.Distance
+-- Mausrad-Zoom: das Rad setzt nur das Ziel, die Entfernung gleitet weich hinterher
+local distanceGoal = CameraConfig.Distance
+local ZOOM_STEP = 3 -- Studs je Rad-Raste
+local ZOOM_SHARPNESS = 10
 local distanceScale = 1
 local distanceScaleGoal = 1
 local focus: Vector3? = nil
@@ -132,8 +136,29 @@ local function insideZone(part: BasePart, point: Vector3): boolean
 		and math.abs(localPoint.Z) <= half.Z
 end
 
+-- Liste der Kamera-Zonen: nur neu geholt, wenn eine dazukommt oder wegfällt (nicht jedes Bild)
+local zones: { Instance }? = nil
+local zonesWatched = false
+
+local function zoneList(): { Instance }
+	if not zonesWatched then
+		zonesWatched = true
+		local function dirty()
+			zones = nil
+		end
+		CollectionService:GetInstanceAddedSignal(LevelTags.CameraZone):Connect(dirty)
+		CollectionService:GetInstanceRemovedSignal(LevelTags.CameraZone):Connect(dirty)
+	end
+	local list = zones
+	if not list then
+		list = CollectionService:GetTagged(LevelTags.CameraZone)
+		zones = list
+	end
+	return list :: { Instance }
+end
+
 local function activeZone(point: Vector3): BasePart?
-	for _, part in CollectionService:GetTagged(LevelTags.CameraZone) do
+	for _, part in zoneList() do
 		if part:IsA("BasePart") and insideZone(part, point) then
 			return part
 		end
@@ -161,6 +186,8 @@ end
 local wallParams = RaycastParams.new()
 wallParams.FilterType = Enum.RaycastFilterType.Exclude
 wallParams.RespectCanCollide = true
+local wallFilterFor: Model? = nil -- Figur, die gerade im Filter steht
+local NO_PAD: { InputObject } = {}
 
 local function update(dt: number)
 	if not enabled then
@@ -173,8 +200,11 @@ local function update(dt: number)
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
 
-	-- Gamepad: rechter Stick dreht
-	for _, state in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
+	-- Gamepad: rechter Stick dreht (ohne Gamepad keine Abfrage – sie baut jedes Mal eine Liste)
+	local pad = if UserInputService:GetGamepadConnected(Enum.UserInputType.Gamepad1)
+		then UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1)
+		else NO_PAD
+	for _, state in pad do
 		if
 			not stickLocked
 			and state.KeyCode == Enum.KeyCode.Thumbstick2
@@ -254,6 +284,7 @@ local function update(dt: number)
 	end
 	local finalYaw = yaw + shortestAngle(yaw, zoneYaw) * zoneBlend
 	local finalPitch = pitch + (zonePitch - pitch) * zoneBlend
+	distance = damp(distance, distanceGoal, ZOOM_SHARPNESS, dt)
 	distanceScale = damp(distanceScale, distanceScaleGoal, 3, dt)
 	local finalDistance = (distance + (zoneDistance - distance) * zoneBlend) * distanceScale
 
@@ -262,7 +293,10 @@ local function update(dt: number)
 	local desiredDistance = finalDistance
 
 	-- Nicht von Wänden verdecken
-	wallParams.FilterDescendantsInstances = { character }
+	if wallFilterFor ~= character then
+		wallFilterFor = character
+		wallParams.FilterDescendantsInstances = { character }
+	end
 	local hit = workspace:Raycast(focus :: Vector3, backward * desiredDistance, wallParams)
 	if hit then
 		desiredDistance = math.max(CameraConfig.MinDistance, hit.Distance - CameraConfig.CollisionPadding)
@@ -308,7 +342,7 @@ function CameraController.start()
 				)
 			end
 		elseif input.UserInputType == Enum.UserInputType.MouseWheel and not processed then
-			distance = math.clamp(distance - input.Position.Z * 3, 16, 46)
+			distanceGoal = math.clamp(distanceGoal - input.Position.Z * ZOOM_STEP, 16, 46)
 		elseif input.UserInputType == Enum.UserInputType.Touch and cameraTouches[input] then
 			local delta = input.Delta * CameraConfig.TouchSensitivity * sensitivity()
 			rotate(-delta.X, delta.Y * 0.6)

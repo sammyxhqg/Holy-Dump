@@ -7,10 +7,8 @@
 --   * die Kamera gehört ihr: sie setzt das Bild nach allen anderen Kameras des Spiels
 --     (Level, Weltkarte, Roblox-Standard), die einfach weiterlaufen und danach wieder
 --     übernehmen
---   * die gesamte UI ist ausgeblendet: eigene Ebenen (AppStore.uiHidden, ScaledScreen),
---     alles Übrige im PlayerGui, Namensschilder und Sprechblasen in der Welt sowie die
---     Roblox-Oberfläche (Topbar, Chat, Spielerliste). Der Mauszeiger ist weg, die Maus
---     schaut sich um.
+--   * die gesamte UI ist ausgeblendet (Shared.Client.InterfaceHider). Der Mauszeiger ist weg,
+--     die Maus schaut sich um.
 --   * die Figur bleibt stehen, und keine Taste erreicht das Spiel (Menü-Kürzel, Pause ...)
 -- Cutscenes, Reisen und Phasenwechsel schalten sie von selbst ab.
 
@@ -18,7 +16,6 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -26,17 +23,14 @@ local AppStore = require(Shared.Client.Stores.AppStore)
 local Config = require(Shared.Config.Freecam)
 local CutsceneStore = require(Shared.Client.Stores.CutsceneStore)
 local InputController = require(script.Parent.InputController)
+local InterfaceHider = require(Shared.Client.InterfaceHider)
 local MovementController = require(script.Parent.MovementController)
 local Store = require(Shared.Util.Store)
 
 export type FreecamState = { active: boolean }
 
-type Hidden = { wanted: boolean, connection: RBXScriptConnection }
-
 local ACTION = "SF_Freecam"
 local STEP = "SF_Freecam"
--- Welt, deren eigene Leuchtschilder (Lichtscheine um Sammelobjekte ...) zum Bild gehören
-local WORLD_ROOTS = { Lobby = true, WorldMap = true, Level = true }
 local PRESET_KEYS = {
 	[Enum.KeyCode.One] = 1,
 	[Enum.KeyCode.Two] = 2,
@@ -65,9 +59,6 @@ local smooth = false
 -- Zustand vor dem Einschalten
 local previousFov = 70
 local previousType = Enum.CameraType.Custom
-local previousCore: { [Enum.CoreGuiType]: boolean } = {}
-local hidden: { [LayerCollector]: Hidden } = {}
-local connections: { RBXScriptConnection } = {}
 
 local function isDeveloper(): boolean
 	return player:GetAttribute("SF_Dev") == true
@@ -84,102 +75,6 @@ end
 
 local function damp(current: number, target: number, sharpness: number, dt: number): number
 	return current + (target - current) * (1 - math.exp(-sharpness * dt))
-end
-
----------------------------------------------------------------------------
--- UI ausblenden
----------------------------------------------------------------------------
-
--- Gehört dieses Schild zur UI? Im PlayerGui alles; in der Welt nur Schilder mit Text
--- (Namensschilder, Sprechblasen, Hinweise) – Lichtscheine und Effekte bleiben im Bild.
-local function isInterface(gui: LayerCollector): boolean
-	local playerGui = player:FindFirstChildOfClass("PlayerGui")
-	if playerGui and gui:IsDescendantOf(playerGui) then
-		-- die eigenen Ebenen blendet ScaledScreen selbst aus (AppStore.uiHidden)
-		return not (gui:IsA("ScreenGui") and string.sub(gui.Name, 1, 3) == "SF_")
-	end
-	if not gui:IsA("BillboardGui") then
-		return false
-	end
-	local current = gui.Parent
-	while current and current ~= workspace do
-		if current.Parent == workspace and WORLD_ROOTS[current.Name] then
-			return false
-		end
-		current = current.Parent
-	end
-	return gui:FindFirstChildWhichIsA("TextLabel", true) ~= nil
-end
-
-local function hide(instance: Instance)
-	if not active or not instance:IsA("LayerCollector") or hidden[instance] or not isInterface(instance) then
-		return
-	end
-	local entry: Hidden
-	entry = {
-		wanted = instance.Enabled,
-		-- jemand schaltet es währenddessen ein: merken, aber aus lassen
-		connection = instance:GetPropertyChangedSignal("Enabled"):Connect(function()
-			if active and instance.Enabled then
-				entry.wanted = true
-				instance.Enabled = false
-			end
-		end),
-	}
-	hidden[instance] = entry
-	instance.Enabled = false
-end
-
-local function hideInterface()
-	AppStore:set({ uiHidden = true })
-	local playerGui = player:FindFirstChildOfClass("PlayerGui")
-	for _, root in { playerGui :: Instance?, workspace } do
-		if root then
-			for _, instance in root:GetDescendants() do
-				hide(instance)
-			end
-			table.insert(
-				connections,
-				root.DescendantAdded:Connect(function(instance)
-					if instance:IsA("LayerCollector") then
-						-- erst im nächsten Schritt: dann hängt auch sein Inhalt daran
-						task.defer(hide, instance)
-					end
-				end)
-			)
-		end
-	end
-	-- Roblox-Oberfläche: Zustand merken und alles aus
-	table.clear(previousCore)
-	for _, kind in Enum.CoreGuiType:GetEnumItems() do
-		if kind ~= Enum.CoreGuiType.All then
-			local ok, enabled = pcall(StarterGui.GetCoreGuiEnabled, StarterGui, kind)
-			if ok then
-				previousCore[kind] = enabled
-			end
-		end
-	end
-	pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.All, false)
-	pcall(StarterGui.SetCore, StarterGui, "TopbarEnabled", false)
-end
-
-local function showInterface()
-	for _, connection in connections do
-		connection:Disconnect()
-	end
-	table.clear(connections)
-	for gui, entry in hidden do
-		entry.connection:Disconnect()
-		if gui.Parent then
-			gui.Enabled = entry.wanted
-		end
-	end
-	table.clear(hidden)
-	pcall(StarterGui.SetCore, StarterGui, "TopbarEnabled", true)
-	for kind, enabled in previousCore do
-		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, kind, enabled)
-	end
-	AppStore:set({ uiHidden = false })
 end
 
 ---------------------------------------------------------------------------
@@ -342,7 +237,7 @@ function FreecamController.setActive(value: boolean)
 		previousFov = camera.FieldOfView
 		previousType = camera.CameraType
 		fov = previousFov
-		hideInterface()
+		InterfaceHider.request("Freecam", true)
 		InputController.block("Freecam", true)
 		ContextActionService:BindActionAtPriority(
 			ACTION,
@@ -364,9 +259,10 @@ function FreecamController.setActive(value: boolean)
 		RunService:UnbindFromRenderStep(STEP)
 		ContextActionService:UnbindAction(ACTION)
 		InputController.block("Freecam", false)
-		showInterface()
+		InterfaceHider.request("Freecam", false)
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-		UserInputService.MouseIconEnabled = true
+		-- (in der sauberen Ansicht bleibt der Mauszeiger aus)
+		UserInputService.MouseIconEnabled = not InterfaceHider.isHidden()
 		if camera then
 			camera.FieldOfView = previousFov
 			-- (in der Sternwarte läuft die Roblox-Kamera: sie übernimmt nur als "Custom" wieder)

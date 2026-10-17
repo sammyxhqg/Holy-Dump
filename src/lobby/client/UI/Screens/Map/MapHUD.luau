@@ -1,11 +1,14 @@
 --!strict
 -- HUD der Weltkarte: Weltname mit Fortschritt oben links, Sternenstaub und
 -- Kometenscherben oben rechts, darunter Rückweg zur Sternwarte und Einstellungen.
+-- Gilt für jede Karte (MapController.Store): im Laternental heißen die Scherben Irrlichter
+-- und haben ihr eigenes Zeichen (Config.Levels.Worlds).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
+local Levels = require(Shared.Config.Levels)
 local Progress = require(Shared.Gameplay.Progress)
 local Store = require(Shared.Util.Store)
 local Theme = require(Shared.Theme)
@@ -20,6 +23,7 @@ local StardustCounter = require(Shared.UI.Components.StardustCounter)
 local useApp = require(Shared.UI.Hooks.useApp)
 local useMotion = require(Shared.UI.Hooks.useMotion)
 local useProgress = require(Shared.UI.Hooks.useProgress)
+local useStore = require(Shared.UI.Hooks.useStore)
 
 local LevelPanel = require(script.Parent.LevelPanel)
 local MapController = require(script.Parent.Parent.Parent.Parent.Controllers.MapController)
@@ -49,7 +53,12 @@ local function MapHUD()
 	local mounted = useMotion.useMounted()
 	local shown = useMotion.useAnimatedValue(if mounted then 1 else 0, Theme.Motion.Slide)
 
-	local world = WorldMap.World
+	local mapId = useStore(MapController.Store, function(current: MapController.State)
+		return current.map
+	end)
+	local map = WorldMap.get(mapId) or WorldMap.Maps[WorldMap.Default]
+	local world = map.World
+	local worldDef = Levels.Worlds[world] or Levels.Worlds[1]
 	local percent = Progress.worldPercent(state.snapshot, world)
 	local shards = Progress.shardCount(state.snapshot, world)
 	local shardTotal = Progress.shardTotal(world)
@@ -76,7 +85,7 @@ local function MapHUD()
 					AnchorPoint = Vector2.new(0, 0.5),
 				}),
 				Name = e(Label, {
-					Text = t("map.world" .. tostring(world)),
+					Text = t(worldDef.NameKey),
 					Font = Theme.Fonts.Display,
 					TextSize = Theme.TextSize.Small,
 					XAlignment = Enum.TextXAlignment.Left,
@@ -111,8 +120,8 @@ local function MapHUD()
 			Stardust = e(StardustCounter, { LayoutOrder = 1 }),
 			Shards = e(Pill, { Width = 150, LayoutOrder = 2 }, {
 				Icon = e(Icon, {
-					Name = "Shard",
-					Color = Theme.Colors.Cyan,
+					Name = worldDef.ShardIcon,
+					Color = worldDef.ShardColor,
 					Tint = true,
 					Size = UDim2.fromOffset(28, 28),
 					Position = UDim2.new(0, 14, 0.5, 0),
@@ -143,6 +152,8 @@ local function MapHUD()
 				}),
 				Home = e(IconButton, {
 					Icon = "Home",
+					-- (auf jeder Karte zurück zur Sternwarte; der Name des Rückwegs – "Kürbistor" –
+					-- wäre unter dem runden Knopf zu lang und liefe in die Nachbar-Beschriftung)
 					Label = t("map.exit.name"),
 					Accent = Theme.Colors.Star,
 					Size = 64,

@@ -55,7 +55,8 @@ local function build(player: Player, slot: number, leader: boolean)
 	tags[player] = gui
 end
 
-local function refresh()
+-- force = false: nur fehlende Schilder nachbauen (z. B. Figur erst jetzt hereingestreamt)
+local function refresh(force: boolean?)
 	local party = PartyStore:get().party
 	local wanted: { [Player]: boolean } = {}
 	if party then
@@ -63,7 +64,15 @@ local function refresh()
 			local player = Players:GetPlayerByUserId(member.UserId)
 			if player and player ~= localPlayer and member.Online then
 				wanted[player] = true
-				build(player, member.Slot, party.Leader == member.UserId)
+				local tag = tags[player]
+				local character = player.Character
+				local intact = tag ~= nil
+					and tag.Parent ~= nil
+					and character ~= nil
+					and tag:IsDescendantOf(character)
+				if force ~= false or not intact then
+					build(player, member.Slot, party.Leader == member.UserId)
+				end
 			end
 		end
 	end
@@ -75,10 +84,12 @@ local function refresh()
 end
 
 function PartyTagController.start()
-	PartyStore.Changed:Connect(refresh)
+	PartyStore.Changed:Connect(function()
+		refresh(true)
+	end)
 	local function watch(player: Player)
 		player.CharacterAdded:Connect(function()
-			task.delay(0.5, refresh)
+			task.delay(0.5, refresh, true)
 		end)
 	end
 	Players.PlayerAdded:Connect(watch)
@@ -86,7 +97,14 @@ function PartyTagController.start()
 		watch(player)
 	end
 	Players.PlayerRemoving:Connect(clear)
-	refresh()
+	refresh(true)
+	-- Streaming: weit entfernte Mitglieder (und ihr Kopf samt Schild) kommen und gehen
+	task.spawn(function()
+		while true do
+			task.wait(2)
+			refresh(false)
+		end
+	end)
 end
 
 return PartyTagController

@@ -11,6 +11,8 @@ Sie werden aus Skripten gebaut, damit Layout und Zahlen nachvollziehbar bleiben:
 | `level_1_s.luau` | 1-S „Garten der Schwarzen Sterne“ – Geheimlevel |
 | `level_1_b.luau` | 1-B „Schattenturm“ – Aufstieg und Arena von Umbra |
 | `00_testpark.luau`, `01_obstacletest.luau` | Testparcours zum Feintunen |
+| `level_h_1.luau` … `level_h_5.luau` | Laternental (Welt 10, Halloween): H-1 Kürbisfelder … H-5 Kürbisschloss mit Boss Kürbert |
+| `02_testpark_hollow.luau` | Testparcours Laternental: jede Mechanik einmal, am Ende die Arena von Kürbert (`HollowPark`) |
 
 Die Assets kommen aus `ServerStorage.StarfallAssets` (Import über
 `tools/studio/02_import_meshes.luau`). Jedes Level hat ein eigenes Set unter
@@ -35,7 +37,17 @@ Zuordnung in `assets/catalog.json`).
 - **Stimmung:** `deco`, `scatter`, `scatterBox`, `lamp` (Deko mit Licht), `light`, `fireflies`,
   `windmill`; `Kit.new(id, { Tint = { Teilname = Farbe } })` tönt Teile für dieses Level.
 - **Boss:** `bossArena(center)` baut Boden, Bruchstücke, Sterne, Fackeln und den Aufstieg
-  aus `Config.Boss`.
+  aus `Config.Boss`; `hollowBossArena(center, rotY)` die Arena von Kürbert (Anker mit
+  `BossId = "Kuerbert"`, Steinring über Geisterglas, Laternen, Glockentreppen, Fackeln).
+- **Laternental** (Welt 10, Werte in `Config.HollowMechanics`, Logik in
+  `src/game/client/Hollow/*` und `HollowService`): `lanternPost`, `ghostGlass(S|M|L)`,
+  `spookBell(…, Gruppe)`, `bellBlock(…, "Orange" | "Violet", Gruppe)`, `meltCandle`,
+  `pumpkinRoller(Bahn)`, `shyGhost`, `broomStart` + `broomRail`, `batSwarm`, `cauldron`.
+  Fehlt ein Asset, baut der Kit einen Platzhalter mit derselben Kollision (`finish()` nennt
+  sie); `b:has`, `b:pick`, `b:pickPlatform` wählen zwischen neuem Set und Ersatz. In H-Leveln
+  sind Kometenscherben Irrlichter (`HollowWisp`) und Lumis Botschaft eine Tagebuchseite
+  (`HollowDiaryPage`) – gleiche Tags, nur anderes Aussehen (`Kit.new(id, { Hollow = true })`
+  erzwingt das auch für Test-Level).
 
 ## Streckenbau (`track.luau`)
 
@@ -63,7 +75,10 @@ Abschnitte: `ground`, `checkpoint`, `goal`, `steps`, `fallers`, `blinkers`, `rot
 `movers`, `swings`, `planks`, `bounceUp`, `dandelionUp`, `updraftUp`, `stairsUp`, `bridge`,
 `rope`, `guard`, `crossfire`, `barrier`, `enemies`, `thornGarden`, `sweeper`, `tailwind`,
 `gusts`, `conveyor`; dazu `shard` und `message` (hängen am letzten Bodenstück), `backdrop`
-und `fireflies`. Das `THEME` nennt die Bausteine des Levels (Boden, Trittsteine,
+und `fireflies`. Laternental: `lantern`, `ghostPath` (Pfosten + Geisterglas, `Refill`),
+`bellBlocks` (Glocke, Orange, Absatz mit Glocke, Violett – eigene Gruppe je Abschnitt),
+`candles`, `rollers`, `shyGhosts`, `broomFlight` (Startplatz, Schiene mit Kurven, Wellen,
+Sternenstaub und Fledermäusen, Landeplatz), `batGauntlet`, `cauldronUp`. Das `THEME` nennt die Bausteine des Levels (Boden, Trittsteine,
 bewegliche Teile, Deko) – so sieht jedes Level anders aus.
 
 `t:report()` nennt Streckenlänge und geschätzte Zeit. Faustregel aus den Tests:

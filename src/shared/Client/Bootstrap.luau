@@ -28,9 +28,22 @@ export type Options = {
 
 local Bootstrap = {}
 
+-- Im Hintergrund die übrigen UI-Bilder vorladen – erst wenn der Beitritts-Ladebildschirm weg
+-- ist (sonst teilen sie sich die Leitung mit dem, was er wirklich braucht, und er steht
+-- länger). Himmel- und Material-Texturen (sky_, Skybox, mat_) lädt Roblox selbst, sobald
+-- sie gebraucht werden; alle vorzuladen hieße, die Himmel jedes Levels zu laden.
 local function preloadImages()
+	local ArrivalScreen = require(Shared.Client.ArrivalScreen)
+	local deadline = os.clock() + 60
+	while ArrivalScreen.isJoining() and os.clock() < deadline do
+		task.wait(0.25)
+	end
 	local images = {}
-	for _, id in AssetIds.Images do
+	for name, id in AssetIds.Images do
+		local prefix = string.match(name, "^(%a+)_")
+		if prefix == "sky" or prefix == "mat" or string.sub(name, 1, 6) == "Skybox" then
+			continue
+		end
 		local image = Instance.new("ImageLabel")
 		image.Image = id
 		table.insert(images, image)
@@ -38,31 +51,61 @@ local function preloadImages()
 	ContentProvider:PreloadAsync(images)
 end
 
-function Bootstrap.start(options: Options)
-	-- Einstellungen zuerst, damit alle anderen die aufgelösten Werte sehen
-	require(Controllers.PreferencesController).start()
-	require(Controllers.GraphicsController).start()
-	require(Controllers.DepthOfFieldController).start()
-	require(Controllers.SkyController).start()
-	require(Controllers.AudioController).start(options.Music)
-	require(Controllers.WorldAnimationController).start()
-	require(Controllers.ShootingStarController).start()
-	require(Controllers.DevController).start()
-	require(Controllers.PartyController).start()
-	-- Sternwesen: eigene Sammlung und die Begleiter aller Spieler
-	require(Controllers.CreatureController).start()
-	require(Controllers.FollowerController).start()
-	-- Controller / Konsole: Menü-Auswahl und Vibration
-	require(Controllers.FocusController).start()
-	require(Controllers.HapticsController).start()
-	-- Entwickler: freie Kamera (Umschalt + F)
-	require(Controllers.FreecamController).start()
+-- Ein Controller starten. Scheitert einer, laufen die übrigen trotzdem an und die App wird
+-- gemountet (sonst bliebe der Bildschirm ohne Oberfläche stehen).
+local function safeStart(module: Instance, ...: any)
+	local ok, err = xpcall(function(...)
+		(require :: any)(module).start(...)
+	end, debug.traceback, ...)
+	if not ok then
+		warn(`[Bootstrap] {module.Name} konnte nicht starten: {err}`)
+	end
+end
 
-	for _, controller in options.Controllers do
-		controller.start()
+function Bootstrap.start(options: Options)
+	-- als Allererstes: sammelt Fehler aller folgenden Controller fürs Fehler-Log
+	require(Controllers.ErrorReportController).start()
+	-- Einstellungen zuerst, damit alle anderen die aufgelösten Werte sehen
+	-- gespeicherte Einstellungen aus dem Spielstand (vor Sprache und Kamera)
+	safeStart(Shared.Client.SettingsSync)
+	safeStart(Controllers.PreferencesController)
+	safeStart(Controllers.GraphicsController)
+	safeStart(Controllers.DepthOfFieldController)
+	safeStart(Controllers.SkyController)
+	safeStart(Controllers.AudioController, options.Music)
+	safeStart(Controllers.WorldAnimationController)
+	safeStart(Controllers.ShootingStarController)
+	safeStart(Controllers.DevController)
+	safeStart(Controllers.PartyController)
+	safeStart(Controllers.TravelController)
+	-- Live (Phase 8): Events, Admin-Werkzeug / Hinweise an alle, Tägliches und Aufgaben
+	safeStart(Controllers.EventController)
+	safeStart(Controllers.AdminController)
+	safeStart(Controllers.LiveController)
+	-- Kosmetik aller Spieler (Spuren, Pips Aufmachung, VIP), Shop und Sternenpass
+	safeStart(Controllers.CosmeticController)
+	safeStart(Controllers.ShopController)
+	safeStart(Controllers.PassController)
+	safeStart(Controllers.HalloweenController)
+	-- Sternwesen: eigene Sammlung und die Begleiter aller Spieler
+	safeStart(Controllers.CreatureController)
+	safeStart(Controllers.FollowerController)
+	-- Controller / Konsole: Menü-Auswahl und Vibration
+	safeStart(Controllers.FocusController)
+	safeStart(Controllers.HapticsController)
+	-- Entwickler: freie Kamera (Umschalt + F)
+	safeStart(Controllers.FreecamController)
+	-- Admins: saubere Ansicht ohne UI für Aufnahmen (Umschalt + H, Admin-Panel)
+	safeStart(Controllers.CleanViewController)
+
+	for index, controller in options.Controllers do
+		local ok, err = xpcall(controller.start, debug.traceback)
+		if not ok then
+			warn(`[Bootstrap] Controller {index} konnte nicht starten: {err}`)
+		end
 	end
 	if options.Companion then
-		require(Controllers.CompanionController).start(options.Companion)
+		safeStart(Controllers.CompanionController, options.Companion)
 	end
 
 	-- Studio-Werkzeug zum Bauen von Cutscenes: das Spieler-Attribut

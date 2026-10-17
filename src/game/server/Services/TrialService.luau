@@ -30,6 +30,7 @@ local SharedServer = ServerScriptService:WaitForChild("Shared")
 local ArenaBoard = require(SharedServer.ArenaBoard)
 local AuditLog = require(SharedServer.AuditLog)
 local DataService = require(SharedServer.Data.DataService)
+local Progress = require(SharedServer.Progress)
 local Travel = require(SharedServer.Travel)
 
 local LevelService = require(script.Parent.LevelService)
@@ -143,7 +144,7 @@ local function finish(context): { [Player]: { [string]: any } }
 		else
 			local best = time
 			local newBest = false
-			DataService.update(player, function(data)
+			local saved = DataService.update(player, function(data)
 				local old = data.Arena.Trials[level]
 				if old == nil or time < old then
 					data.Arena.Trials[level] = time
@@ -162,6 +163,12 @@ local function finish(context): { [Player]: { [string]: any } }
 			end
 			result.TrialRank = ArenaBoard.rank(board, player.UserId, Trial.BoardSize, true)
 			AuditLog.write(player.UserId, "Trial", { Level = level, Time = time, Best = newBest })
+			if saved then
+				Progress.report(player, "TrialDone", 1, level)
+				if newBest then
+					Progress.report(player, "TrialBest", 1, level)
+				end
+			end
 		end
 		extras[player] = result
 	end
@@ -259,6 +266,11 @@ local Special: LevelService.Special = {
 	studio = function(): string?
 		local level = Places.StudioArena.Trial
 		return if level and Levels.ById[level] then Trial.Prefix .. level else nil
+	end,
+	-- Analytics: Pfad "Trial", Kennung = Level
+	track = function(id: string)
+		local level = levelOf(id)
+		return if level then { Path = "Trial", Id = level } else nil
 	end,
 }
 

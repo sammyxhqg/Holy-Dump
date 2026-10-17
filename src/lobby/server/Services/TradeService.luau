@@ -28,6 +28,8 @@ local SharedServer = ServerScriptService:WaitForChild("Shared")
 local AuditLog = require(SharedServer.AuditLog)
 local CreatureService = require(SharedServer.CreatureService)
 local DataService = require(SharedServer.Data.DataService)
+local Policy = require(SharedServer.Policy)
+local Progress = require(SharedServer.Progress)
 local TradeJournal = require(SharedServer.Trade.TradeJournal)
 
 type Active = {
@@ -164,7 +166,18 @@ local function execute(active: Active)
 	end
 	local record, reason = TradeCore.prepare(session, dataA, dataB, os.time())
 	if not record then
-		return close(active, reason or "Invalid")
+		-- Gründe aus TradeCore auf die Texte trade.closed.* abbilden (FullA/FullB, Missing ...)
+		local closed = if reason == "FullA" or reason == "FullB"
+			then "Full"
+			elseif
+				reason == "Missing"
+				or reason == "Locked"
+				or reason == "Displayed"
+				or reason == "Busy"
+				or reason == "Conflict"
+			then "Changed"
+			else "Invalid"
+		return close(active, closed)
 	end
 	-- ab hier ist das Angebot eingefroren; beide Spielstände bleiben gehalten
 	active.executing = true
@@ -228,8 +241,20 @@ local function execute(active: Active)
 	-- (eine nicht gebuchte Seite holt der nächste Server beim Laden nach)
 	for _, entry in { { a, appliedA }, { b, appliedB } } do
 		local player, applied = entry[1] :: Player, entry[2] :: boolean
+		if applied then
+			Progress.report(player, "TradeDone")
+		end
 		task.spawn(function()
-			if applied and DataService.saveNow(player) then
+			-- (geprüft wird der wirklich geschriebene Stand: ein Auto-Save, das schon vor der
+			-- Buchung unterwegs war, darf die Vormerkung nicht entfernen)
+			if
+				applied
+				and DataService.saveChecked(player, function(saved: any): boolean
+					return type(saved) == "table"
+						and type(saved.AppliedTrades) == "table"
+						and saved.AppliedTrades[record.Id] ~= nil
+				end)
+			then
 				TradeJournal.finish(player.UserId, record.Id)
 			end
 		end)
@@ -340,6 +365,17 @@ local function onAction(player: Player, action: unknown, argument: unknown)
 		return
 	end
 	if action == "Offer" then
+		-- Richtlinie von Roblox: wo der Handel mit bezahlten Gegenständen nicht erlaubt ist,
+		-- bleiben Sternwesen aus Robux-Kapseln beim Besitzer (gilt für beide Seiten)
+		local partner = if player == active.a then active.b else active.a
+		if
+			TradeCore.hasPaid(data, argument)
+			and (Policy.limits(player).Trading or Policy.limits(partner).Trading)
+		then
+			fail(player, "trade.error.paid")
+			push(active)
+			return
+		end
 		-- (ein Spieler hat nur eine Session: ein Wesen kann in keinem zweiten Angebot liegen)
 		local ok, reason = TradeCore.setOffer(session, player.UserId, argument, data, now())
 		if not ok then

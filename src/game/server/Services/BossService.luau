@@ -21,6 +21,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Boss = require(Shared.Config.Boss)
 local Net = require(Shared.Net)
 
+local Progress = require(game:GetService("ServerScriptService"):WaitForChild("Shared").Progress)
+
 local ConstellationService = require(script.Parent.ConstellationService)
 local LevelService = require(script.Parent.LevelService)
 local SceneService = require(script.Parent.SceneService)
@@ -69,6 +71,8 @@ local orbFolder: Folder? = nil
 local targetIndex = 0
 local landSide = "N"
 local darknessStart: number? = nil -- Server-Zeit, ab der die Dunkelheit steigt
+local darknessSent = 0 -- wann ihre Höhe zuletzt an die Clients ging (os.clock)
+local DARKNESS_INTERVAL = 0.1
 local introDeadline = 0
 
 ---------------------------------------------------------------------------
@@ -320,7 +324,7 @@ local function updateOrbs(dt: number)
 				local root = rootOf(player)
 				if
 					root
-					and (root.Position - to).Magnitude < Config.Guard.OrbRadius + 2.4
+					and (root.Position - to).Magnitude < Config.Guard.OrbRadius + Config.Guard.OrbHitSlack
 					and not ConstellationService.isShielded(root.Position)
 				then
 					LevelService.kill(player, "Boss")
@@ -345,9 +349,15 @@ end
 local startPhase: (number) -> ()
 local defeat: () -> ()
 
+-- Treffer einer Phase: im Koop ein paar mehr (abgerundet, gedeckelt), nie in SoloHits-Phasen
 local function hitsFor(index: number): number
-	local extra = math.max(0, #LevelService.players() - 1) * Config.CoopExtraHits
-	return Config.Phases[index].Hits + extra
+	local def = Config.Phases[index]
+	if def.SoloHits then
+		return def.Hits
+	end
+	local others = math.max(0, #LevelService.players() - 1)
+	local extra = math.min(Config.CoopMaxExtraHits, math.floor(others * Config.CoopExtraHits))
+	return def.Hits + extra
 end
 
 local function setHits(value: number)
@@ -500,7 +510,7 @@ local function darkLoop(mine: number)
 		landSide = if landSide == "N" then "S" else "N"
 		local perch = layout.Perches[side]
 		moveBoss(perch, world(Vector3.zero), "Stagger")
-		if not sleep(mine, 1.1) then
+		if not sleep(mine, dark.LandDelay) then
 			return
 		end
 		staggered = true
@@ -530,11 +540,20 @@ local function darknessHeight(): number?
 	end
 	local eater = Config.Eater
 	local elapsed = math.max(0, now() - start)
-	return a.origin.Position.Y + eater.DarknessStart + elapsed * eater.DarknessSpeed
+	-- (steigt nie bis zur Spitze: oben zählt nur noch der Schuss)
+	return a.origin.Position.Y
+		+ math.min(eater.DarknessMax, eater.DarknessStart + elapsed * eater.DarknessSpeed)
 end
 
 local function resetDarkness()
 	darknessStart = now() + Config.Eater.ClimbDelay
+	darknessSent = 0 -- den neuen Stand sofort melden
+end
+
+-- Phase 3: die Brust ist offen (ein Trefferfenster ohne Ende)
+local function openChest()
+	staggered = true
+	setVulnerable(true, world(Config.Eater.WeakOffset), Config.Eater.WeakRadius)
 end
 
 -- Phase 3: riesig im Norden. Plattform-Hiebe und Kugelsalven, während die Dunkelheit steigt.
@@ -556,8 +575,7 @@ local function eaterLoop(mine: number)
 	broadcast({ Type = "Collapsed" })
 	resetDarkness()
 	-- die Brust ist von Anfang an offen: der letzte Pfeil entscheidet
-	staggered = true
-	setVulnerable(true, world(eater.WeakOffset), eater.WeakRadius)
+	openChest()
 
 	local volley = false
 	while mine == token do
@@ -574,7 +592,11 @@ local function eaterLoop(mine: number)
 					return
 				end
 				set("Pose", "Throw")
-				for _ = 1, eater.VolleyOrbs + (coopCount(Config.Coop.ExtraVolleyOrbs) - 1) do
+				-- im Koop ein paar Kugeln mehr (höchstens Coop.MaxVolleyOrbs)
+				local extra = coopCount(Config.Coop.ExtraVolleyOrbs) - 1
+				local count =
+					math.max(eater.VolleyOrbs, math.min(Config.Coop.MaxVolleyOrbs, eater.VolleyOrbs + extra))
+				for _ = 1, count do
 					local aim = target.Parent and target or pickTarget()
 					if aim then
 						local from = world(eater.WeakOffset) + Vector3.new(0, 4, 12)
@@ -690,6 +712,17 @@ local function onArrowHit(instance: Instance, player: Player)
 		broadcast({ Type = "FinalShot", From = from, Target = a.weak.Position })
 	end
 	if hits > 0 then
+		if phase == 3 then
+			-- Phase 3 hat kein eigenes Trefferfenster, das sich wieder öffnet (die Brust steht
+			-- von Anfang an offen). Bleiben Treffer übrig (Koop-Zusatztreffer, Spieler kam
+			-- dazu), muss sie nach kurzer Pause wieder aufgehen – sonst geht nichts mehr.
+			local mine = token
+			task.delay(Config.Eater.HurtTime, function()
+				if mine == token and state == "Fight" and phase == 3 and hits > 0 then
+					openChest()
+				end
+			end)
+		end
 		return
 	end
 	if phase >= #Config.Phases then
@@ -728,8 +761,14 @@ function defeat()
 		if state ~= "Done" then
 			return
 		end
-		for _, player in LevelService.players() do
+		-- (nach dem Abschluss ist der Lauf beendet: vorher merken, wer dabei war)
+		local winners = LevelService.players()
+		for _, player in winners do
 			LevelService.complete(player)
+		end
+		-- erst jetzt melden: der Sieg ist gespeichert
+		for _, player in winners do
+			Progress.report(player, "BossDown")
 		end
 	end)
 end
@@ -778,6 +817,21 @@ local function beginFight()
 end
 
 local introDone: { [Player]: boolean } = {}
+local introShown: { [Player]: boolean } = {} -- wer beim Start des Intros dabei war
+
+-- es geht erst los, wenn alle ihr Intro gesehen (oder übersprungen) haben. Wer erst während
+-- des Intros dazukam, hat es nie bekommen und zählt nicht (sonst warten alle bis IntroTimeout).
+local function checkIntro()
+	if state ~= "Intro" then
+		return
+	end
+	for _, other in LevelService.players() do
+		if introShown[other] and not introDone[other] then
+			return
+		end
+	end
+	beginFight()
+end
 
 local function beginIntro()
 	state = "Intro"
@@ -785,8 +839,12 @@ local function beginIntro()
 	introDeadline = os.clock() + Config.IntroTimeout
 	setCheckpoints(1)
 	table.clear(introDone)
+	table.clear(introShown)
+	for _, player in LevelService.players() do
+		introShown[player] = true
+	end
 	-- die Intro-Cutscene spielt für alle, sobald einer sie noch nicht kennt
-	broadcast({ Type = "Intro", Play = SceneService.open(Config.IntroCutscene) })
+	broadcast({ Type = "Intro", Play = SceneService.open(Config.IntroCutscene, LevelService.players()) })
 end
 
 local function onLevelLoaded(level: Model)
@@ -801,7 +859,8 @@ local function onLevelLoaded(level: Model)
 			break
 		end
 	end
-	if not anchor then
+	-- andere Bosse (Config.Boss.idFor, z. B. Kürbert) haben ihren eigenen Service
+	if not anchor or Boss.idFor(level:GetAttribute("LevelId"), anchor) ~= "Umbra" then
 		return
 	end
 	local floor: Group = {}
@@ -879,8 +938,12 @@ local function step(dt: number)
 	elseif state == "Fight" then
 		updateOrbs(dt)
 		if phase == 3 then
+			-- die Höhe nur einige Male pro Sekunde melden: beide Attribute gehen an alle Clients,
+			-- und die Dunkelheit steigt langsam (der Client führt sie weich nach)
 			local height = darknessHeight()
-			if height then
+			local clock = os.clock()
+			if height and clock - darknessSent >= DARKNESS_INTERVAL then
+				darknessSent = clock
 				set("Darkness", height)
 				a.level:SetAttribute("VoidHeight", math.max(fightVoid(), height))
 			end
@@ -888,17 +951,61 @@ local function step(dt: number)
 	end
 end
 
+-- Studio: Test-Abkürzungen über das Workspace-Attribut SF_UmbraDebug, z. B. aus der Befehlszeile:
+-- "Phase:2" | "Phase:3" springt im Kampf sofort in die Phase, "Hits:2" setzt die Treffer der
+-- laufenden Phase (so prüft man allein, was im Koop mit Zusatztreffern passiert), "Win" gewinnt.
+-- (Eigenes Attribut: Kürberts SF_BossDebug würde sonst von beiden gelesen und geleert.)
+local function watchDebug()
+	workspace:GetAttributeChangedSignal("SF_UmbraDebug"):Connect(function()
+		local text = workspace:GetAttribute("SF_UmbraDebug")
+		if type(text) ~= "string" or text == "" then
+			return
+		end
+		workspace:SetAttribute("SF_UmbraDebug", nil)
+		if not arena or state ~= "Fight" then
+			warn("[Umbra] SF_UmbraDebug geht nur im Kampf")
+			return
+		end
+		local index = tonumber(string.match(text, "^Phase:(%d)$"))
+		local count = tonumber(string.match(text, "^Hits:(%d+)$"))
+		if text == "Win" then
+			defeat()
+		elseif index and Config.Phases[index] then
+			startPhase(index)
+		elseif count and count > 0 then
+			maxHits = math.max(maxHits, count)
+			setHits(count)
+		end
+	end)
+end
+
 function BossService.start()
 	ConstellationService.addArrowTarget(Tags.Weak)
 	ConstellationService.Hit:Connect(onArrowHit)
 	LevelService.LevelLoaded:Connect(onLevelLoaded)
-	-- Neustart des Levels: der Kampf beginnt von vorn (solange niemand sonst kämpft)
+	if RunService:IsStudio() then
+		watchDebug()
+	end
+	-- Neustart des Levels: der Kampf beginnt von vorn. RunStarted kommt nur, wenn ein neuer
+	-- Lauf für alle beginnt (Neustart allein oder durch den Leiter, nächstes Level) – nie für
+	-- jemanden, der zu einem laufenden Lauf dazukommt. (Früher nur allein: im Koop blieb der
+	-- Kampf nach einem Neustart mit zerbrochenem Boden mitten in Phase 2 oder 3 stehen.)
 	LevelService.RunStarted:Connect(function()
-		if arena and state ~= "Idle" and #LevelService.players() <= 1 then
+		if arena and state ~= "Idle" then
 			reset()
 		end
 	end)
-	-- Tod im Kampf: Umbra erholt sich ein Stück, die Dunkelheit beginnt neu
+	-- Wiedereinstieg im Kampf (Checkpoint, Befreiung aus der Sternblase): kurz unverwundbar
+	LevelService.PlayerRespawned:Connect(function(player)
+		if state ~= "Fight" then
+			return
+		end
+		local session = LevelService.getSession(player)
+		if session then
+			session.shieldUntil = math.max(session.shieldUntil or 0, os.clock() + Config.RespawnShield)
+		end
+	end)
+	-- Tod im Kampf: Umbra erholt sich (wenn so eingestellt), die Dunkelheit beginnt neu
 	LevelService.Died:Connect(function()
 		if state ~= "Fight" then
 			return
@@ -908,15 +1015,18 @@ function BossService.start()
 			-- gemeinsam: nur wenn gerade niemand mehr spielt
 			heal = if #LevelService.alivePlayers() == 0 then Config.Coop.HealOnWipe else 0
 		end
-		if heal > 0 and hits < maxHits then
+		if heal > 0 and hits > 0 and hits < maxHits then
 			setHits(math.min(maxHits, hits + heal))
 			broadcast({ Type = "Heal", Hits = hits })
 		end
 		if phase == 3 then
-			-- nur neu beginnen, wenn niemand mehr über der Dunkelheit steht
+			-- nur neu beginnen, wenn niemand mehr über der Dunkelheit steht. Es zählen nur, die
+			-- wirklich noch spielen: Sternblasen schweben den anderen hinterher (oft hoch oben) –
+			-- sonst begänne die Dunkelheit beim letzten Sturz nicht neu, und alle stiegen unter
+			-- ihr wieder ein.
 			local height = darknessHeight() or -math.huge
 			local someoneAbove = false
-			for _, player in LevelService.players() do
+			for _, player in LevelService.alivePlayers() do
 				local root = rootOf(player)
 				if root and root.Position.Y > height + 4 then
 					someoneAbove = true
@@ -933,20 +1043,30 @@ function BossService.start()
 	end)
 	Net.on(Net.Events.BossAction, function(player, action)
 		if action == "IntroDone" and state == "Intro" then
-			-- es geht erst los, wenn alle ihr Intro gesehen (oder übersprungen) haben
 			introDone[player] = true
-			for _, other in LevelService.players() do
-				if not introDone[other] then
-					return
-				end
-			end
-			beginFight()
+			checkIntro()
 		end
 	end)
-	Players.PlayerRemoving:Connect(function()
+	Players.PlayerRemoving:Connect(function(player)
 		task.defer(function()
-			if #LevelService.players() == 0 and arena and state ~= "Idle" then
+			introDone[player] = nil
+			introShown[player] = nil
+			if not arena or state == "Idle" then
+				return
+			end
+			if #LevelService.players() == 0 then
 				reset()
+			elseif state == "Intro" then
+				-- vielleicht hat nur noch er gefehlt
+				checkIntro()
+			elseif state == "Fight" and phase > 0 and hits > 0 then
+				-- wer geht, nimmt seine Zusatztreffer mit (der Fortschritt der Phase bleibt)
+				local wanted = hitsFor(phase)
+				if wanted < maxHits then
+					local done = maxHits - hits
+					maxHits = wanted
+					setHits(math.max(1, wanted - done))
+				end
 			end
 		end)
 	end)

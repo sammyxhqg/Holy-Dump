@@ -10,6 +10,7 @@ local ArenaCore = require(Shared.Gameplay.ArenaCore)
 local CreatureCore = require(Shared.Gameplay.CreatureCore)
 local Creatures = require(Shared.Config.Creatures)
 local IslandCore = require(Shared.Gameplay.IslandCore)
+local LiveCore = require(Shared.Gameplay.LiveCore)
 local TradeCore = require(Shared.Gameplay.TradeCore)
 
 export type LevelProgress = {
@@ -74,6 +75,9 @@ export type PlayerData = {
 	Island: IslandCore.Island,
 	-- Phase 7: Arena – Ränge, Saisons, Kosmetik, Zeitjagd (Regeln in Shared.Gameplay.ArenaCore)
 	Arena: ArenaCore.Data,
+	-- Phase 8: Events, tägliche Belohnung, Aufgaben, Erfolge, Codes, Sternenpass, Shop,
+	-- Einstieg (Form in Shared.Gameplay.LiveCore)
+	Live: LiveCore.Live,
 }
 
 export type RiftData = {
@@ -84,6 +88,9 @@ export type RiftData = {
 	Flawless: number, -- davon ohne Scheitern
 	Guardians: number, -- besiegte Riss-Wächter
 	Splinters: number, -- Riss-Splitter im Besitz (Zutat für die Sternschmiede)
+	-- zuletzt in der Lobby gestarteter Stufen-Riss (vom Server gewürfelt): nur mit genau dieser
+	-- Kennung lässt der Gameplay-Server allein hinein (RiftRules), nach dem Ziel verfällt sie
+	Ticket: string?,
 	Daily: {
 		Day: number, -- Tag der letzten Teilnahme am Tages-Riss (0 = nie)
 		Time: number?, -- beste eigene Zeit an diesem Tag
@@ -93,7 +100,7 @@ export type RiftData = {
 	},
 }
 
-local VERSION = 7
+local VERSION = 8
 
 local Template: PlayerData = {
 	Version = VERSION,
@@ -139,6 +146,7 @@ local Template: PlayerData = {
 	-- Since = 0: der Ertrag läuft erst, wenn das erste Sternwesen auf einem Sockel steht
 	Island = IslandCore.fresh(0),
 	Arena = ArenaCore.fresh(),
+	Live = LiveCore.fresh(),
 }
 
 -- Migrationen[n] hebt Daten von Version n auf n + 1.
@@ -274,6 +282,23 @@ Migrations[6] = function(data)
 	end
 end
 
+-- 7 -> 8 (Phase 8): Live-Teil (Events, Kalender, Aufgaben, Erfolge, Codes, Sternenpass, Shop).
+-- Die Tabelle legt Reconcile aus der Vorlage an; ein kaputter Eintrag kommt frisch, ein
+-- vorhandener wird ergänzt. Wer schon gespielt hat, ist kein neuer Spieler mehr: die
+-- Lobby-Tour und der Einstiegs-Funnel gelten für ihn als erledigt.
+Migrations[7] = function(data)
+	if type(data.Live) ~= "table" then
+		data.Live = LiveCore.fresh()
+	else
+		LiveCore.repair(data.Live)
+	end
+	local played = type(data.Levels) == "table" and next(data.Levels) ~= nil
+	if played then
+		data.Live.Onboarding.Tour = -1
+		data.Live.Onboarding.Funnel.Veteran = true
+	end
+end
+
 local Schema = {}
 
 Schema.Version = VERSION
@@ -309,14 +334,18 @@ function Schema.migrate(data: any)
 		end
 		version += 1
 	end
-	-- hat eine Migration ein kaputtes Feld verworfen, kommt es frisch aus der Vorlage
+	-- hat eine Migration ein kaputtes Feld verworfen, kommt es frisch aus der Vorlage. Ein
+	-- oberstes Feld mit falschem Typ (Tabelle statt Zahl o. Ä.) wäre ebenso kaputt – die
+	-- Reparaturen unten und jeder Service würden daran scheitern.
 	for key, value in Template :: any do
-		if data[key] == nil then
+		if data[key] == nil or type(data[key]) ~= type(value) then
 			data[key] = deepCopy(value)
 		end
 	end
 	-- neue Modi oder Kosmetik-Arten seit dem letzten Besuch
 	ArenaCore.repair(data.Arena)
+	-- neue Felder im Live-Teil seit dem letzten Besuch
+	LiveCore.repair(data.Live)
 	data.Version = VERSION
 end
 

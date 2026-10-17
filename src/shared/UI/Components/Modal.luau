@@ -11,6 +11,7 @@ local React = require(ReplicatedStorage.Packages.React)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 
 local AppStore = require(ReplicatedStorage.Shared.Client.Stores.AppStore)
+local AudioController = require(ReplicatedStorage.Shared.Client.Controllers.AudioController)
 local Icon = require(script.Parent.Icon)
 local IconButton = require(script.Parent.IconButton)
 local Plaque = require(script.Parent.Plaque)
@@ -95,6 +96,13 @@ local function ModalContent(props: Props)
 	local canvas = useViewport.useCanvasSize()
 	local panelRef = React.useRef(nil :: GuiObject?)
 
+	-- Tipp auf den Hintergrund: schließen mit demselben Ton wie der Schließen-Knopf
+	local onClose = props.OnClose
+	local closeByBackdrop = React.useCallback(function()
+		AudioController.play("Close")
+		onClose()
+	end, { onClose })
+
 	local width = math.min(props.Width or Theme.Size.PanelWidth, canvas.X - Theme.Spacing.L * 2)
 	local height = math.min(props.Height or Theme.Size.PanelMaxHeight, canvas.Y - Theme.Spacing.L * 2)
 
@@ -105,6 +113,7 @@ local function ModalContent(props: Props)
 		end
 		ContextActionService:BindActionAtPriority("SF_CloseModal", function(_, state)
 			if state == Enum.UserInputState.Begin then
+				AudioController.play("Close") -- (wie der Schließen-Knopf)
 				props.OnClose()
 			end
 			return Enum.ContextActionResult.Sink
@@ -142,7 +151,7 @@ local function ModalContent(props: Props)
 			-- Übergroß, damit auch Topbar und Safe-Area-Ränder abgedunkelt werden
 			Size = UDim2.new(1, 600, 1, 600),
 			Position = UDim2.fromOffset(-300, -300),
-			[React.Event.Activated] = if props.Sticky then nil else props.OnClose,
+			[React.Event.Activated] = if props.Sticky then nil else closeByBackdrop,
 		}),
 
 		Panel = e("CanvasGroup", {
@@ -155,8 +164,20 @@ local function ModalContent(props: Props)
 				return UDim2.new(0.5, 0, 0.5, (1 - value) * 36)
 			end),
 			AnchorPoint = Vector2.new(0.5, 0.5),
+			-- (immer über dem Hintergrund, unabhängig von der Reihenfolge der Kinder)
+			ZIndex = 2,
 			ref = panelRef,
 		}, {
+			-- fängt Tipps auf leere Stellen im Panel ab – sonst gingen sie durch Rahmen und
+			-- Texte hindurch an den Hintergrund und schlössen das Menü
+			Sink = e("TextButton", {
+				Text = "",
+				AutoButtonColor = false,
+				Selectable = false,
+				BackgroundTransparency = 1,
+				Size = UDim2.fromScale(1, 1),
+				ZIndex = 0,
+			}),
 			Plaque = e(Plaque, { Ornament = true }),
 			Title = e(Title, { Text = props.Title }),
 			Flourish = e(Flourish, { Accent = props.Accent or Theme.Colors.Brass, Y = 66 }),

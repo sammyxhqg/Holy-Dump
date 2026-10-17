@@ -9,16 +9,18 @@ local Theme = require(ReplicatedStorage.Shared.Theme)
 
 local AppStore = require(ReplicatedStorage.Shared.Client.Stores.AppStore)
 local GameFlowController = require(script.Parent.Parent.Parent.Parent.Controllers.GameFlowController)
+local OnboardingController = require(script.Parent.Parent.Parent.Parent.Controllers.OnboardingController)
 local Button = require(ReplicatedStorage.Shared.UI.Components.Button)
 local Label = require(ReplicatedStorage.Shared.UI.Components.Label)
 local Logo = require(script.Parent.Logo)
 local useApp = require(ReplicatedStorage.Shared.UI.Hooks.useApp)
+local useJoinDone = require(ReplicatedStorage.Shared.UI.Hooks.useJoinDone)
 local useMotion = require(ReplicatedStorage.Shared.UI.Hooks.useMotion)
 local useViewport = require(ReplicatedStorage.Shared.UI.Hooks.useViewport)
 
 local e = React.createElement
 
-local VERSION_TEXT = "Phase 1 · v0.1"
+local VERSION_TEXT = "v" .. require(ReplicatedStorage.Shared.Config.Version).Number
 -- Unterhalb dieser Canvas-Höhe (Referenz-Pixel) wird das kompakte Layout genutzt
 local COMPACT_HEIGHT = 600
 
@@ -62,7 +64,9 @@ local function TitleScreen()
 		return state.modal
 	end)
 	local reduceMotion = useApp.useSetting("ReduceMotion")
-	local mounted = useMotion.useMounted()
+	-- erst, wenn der Beitritts-Ladebildschirm ausblendet (sonst liefe der Auftritt dahinter ab)
+	local joined = useJoinDone()
+	local mounted = useMotion.useMounted() and joined
 	local scale = useViewport.useUIScale()
 	local height, setHeight = React.useState(720)
 	local layout = if height < COMPACT_HEIGHT then COMPACT else REGULAR
@@ -74,6 +78,14 @@ local function TitleScreen()
 
 	local function open(name: string)
 		AppStore:set({ modal = name })
+	end
+
+	-- "Spielen": ein neuer Spieler kommt über Intro und erstes Level ins Spiel, alle anderen
+	-- in die Sternwarte (OnboardingController entscheidet, bevor der Übergang beginnt)
+	local function play()
+		if OnboardingController.beforePlay() then
+			GameFlowController.beginTransition()
+		end
 	end
 
 	return e("Frame", {
@@ -91,7 +103,7 @@ local function TitleScreen()
 				return UDim2.new(0, 0, layout.LogoY, (1 - value) * -260)
 			end),
 		}, {
-			Logo = e(Logo, {
+			Logo = mounted and e(Logo, {
 				TextSize = layout.LogoSize,
 				Position = UDim2.fromScale(0.5, 0.48),
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -131,7 +143,7 @@ local function TitleScreen()
 				LayoutOrder = 1,
 				AutoSelect = menuShown,
 				Sound = "Sparkle",
-				OnActivated = GameFlowController.beginTransition,
+				OnActivated = play,
 			}),
 			Settings = e(Button, {
 				Text = t("title.settings"),

@@ -27,6 +27,9 @@ local TradeCore = require(Shared.Gameplay.TradeCore)
 
 local STORE_NAME = "SF_TradeJournal_v1"
 local RETRIES = 3
+-- So lange (Sekunden ab dem Tausch) kann ein "Pending"-Eintrag noch bestätigt werden
+local PENDING_GRACE = 60
+local PENDING_POLL = 3
 
 export type Entry = { State: "Pending" | "Committed", Record: TradeCore.Record }
 
@@ -140,17 +143,22 @@ function TradeJournal.finish(userId: number, id: string)
 end
 
 -- Beim Laden: vorgemerkte, bestätigte Tausche nachholen. apply(record) bucht in den
--- Spielstand (TradeCore.applySide) und meldet, ob dabei etwas geschah. Liefert die neu
--- gebuchten Records – deren Vormerkung bleibt stehen, bis der Aufrufer den Spielstand
--- gespeichert hat und finish ruft (sonst ginge der Tausch bei einem weiteren Ausfall
--- verloren). Schon gebuchte und nie gültig gewordene Einträge werden gleich ausgetragen.
+-- Spielstand (TradeCore.applySide) und meldet, ob dabei etwas geschah: true = gebucht,
+-- false = war schon gebucht (oder betrifft diesen Spielstand nicht), nil = gerade nicht
+-- möglich (Spielstand inzwischen freigegeben) – dann bleibt die Vormerkung für das nächste
+-- Laden stehen. Liefert die neu gebuchten Records – deren Vormerkung bleibt stehen, bis der
+-- Aufrufer den Spielstand gespeichert hat und finish ruft (sonst ginge der Tausch bei einem
+-- weiteren Ausfall verloren). Schon gebuchte und nie gültig gewordene Einträge werden gleich
+-- ausgetragen.
 --
--- Ein "Pending"-Eintrag kann hier nie zu einem laufenden Tausch gehören: solange ein
--- Server tauscht, hält er die Spielstände beider Spieler (DataService-Wächter), und ein
--- gehaltener Spielstand lässt sich nirgends sonst laden.
+-- Ein "Pending"-Eintrag gehört normalerweise nie zu einem laufenden Tausch: solange ein
+-- Server tauscht, hält er die Spielstände beider Spieler (DataService-Wächter). Der Wächter
+-- wartet aber nur begrenzt – hängt der DataStore, kann der Tausch-Server noch kurz danach
+-- bestätigen. Ein junger "Pending"-Eintrag wird darum eine Weile beobachtet, bevor er als
+-- nie gültig gilt (sonst bekäme die andere Seite die Wesen, diese Seite behielte sie: Dupe).
 function TradeJournal.reconcile(
 	userId: number,
-	apply: (record: TradeCore.Record) -> boolean
+	apply: (record: TradeCore.Record) -> boolean?
 ): { TradeCore.Record }
 	local applied: { TradeCore.Record } = {}
 	local ok, list = read(userKey(userId))
@@ -158,17 +166,39 @@ function TradeJournal.reconcile(
 		return applied
 	end
 	for _, id in table.clone(list) do
+		if type(id) ~= "string" then
+			continue
+		end
 		local found, entry = read(entryKey(id))
+		local deadline = os.clock() + PENDING_GRACE -- (gegen Uhren-Abweichung zwischen Servern)
+		-- junger, noch offener Eintrag: abwarten, ob der Tausch-Server ihn noch bestätigt
+		while
+			found
+			and type(entry) == "table"
+			and entry.State == "Pending"
+			and type(entry.Record) == "table"
+			and type(entry.Record.At) == "number"
+			and os.time() - entry.Record.At < PENDING_GRACE
+			and os.clock() < deadline
+		do
+			task.wait(PENDING_POLL)
+			found, entry = read(entryKey(id))
+		end
 		if not found then
 			-- gerade nicht lesbar: beim nächsten Laden wieder versuchen
 			continue
 		end
 		local valid = type(entry) == "table" and entry.State == "Committed" and type(entry.Record) == "table"
-		if valid and apply(entry.Record) then
+		local result: boolean? = false
+		if valid then
+			result = apply(entry.Record)
+		end
+		if result == true then
 			table.insert(applied, entry.Record)
-		else
+		elseif result == false then
 			listed(userId, id, false)
 		end
+		-- (nil: Spielstand gerade nicht da – Vormerkung bleibt für das nächste Laden)
 	end
 	return applied
 end

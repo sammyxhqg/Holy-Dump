@@ -27,8 +27,9 @@ local function GuardianBar()
 	end)
 	local visible = state.active and not state.defeated
 	local shown = useMotion.useAnimatedValue(if visible then 1 else 0, Theme.Motion.Slide)
-	local clock = useMotion.useClock()
 	local def = state.guardian and Guardians.ById[state.guardian]
+	-- (ohne Wächter in diesem Level keine Uhr: die Leiste wird gar nicht gezeichnet)
+	local clock = useMotion.useClock(def ~= nil)
 	if not def then
 		return nil
 	end

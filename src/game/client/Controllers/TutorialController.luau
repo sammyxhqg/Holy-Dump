@@ -43,6 +43,10 @@ local bossHint: Hint? = nil
 local shownKey = ""
 local pathStart = 0
 local cursor: BasePart? = nil
+-- zuletzt aufgelöste Sternpositionen des gezeigten Hinweises (siehe updateCursor)
+local pathIds: { string }? = nil
+local pathList: { Vector3 }? = nil
+local pathAt = 0
 
 local function learned(shape: string): boolean
 	return learnedNow[shape] == true or ProgressStore:get().snapshot.Cutscenes["Learn." .. shape] == true
@@ -174,7 +178,15 @@ local function updateCursor()
 	if not ids then
 		return
 	end
-	local list = positions(ids)
+	-- die Sterne nur einige Male pro Sekunde neu auflösen: jedes Auflösen geht alle
+	-- Sternpunkte des Levels durch (und der Zeiger läuft jeden Frame)
+	local clock = os.clock()
+	if ids ~= pathIds or clock - pathAt >= 0.25 then
+		pathIds = ids
+		pathAt = clock
+		pathList = positions(ids)
+	end
+	local list = pathList
 	if not list or #list < 2 then
 		hideCursor()
 		return
@@ -192,12 +204,15 @@ local function updateCursor()
 	-- weich anfahren und abbremsen
 	alpha = alpha * alpha * (3 - 2 * alpha)
 	local position = list[index]:Lerp(list[index + 1], alpha)
-	if index == 1 and alpha < 0.05 then
-		-- Neustart der Runde: nicht quer durchs Bild zurückziehen
-		hideCursor()
-		part = ensureCursor()
-	end
 	part.Position = position
+	if index == 1 and alpha < 0.05 then
+		-- Neustart der Runde: nicht quer durchs Bild zurückziehen (die Spur leeren, statt den
+		-- ganzen Zeiger samt Bild und Spur jedes Mal neu zu bauen)
+		local trail = part:FindFirstChildOfClass("Trail")
+		if trail then
+			trail:Clear()
+		end
+	end
 end
 
 function TutorialController.start()

@@ -183,6 +183,13 @@ function FocusController.offer(object: GuiObject)
 	end
 	table.insert(offers, object)
 	if AppStore:get().input == "Gamepad" and context() ~= "None" then
+		-- in langen Listen (VirtualGrid) taucht die erste Zelle beim Zurückscrollen wieder
+		-- auf – sie darf dann nicht die Auswahl aus derselben Liste an sich reißen
+		local list = object:FindFirstAncestorWhichIsA("ScrollingFrame")
+		local selected = GuiService.SelectedObject
+		if list and selected and selected ~= object and selected:IsDescendantOf(list) then
+			return
+		end
 		GuiService.SelectedObject = object
 	end
 end

@@ -18,6 +18,8 @@ export type ModeState = {
 	Peak: number,
 	Matches: number,
 	Wins: number,
+	-- frisch aufgestiegen: die erste Niederlage danach kostet die neue Stufe nicht
+	Shield: boolean?,
 }
 
 export type Standing = {
@@ -167,16 +169,19 @@ function RankCore.apply(state: ModeState, outcome: Outcome): Change
 		end
 		delta = math.round(math.clamp(raw, -Config.MaxLoss, Config.MaxGain) * weight)
 		local target = state.Points + delta
-		-- frisch aufgestiegen: nicht mit der ersten Niederlage wieder absteigen
-		if delta < 0 and before.Division ~= 0 then
-			local sinceFloor = state.Points - before.Floor
+		-- frisch aufgestiegen: nicht mit der ersten Niederlage wieder absteigen (sie endet an der
+		-- Untergrenze der Stufe). Das Polster gilt einmal – sonst bliebe man ewig an der Grenze.
+		if delta < 0 then
 			if
-				sinceFloor <= Config.PromotionBuffer
+				state.Shield
+				and before.Division ~= 0
 				and target < before.Floor
 				and state.Points >= before.Floor
+				and state.Points - before.Floor <= Config.PromotionBuffer
 			then
-				target = math.max(target, before.Floor - (Config.PromotionBuffer - sinceFloor))
+				target = before.Floor
 			end
+			state.Shield = nil
 		end
 		target = math.max(0, target)
 		delta = target - state.Points
@@ -185,6 +190,9 @@ function RankCore.apply(state: ModeState, outcome: Outcome): Change
 	state.Peak = math.max(state.Peak, state.Points)
 
 	local after = RankCore.standing(state)
+	if after.Ranked and before.Ranked and after.Index > before.Index then
+		state.Shield = true
+	end
 	return {
 		Before = before,
 		After = after,

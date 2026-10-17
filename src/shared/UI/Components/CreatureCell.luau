@@ -134,6 +134,21 @@ local function Content(props: Props & { Lit: boolean, Focus: boolean })
 	})
 end
 
+-- Der Inhalt (Rand, Verlauf, 3D-Vorschau, Marken) wird nur neu gerendert, wenn sich an der
+-- Karte etwas ändert – nicht bei jedem Rendern des Rasters (Scrollen, Auswahl einer anderen).
+-- Dafür dürfen keine Funktionen in seinen Props stehen: die sind bei jedem Rendern neu.
+local MemoContent = React.memo(Content)
+
+local function contentProps(props: Props, lit: boolean, focus: boolean): any
+	local content = table.clone(props) :: any
+	content.OnActivated = nil
+	content.AutoSelect = nil
+	content.Sound = nil
+	content.Lit = lit
+	content.Focus = focus
+	return content
+end
+
 local function Interactive(props: Props)
 	local press = Pressable.usePressable({
 		OnActivated = props.OnActivated :: () -> (),
@@ -151,12 +166,9 @@ local function Interactive(props: Props)
 	for key, handler in press.events do
 		buttonProps[key] = handler
 	end
-	local content = table.clone(props) :: any
-	content.Lit = press.hovered
-	content.Focus = press.selected
 	return e("TextButton", buttonProps, {
 		Scale = e("UIScale", { Scale = press.scale }),
-		Content = e(Content, content),
+		Content = e(MemoContent, contentProps(props, press.hovered, press.selected)),
 	})
 end
 
@@ -164,14 +176,11 @@ local function CreatureCell(props: Props)
 	if props.OnActivated then
 		return e(Interactive, props)
 	end
-	local content = table.clone(props) :: any
-	content.Lit = false
-	content.Focus = false
 	return e("Frame", {
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		Size = UDim2.fromScale(1, 1),
 	}, {
-		Content = e(Content, content),
+		Content = e(MemoContent, contentProps(props, false, false)),
 	})
 end
 

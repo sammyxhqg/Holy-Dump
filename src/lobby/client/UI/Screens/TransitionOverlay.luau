@@ -77,7 +77,8 @@ local function TransitionOverlay()
 			setReveal(0)
 			AudioController.play("Whoosh")
 			goTo("Fly")
-		elseif phase == "Lobby" then
+		elseif phase == "Lobby" or phase == "Map" then
+			-- (ein neuer Spieler landet nach "Spielen" direkt auf der Weltkarte beim Intro)
 			lobbyReady.current = true
 		end
 	end, { phase })

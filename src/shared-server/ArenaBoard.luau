@@ -20,7 +20,8 @@ local ArenaBoard = {}
 
 local mock = RunService:IsStudio() and Places.StudioMockData
 local memory: { [string]: { [string]: number } } = {}
-local cache: { [string]: { at: number, list: { Entry } } } = {}
+-- size = so viele wurden abgefragt (eine kleinere Abfrage darf eine größere nicht ersetzen)
+local cache: { [string]: { at: number, size: number, list: { Entry } } } = {}
 
 -- Name der Galaxie-Rangliste eines Modus in einer Saison
 function ArenaBoard.topName(mode: string, season: number): string
@@ -79,8 +80,11 @@ end
 -- Die besten Einträge (kurz zwischengespeichert). ascending = kleinste zuerst (Zeiten).
 function ArenaBoard.top(name: string, size: number, ascending: boolean): { Entry }
 	local cached = cache[name]
-	if cached and os.clock() - cached.at < CACHE_SECONDS then
-		return cached.list
+	if cached and cached.size >= size and os.clock() - cached.at < CACHE_SECONDS then
+		if #cached.list <= size then
+			return cached.list
+		end
+		return table.move(cached.list, 1, size, 1, {})
 	end
 	local list: { Entry } = {}
 	if mock then
@@ -109,7 +113,7 @@ function ArenaBoard.top(name: string, size: number, ascending: boolean): { Entry
 			return if cached then cached.list else {}
 		end
 	end
-	cache[name] = { at = os.clock(), list = list }
+	cache[name] = { at = os.clock(), size = size, list = list }
 	return list
 end
 

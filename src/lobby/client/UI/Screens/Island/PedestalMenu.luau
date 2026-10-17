@@ -51,33 +51,39 @@ local function PedestalMenu(props: Props)
 	local creatures: { [string]: any } = collection.creatures or {}
 	local equipped: { string } = collection.equipped or {}
 
-	-- wählbar: alles außer den Begleitern; das Ertragreichste zuerst
-	local entries: { { Uuid: string, Kind: string, Level: number, Nova: boolean, Rate: number, On: string? } } =
-		{}
-	if own then
-		local displayed: { [string]: string } = {}
-		for pedestal, uuid in own.Pedestals do
-			displayed[uuid] = pedestal
-		end
-		for uuid, creature in creatures do
-			if not table.find(equipped, uuid) then
-				table.insert(entries, {
-					Uuid = uuid,
-					Kind = creature.Kind,
-					Level = creature.Level,
-					Nova = creature.Nova == true,
-					Rate = IslandCore.rateOf(creature),
-					On = displayed[uuid],
-				})
+	-- wählbar: alles außer den Begleitern; das Ertragreichste zuerst. Nur neu aufbauen, wenn
+	-- sich Sammlung oder Sockel ändern – das Menü bleibt eingehängt und rendert bei jeder
+	-- Änderung der Insel (z. B. welcher Sockel gerade nah ist), auch geschlossen.
+	local pedestals: { [string]: string }? = if own then own.Pedestals else nil
+	local entries = React.useMemo(function()
+		local list: { { Uuid: string, Kind: string, Level: number, Nova: boolean, Rate: number, On: string? } } =
+			{}
+		if pedestals then
+			local displayed: { [string]: string } = {}
+			for pedestal, uuid in pedestals do
+				displayed[uuid] = pedestal
 			end
-		end
-		table.sort(entries, function(a, b)
-			if a.Rate ~= b.Rate then
-				return a.Rate > b.Rate
+			for uuid, creature in creatures do
+				if not table.find(equipped, uuid) then
+					table.insert(list, {
+						Uuid = uuid,
+						Kind = creature.Kind,
+						Level = creature.Level,
+						Nova = creature.Nova == true,
+						Rate = IslandCore.rateOf(creature),
+						On = displayed[uuid],
+					})
+				end
 			end
-			return a.Uuid < b.Uuid
-		end)
-	end
+			table.sort(list, function(a, b)
+				if a.Rate ~= b.Rate then
+					return a.Rate > b.Rate
+				end
+				return a.Uuid < b.Uuid
+			end)
+		end
+		return list
+	end, { creatures, equipped, pedestals or false } :: { any })
 
 	local current = if own and slot then own.Pedestals[tostring(slot)] else nil
 

@@ -21,9 +21,24 @@ end
 
 local function watch(level: Model)
 	local deadline = os.clock() + TIMEOUT
-	while level.Parent == workspace and not isComplete(level) and os.clock() < deadline do
+	-- mitzählen statt jedes Bild GetDescendants() (Tausende Einträge, solange das Level lädt);
+	-- erst wenn die Zählung reicht, einmal richtig nachsehen
+	local count = #level:GetDescendants()
+	local added = level.DescendantAdded:Connect(function()
+		count += 1
+	end)
+	local removing = level.DescendantRemoving:Connect(function()
+		count -= 1
+	end)
+	while level.Parent == workspace and os.clock() < deadline do
+		local expected = level:GetAttribute("DescendantCount")
+		if type(expected) == "number" and count >= expected and isComplete(level) then
+			break
+		end
 		RunService.Heartbeat:Wait()
 	end
+	added:Disconnect()
+	removing:Disconnect()
 	if level.Parent ~= workspace then
 		return
 	end

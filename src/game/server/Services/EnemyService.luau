@@ -48,6 +48,7 @@ type Spitter = {
 	aimed: boolean, -- Schattenschütze: zielt und kündigt an
 	charge: BasePart?, -- wachsende Kugel während der Ankündigung
 	aim: Vector3?, -- festgelegte Schussrichtung
+	turned: number?, -- wann sich der Schütze zuletzt gedreht hat (os.clock)
 }
 
 type Orb = { part: BasePart, direction: Vector3, speed: number, range: number, travelled: number }
@@ -188,6 +189,16 @@ local function clearOrbs()
 	table.clear(orbs)
 end
 
+-- angefangene Ladekugel eines Schützen entfernen
+local function clearCharge(spitter: Spitter)
+	if spitter.charge then
+		spitter.charge:Destroy()
+		spitter.charge = nil
+	end
+	spitter.aim = nil
+	spitter.instance:SetAttribute("Charging", nil)
+end
+
 local function resetAll()
 	for _, creature in creatures do
 		creature.alive = true
@@ -201,6 +212,8 @@ local function resetAll()
 	for _, spitter in spitters do
 		spitter.alive = true
 		spitter.timer = 0
+		-- angefangene Ladekugel eines Schützen vom alten Lauf weg (hinge sonst in der Luft)
+		clearCharge(spitter)
 		setHidden(spitter.instance, spitter.saved, false)
 	end
 	for _, barrier in barriers do
@@ -336,7 +349,8 @@ local function nearestTarget(origin: Vector3, range: number): BasePart?
 	local bestDistance = range
 	for _, player in Players:GetPlayers() do
 		local root = rootOf(player)
-		if root then
+		-- (Sternblasen und Stürzende sind kein Ziel: sie können nicht getroffen werden)
+		if root and not LevelService.isBubbled(player) then
 			local distance = (root.Position - origin).Magnitude
 			if distance < bestDistance then
 				best, bestDistance = root, distance
@@ -344,15 +358,6 @@ local function nearestTarget(origin: Vector3, range: number): BasePart?
 		end
 	end
 	return best
-end
-
-local function clearCharge(spitter: Spitter)
-	if spitter.charge then
-		spitter.charge:Destroy()
-		spitter.charge = nil
-	end
-	spitter.aim = nil
-	spitter.instance:SetAttribute("Charging", nil)
 end
 
 -- Schattenschütze: dreht sich zum Ziel, lässt eine Kugel anwachsen (Ankündigung)
@@ -367,9 +372,12 @@ local function updateArcher(spitter: Spitter, dt: number)
 		spitter.timer = math.min(spitter.timer, spitter.interval - config.Telegraph)
 		return
 	end
-	-- zum Ziel drehen (nur um die Hochachse)
+	-- zum Ziel drehen (nur um die Hochachse) – wie bei den Schattenwesen nur einige Male pro
+	-- Sekunde: jedes Drehen schickt alle Teile des Modells übers Netz, der Client glättet es
 	local flat = Vector3.new(target.Position.X - pivot.Position.X, 0, target.Position.Z - pivot.Position.Z)
-	if flat.Magnitude > 0.5 then
+	local clock = os.clock()
+	if flat.Magnitude > 0.5 and clock - (spitter.turned or 0) >= SEND_INTERVAL then
+		spitter.turned = clock
 		spitter.instance:PivotTo(CFrame.lookAt(pivot.Position, pivot.Position + flat))
 	end
 
@@ -485,11 +493,15 @@ local orbParams = RaycastParams.new()
 orbParams.FilterType = Enum.RaycastFilterType.Exclude
 
 local function updateOrbs(dt: number)
+	if #orbs == 0 then
+		return -- (kein Filter, keine Spielerliste, solange nichts fliegt)
+	end
+	local players = Players:GetPlayers()
 	local exclude: { Instance } = {}
 	if orbFolder then
 		table.insert(exclude, orbFolder)
 	end
-	for _, player in Players:GetPlayers() do
+	for _, player in players do
 		if player.Character then
 			table.insert(exclude, player.Character)
 		end
@@ -511,7 +523,7 @@ local function updateOrbs(dt: number)
 
 		if not remove then
 			orb.part.Position = to
-			for _, player in Players:GetPlayers() do
+			for _, player in players do
 				local root = rootOf(player)
 				if
 					root
@@ -545,7 +557,11 @@ local function step(dt: number)
 			spitter.timer += dt
 			if spitter.timer >= spitter.interval then
 				spitter.timer -= spitter.interval
-				spawnOrb(spitter)
+				-- (der Takt läuft weiter, aber geschossen wird nur, wenn jemand in der Nähe ist:
+				-- jede Kugel ist ein neues Teil, das jeden Frame an alle Clients geht)
+				if playerNear(spitter.instance:GetPivot().Position, SEND_RANGE) then
+					spawnOrb(spitter)
+				end
 			end
 		end
 	end
@@ -566,7 +582,8 @@ local function onStomp(player: Player, id: unknown)
 		return
 	end
 	local session = LevelService.getSession(player)
-	if not session or session.finished then
+	-- (eine Sternblase schwebt durch Gegner hindurch: das ist kein Stampfen)
+	if not session or session.finished or LevelService.isBubbled(player) then
 		return
 	end
 	local center = creature.model:GetPivot().Position

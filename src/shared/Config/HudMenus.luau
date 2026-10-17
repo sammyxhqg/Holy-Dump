@@ -8,7 +8,15 @@ export type HudMenu = {
 	Icon: string, -- Schlüssel in Config.Icons
 	Accent: string, -- Schlüssel in Theme.Colors
 	-- "Island" öffnet kein Menü: der Knopf bringt direkt zur eigenen Himmelsinsel
-	Screen: "Settings" | "Memories" | "Creatures" | "Catalog" | "Placeholder" | "Island",
+	Screen: "Settings"
+		| "Memories"
+		| "Creatures"
+		| "Catalog"
+		| "Placeholder"
+		| "Island"
+		| "Live"
+		| "Pass"
+		| "Shop",
 	KeyCode: Enum.KeyCode?, -- PC-Shortcut
 }
 
@@ -32,7 +40,7 @@ local Menus: { HudMenu } = {
 	{
 		Id = "Catalog",
 		LabelKey = "hud.catalog",
-		Icon = "Bag",
+		Icon = "Album",
 		Accent = "Cyan",
 		Screen = "Catalog",
 		KeyCode = Enum.KeyCode.B,
@@ -42,13 +50,29 @@ local Menus: { HudMenu } = {
 		LabelKey = "hud.shop",
 		Icon = "Shop",
 		Accent = "Mint",
-		Screen = "Placeholder",
+		Screen = "Shop",
 		KeyCode = Enum.KeyCode.N,
+	},
+	{
+		Id = "Pass",
+		LabelKey = "hud.pass",
+		Icon = "Pass",
+		Accent = "Violet",
+		Screen = "Pass",
+		KeyCode = Enum.KeyCode.P,
+	},
+	{
+		Id = "Live",
+		LabelKey = "hud.live",
+		Icon = "Logbook",
+		Accent = "Star",
+		Screen = "Live",
+		KeyCode = Enum.KeyCode.L,
 	},
 	{
 		Id = "Memories",
 		LabelKey = "hud.memories",
-		Icon = "Star",
+		Icon = "Letter",
 		Accent = "Star",
 		Screen = "Memories",
 		KeyCode = Enum.KeyCode.J,
@@ -62,5 +86,13 @@ local Menus: { HudMenu } = {
 		KeyCode = Enum.KeyCode.M,
 	},
 }
+
+-- Reihenfolge im HUD: vorn steht, was am häufigsten gebraucht wird. Reicht die Breite nicht
+-- für alle, wandert der hintere Teil hinter "Mehr" (Lobby: HudMenuRow / HudLayout). Welche
+-- Knöpfe ein Spieler überhaupt schon sieht, regelt Config.Unlocks.
+local ORDER = { "Creatures", "Live", "Pass", "Shop", "Island", "Catalog", "Memories", "Settings" }
+table.sort(Menus, function(a, b)
+	return (table.find(ORDER, a.Id) or math.huge) < (table.find(ORDER, b.Id) or math.huge)
+end)
 
 return table.freeze(Menus)

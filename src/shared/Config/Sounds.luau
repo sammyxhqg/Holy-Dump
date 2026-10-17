@@ -37,6 +37,9 @@ local Sounds: { [string]: SoundDef } = {
 	VoiceUmbra = { Id = own("ui_click"), Group = "Sfx", Volume = 0.36, PlaybackSpeed = 0.38 },
 	VoiceMemory = { Id = own("ui_click"), Group = "Sfx", Volume = 0.2, PlaybackSpeed = 1.1 },
 	VoiceNox = { Id = own("ui_click"), Group = "Sfx", Volume = 0.34, PlaybackSpeed = 0.5 },
+	-- Laternental: Grusella flink und etwas quietschig, Kürbert tief und gemächlich
+	VoiceGrusella = { Id = own("ui_click"), Group = "Sfx", Volume = 0.22, PlaybackSpeed = 1.25 },
+	VoiceKuerbert = { Id = own("ui_click"), Group = "Sfx", Volume = 0.34, PlaybackSpeed = 0.32 },
 	-- Weltkarte und Boss (Platzhalter, bis eigene Stücke gewählt sind)
 	MapTheme = { Id = rbx(102086390292070), Group = "Music", Volume = 0.4, Looped = true },
 	BossTheme = { Id = rbx(102086390292070), Group = "Music", Volume = 0.45, Looped = true },
@@ -223,6 +226,159 @@ local Sounds: { [string]: SoundDef } = {
 		Group = "Sfx",
 		Volume = 0.7,
 	},
+	-- Laternental (Halloween-Welt): Musik aus der lizenzierten APM-Bibliothek, nach Titel und
+	-- Katalogbeschreibung gewählt – nach Gehör prüfen:
+	--   "Night of the Ghouls"       verspieltes Grusel-Orchester, Theremin -> Moment "Die Kürbisnacht beginnt"
+	--   "Halloween Music Box"       Spieluhr, zart-gruselig              -> Weltkarte Laternental
+	--   "Halloween Night"           heiter-gruseliger Auftakt            -> H-1 Kürbisfelder
+	--   "Ghost Stalker"             schleichend, neblig                  -> H-2 Wisperwald
+	--   "Halloween Horrors Waltz"   schaukelnder Gruselwalzer            -> H-3 Kerzensumpf
+	--   "Fast Paced Halloween"      schnell, für den Besenflug           -> H-4 Hexenhimmel
+	--   "Impending Doom"            drohend, wuchtig                     -> H-5 Kürbisschloss / Kürbert Phase 1
+	--   "Rising Fear"               steigert sich                        -> Kürbert Phase 2
+	MusicHwMoment = { Id = rbx(1837467198), Group = "Music", Volume = 0.5, Looped = true },
+	MusicHwMap = { Id = rbx(139190190976686), Group = "Music", Volume = 0.4, Looped = true },
+	MusicHw1 = { Id = rbx(1838592691), Group = "Music", Volume = 0.42, Looped = true },
+	MusicHw2 = { Id = rbx(94597327890629), Group = "Music", Volume = 0.42, Looped = true },
+	MusicHw3 = { Id = rbx(1836009626), Group = "Music", Volume = 0.42, Looped = true },
+	MusicHw4 = { Id = rbx(1836009678), Group = "Music", Volume = 0.45, Looped = true },
+	MusicHw5 = { Id = rbx(137155625155644), Group = "Music", Volume = 0.5, Looped = true },
+	MusicHw5b = { Id = rbx(135888560895946), Group = "Music", Volume = 0.5, Looped = true },
+	-- Effekte des Laternentals: eigene Klänge (tools/gen_halloween_sounds.py), bis zum Upload
+	-- springt jeweils ein vorhandener Klang ein. Schleifen: Rollkürbis, Besen, Fledermäuse,
+	-- Kessel, Wind, Frösche.
+	HwLanternLit = { Id = ownOr("hw_lantern_lit", rbx(9114446802)), Group = "Sfx", Volume = 0.6 },
+	HwLanternFade = {
+		Id = ownOr("hw_lantern_fade", ownOr("gs_poof", own("transition_whoosh"))),
+		Group = "Sfx",
+		Volume = 0.5,
+	},
+	HwGlassOn = { Id = ownOr("hw_glass_on", ownOr("gs_blink", own("sparkle"))), Group = "Sfx", Volume = 0.4 },
+	HwGlassOff = {
+		Id = ownOr("hw_glass_off", ownOr("ar_tile_gone", own("sparkle"))),
+		Group = "Sfx",
+		Volume = 0.35,
+	},
+	HwBell = { Id = ownOr("hw_bell", own("ui_notice")), Group = "Sfx", Volume = 0.7 },
+	HwBlockSwitch = {
+		Id = ownOr("hw_block_switch", ownOr("gs_blink", own("sf_snap"))),
+		Group = "Sfx",
+		Volume = 0.5,
+	},
+	HwCandleSink = {
+		Id = ownOr("hw_candle_sink", ownOr("gs_crumble", own("sf_land"))),
+		Group = "Sfx",
+		Volume = 0.45,
+	},
+	HwCandlePuff = {
+		Id = ownOr("hw_candle_puff", ownOr("gs_poof", own("transition_whoosh"))),
+		Group = "Sfx",
+		Volume = 0.5,
+	},
+	HwPumpkinRoll = {
+		Id = ownOr("hw_pumpkin_roll", ownOr("gs_rumble", "")),
+		Group = "Sfx",
+		Volume = 0.5,
+		Looped = true,
+	},
+	HwPumpkinSmash = {
+		Id = ownOr("hw_pumpkin_smash", ownOr("cs_impact", own("sf_bounce"))),
+		Group = "Sfx",
+		Volume = 0.7,
+	},
+	HwGhostGiggle = {
+		Id = ownOr("hw_ghost_giggle", ownOr("cl_chirp", own("sparkle"))),
+		Group = "Sfx",
+		Volume = 0.45,
+	},
+	HwGhostBoo = {
+		Id = ownOr("hw_ghost_boo", ownOr("rf_wisp", ownOr("cs_zap", ""))),
+		Group = "Sfx",
+		Volume = 0.55,
+	},
+	HwGhostFlee = {
+		Id = ownOr("hw_ghost_flee", ownOr("gs_dragon_end", own("transition_whoosh"))),
+		Group = "Sfx",
+		Volume = 0.5,
+	},
+	HwBroomWhoosh = {
+		Id = ownOr("hw_broom_whoosh", ownOr("gs_wind", "")),
+		Group = "Sfx",
+		Volume = 0.4,
+		Looped = true,
+	},
+	HwBroomPickup = {
+		Id = ownOr("hw_broom_pickup", ownOr("cl_capsule_open", own("transition_whoosh"))),
+		Group = "Sfx",
+		Volume = 0.6,
+	},
+	HwBatFlutter = {
+		Id = ownOr("hw_bat_flutter", ownOr("gs_wind", "")),
+		Group = "Sfx",
+		Volume = 0.4,
+		Looped = true,
+	},
+	HwBatHit = { Id = ownOr("hw_bat_hit", ownOr("gs_poof", own("sf_bounce"))), Group = "Sfx", Volume = 0.6 },
+	HwCauldron = { Id = ownOr("hw_cauldron", rbx(9112780561)), Group = "Sfx", Volume = 0.4, Looped = true },
+	HwGateCreak = {
+		Id = ownOr("hw_gate_creak", ownOr("gs_crumble", own("sf_land"))),
+		Group = "Sfx",
+		Volume = 0.6,
+	},
+	HwGateRise = {
+		Id = ownOr("hw_gate_rise", ownOr("gs_rumble", rbx(9114858178))),
+		Group = "Sfx",
+		Volume = 0.9,
+	},
+	HwThunder = { Id = ownOr("hw_thunder", rbx(9114858178)), Group = "Sfx", Volume = 0.8 },
+	HwWitchMagic = {
+		Id = ownOr("hw_witch_magic", ownOr("cl_reveal", own("sparkle"))),
+		Group = "Sfx",
+		Volume = 0.55,
+	},
+	HwLightSuck = {
+		Id = ownOr("hw_light_suck", ownOr("rf_enter", own("transition_whoosh"))),
+		Group = "Sfx",
+		Volume = 0.7,
+	},
+	HwOrganSting = { Id = ownOr("hw_organ_sting", own("ui_notice")), Group = "Sfx", Volume = 0.7 },
+	HwWispCollect = { Id = ownOr("hw_wisp_collect", own("sparkle")), Group = "Sfx", Volume = 0.55 },
+	HwPageFound = {
+		Id = ownOr("hw_page_found", ownOr("cl_reveal", own("sparkle"))),
+		Group = "Sfx",
+		Volume = 0.6,
+	},
+	HwKuerbertStomp = {
+		Id = ownOr("hw_kuerbert_stomp", ownOr("gs_slam", own("sf_land"))),
+		Group = "Sfx",
+		Volume = 0.9,
+	},
+	HwKuerbertGrowl = {
+		Id = ownOr("hw_kuerbert_growl", ownOr("gs_roar", rbx(9126100301))),
+		Group = "Sfx",
+		Volume = 0.8,
+	},
+	HwKuerbertHurt = {
+		Id = ownOr("hw_kuerbert_hurt", ownOr("gs_boss_hurt", rbx(9114858178))),
+		Group = "Sfx",
+		Volume = 0.85,
+	},
+	HwKuerbertDown = {
+		Id = ownOr("hw_kuerbert_down", ownOr("gs_defeat", own("sf_fanfare"))),
+		Group = "Sfx",
+		Volume = 0.9,
+	},
+	HwHappyEnd = { Id = ownOr("hw_happy_end", own("sf_fanfare")), Group = "Sfx", Volume = 0.7 },
+	HwOwl = { Id = ownOr("hw_owl", ownOr("cl_voice_whale", "")), Group = "Sfx", Volume = 0.4 },
+	HwWindHowl = {
+		Id = ownOr("hw_wind_howl", ownOr("gs_wind", "")),
+		Group = "Sfx",
+		Volume = 0.35,
+		Looped = true,
+	},
+	-- Sumpf-Ambiente (H-3); bis zum Upload das lizenzierte Nacht-Ambiente
+	HwFrogs = { Id = ownOr("hw_frogs", rbx(9112764573)), Group = "Sfx", Volume = 0.22, Looped = true },
+
 	-- Ambiente (Pro Sound Effects)
 	NightAmbience = { Id = rbx(9112764573), Group = "Sfx", Volume = 0.12, Looped = true },
 

@@ -29,6 +29,11 @@ local baseScale: { [Model]: number } = {}
 -- Rissgeister, die den Spieler schon bemerkt haben, und Sternenfresser, die gerade satt sind
 local aware: { [Model]: boolean } = {}
 local full: { [Model]: boolean } = {}
+-- Gegner mit dem Tag: nur neu einsammeln, wenn sich daran etwas geändert hat (GetTagged legt
+-- jedes Mal eine neue Liste an – nicht jeden Frame)
+local wisps: { Instance } = {}
+local eaters: { Instance } = {}
+local tagsDirty = true
 
 local function shielded(position: Vector3): boolean
 	local folder = workspace:FindFirstChild("Constellations")
@@ -53,9 +58,14 @@ local function update()
 	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if tagsDirty then
+		tagsDirty = false
+		wisps = CollectionService:GetTagged(WISP_TAG)
+		eaters = CollectionService:GetTagged(EATER_TAG)
+	end
 
 	if root then
-		for _, wisp in CollectionService:GetTagged(WISP_TAG) do
+		for _, wisp in wisps do
 			if wisp:IsA("Model") and wisp:IsDescendantOf(level) and wisp:GetAttribute("Gone") ~= true then
 				local distance = (wisp:GetPivot().Position - root.Position).Magnitude
 				-- er hat einen bemerkt: einmal heulen, bis man wieder weit weg ist
@@ -77,7 +87,7 @@ local function update()
 		end
 	end
 
-	for _, eater in CollectionService:GetTagged(EATER_TAG) do
+	for _, eater in eaters do
 		if eater:IsA("Model") and eater:IsDescendantOf(level) then
 			local base = baseScale[eater]
 			if not base then
@@ -101,7 +111,17 @@ end
 
 function RiftEnemyController.start()
 	RunService.Heartbeat:Connect(update)
+	local function markTags()
+		tagsDirty = true
+	end
+	CollectionService:GetInstanceAddedSignal(WISP_TAG):Connect(markTags)
+	CollectionService:GetInstanceAddedSignal(EATER_TAG):Connect(markTags)
+	CollectionService:GetInstanceRemovedSignal(WISP_TAG):Connect(function(instance)
+		tagsDirty = true
+		aware[instance :: any] = nil
+	end)
 	CollectionService:GetInstanceRemovedSignal(EATER_TAG):Connect(function(instance)
+		tagsDirty = true
 		baseScale[instance :: any] = nil
 		full[instance :: any] = nil
 	end)

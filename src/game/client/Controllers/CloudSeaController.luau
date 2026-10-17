@@ -53,6 +53,7 @@ local folder: Folder? = nil
 local templates: { [string]: MeshPart } = {}
 local free: { [string]: { MeshPart } } = {}
 local layers: { LayerState } = {}
+local NO_LAYERS: { LayerState } = {}
 local floor: { Part } = {}
 
 local active = false
@@ -316,7 +317,8 @@ local function step(dt: number)
 	local stride = if dt > 1 / 80 then MOVE_STRIDE / 2 else MOVE_STRIDE
 	local turn = frame % stride
 	local still = reduced()
-	for _, state in layers do
+	-- stehen die Wolken ("Niedrig"), bleibt nur das Überblenden – das reicht jedes dritte Bild
+	for _, state in if still and frame % 3 ~= 0 then NO_LAYERS else layers do
 		local layer = state.layer
 		local offset = drift(layer)
 		local drifting = layer.Wind ~= 0 and not still

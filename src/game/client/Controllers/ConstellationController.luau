@@ -18,6 +18,7 @@ local AssetIds = require(Shared.Config.AssetIds)
 local AudioController = require(Shared.Client.Controllers.AudioController)
 local ConstellationShapes = require(Shared.Gameplay.ConstellationShapes)
 local Constellations = require(Shared.Config.Constellations)
+local GraphicsController = require(Shared.Client.Controllers.GraphicsController)
 local Party = require(Shared.Config.Party)
 local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
@@ -28,6 +29,7 @@ local Theme = require(Shared.Theme)
 local useViewport = require(Shared.UI.Hooks.useViewport)
 
 local CameraController = require(script.Parent.CameraController)
+local LevelController = require(script.Parent.LevelController)
 
 type Visual = {
 	part: BasePart,
@@ -38,6 +40,10 @@ type Visual = {
 	burst: ParticleEmitter,
 	lit: boolean,
 	pulse: number,
+	-- zuletzt Gesetztes: Eigenschaften nur anfassen, wenn sich etwas ändert (ein Level hat
+	-- viele Sternpunkte, die meisten stehen still und sind weit weg)
+	size: number,
+	look: number, -- 0 = fern, 1 = in Reichweite, 2 = Teil der Zeichnung; -1 = noch nichts gesetzt
 }
 
 type Line = { core: Beam, glow: Beam }
@@ -85,6 +91,13 @@ type Hint = { line: Line, from: Attachment, to: Attachment }
 local hints: { [string]: Hint } = {}
 local doneHints: { [string]: boolean } = {}
 local hintLevel: Instance? = nil
+
+-- Die Liste der Sternpunkte neu einzusammeln kostet (je Punkt eine Tabelle und Zeichenketten):
+-- beim Zeichnen jeden Frame, sonst nur einige Male pro Sekunde
+local POINTS_REFRESH = 0.1
+local NO_POINTS: { StarPoints.Point } = {}
+local cachedPoints: { StarPoints.Point } = NO_POINTS
+local pointsAt = 0
 
 ---------------------------------------------------------------------------
 -- Hilfen
@@ -237,6 +250,8 @@ local function createVisual(part: BasePart): Visual
 		burst = burst,
 		lit = false,
 		pulse = math.random() * math.pi * 2,
+		size = 7,
+		look = -1,
 	}
 end
 
@@ -247,6 +262,9 @@ local function visualFor(point: StarPoints.Point): Visual?
 	end
 	local visual = visuals[part]
 	if not visual then
+		if not part.Parent then
+			return nil -- inzwischen entfernt (die Punktliste ist bis zu POINTS_REFRESH alt)
+		end
 		visual = createVisual(part)
 		visuals[part] = visual
 		part.Destroying:Connect(function()
@@ -263,8 +281,9 @@ local function attachmentFor(id: string): Attachment?
 end
 
 local function popVisual(visual: Visual)
-	visual.burst:Emit(10)
+	visual.burst:Emit(GraphicsController.particles(10))
 	visual.gui.Size = UDim2.fromScale(11, 11)
+	visual.size = 11
 end
 
 local function pairKey(a: string, b: string): string
@@ -278,15 +297,18 @@ local function clearHints()
 	table.clear(hints)
 end
 
-local function updateHints(points: { StarPoints.Point })
+-- fresh: die Punktliste ist neu – nur dann nach neuen Hinweisen suchen (Attribut lesen und
+-- Schlüssel bauen kostet je Punkt; die Linien selbst pulsieren weiter jeden Frame)
+local function updateHints(points: { StarPoints.Point }, fresh: boolean)
 	local level = workspace:FindFirstChild("Level")
 	if level ~= hintLevel then
 		-- neues Level (oder Neustart des Places): Hinweise neu aufbauen
 		hintLevel = level
 		clearHints()
 		table.clear(doneHints)
+		fresh = true
 	end
-	for _, point in points do
+	for _, point in if fresh then points else NO_POINTS do
 		local part = point.Instance
 		local target = part and part:GetAttribute("HintTo")
 		if part and type(target) == "string" then
@@ -328,12 +350,11 @@ local function finishHints(pointIds: { string })
 	end
 end
 
-local function updateVisuals(dt: number, points: { StarPoints.Point }, origin: Vector3?)
+-- fresh: die Punktliste ist in diesem Frame neu eingesammelt worden
+local function updateVisuals(dt: number, points: { StarPoints.Point }, origin: Vector3?, fresh: boolean)
 	local reduceMotion = SettingsStore.get("ReduceMotion") == true
-	local inDrawing: { [string]: boolean } = {}
-	for _, id in ids do
-		inDrawing[id] = true
-	end
+	local drawn = #ids > 0
+	local blend = 1 - math.exp(-12 * dt)
 	for _, point in points do
 		local visual = visualFor(point)
 		if visual then
@@ -342,15 +363,27 @@ local function updateVisuals(dt: number, points: { StarPoints.Point }, origin: V
 			visual.lit = lit
 			visual.pulse += dt * (if lit then 3 else 1)
 			local wobble = if reduceMotion then 0 else math.sin(visual.pulse) * 0.08
-			local selected = inDrawing[point.Id] == true
+			local selected = drawn and table.find(ids, point.Id) ~= nil
 			local target = if selected then 8.5 elseif lit then 7 + wobble * 7 else 4.5
-			local current = visual.gui.Size.X.Scale
-			local size = current + (target - current) * (1 - math.exp(-12 * dt))
-			visual.gui.Size = UDim2.fromScale(size, size)
-			visual.glow.ImageTransparency = if selected then 0 elseif lit then 0.25 else 0.75
-			visual.glow.ImageColor3 = if selected then Theme.Colors.StarWhite else Theme.Colors.Star
-			visual.star.ImageTransparency = if lit or selected then 0 else 0.55
-			visual.star.Rotation = if reduceMotion then 0 else visual.pulse * 8
+			local size = visual.size + (target - visual.size) * blend
+			if math.abs(size - target) < 0.002 then
+				size = target
+			end
+			if size ~= visual.size then
+				visual.size = size
+				visual.gui.Size = UDim2.fromScale(size, size)
+			end
+			local look = if selected then 2 elseif lit then 1 else 0
+			if look ~= visual.look then
+				visual.look = look
+				visual.glow.ImageTransparency = if selected then 0 elseif lit then 0.25 else 0.75
+				visual.glow.ImageColor3 = if selected then Theme.Colors.StarWhite else Theme.Colors.Star
+				visual.star.ImageTransparency = if lit or selected then 0 else 0.55
+			end
+			-- ferne Sterne drehen sich kaum merklich: dort reicht es einige Male pro Sekunde
+			if look > 0 or fresh then
+				visual.star.Rotation = if reduceMotion then 0 else visual.pulse * 8
+			end
 		end
 	end
 end
@@ -442,6 +475,11 @@ end
 
 local function begin(kind: Source, screen: Vector2): boolean
 	if drawing or not enabled or AppStore:get().phase ~= "Playing" or AppStore:get().modal ~= nil then
+		return false
+	end
+	-- in der Sternblase und im Sturz zählt keine Zeichnung (der Server lehnt sie ab)
+	local level = LevelController.Store:get()
+	if level.bubble or level.fading or level.result then
 		return false
 	end
 	local points = StarPoints.all()
@@ -612,7 +650,7 @@ local function shootBeam(from: Vector3, to: Vector3, hit: boolean)
 		burst.SpreadAngle = Vector2.new(180, 180)
 		burst.Rate = 0
 		burst.Parent = a0
-		burst:Emit(if hit then 30 else 12)
+		burst:Emit(GraphicsController.particles(if hit then 30 else 12))
 		if hit then
 			AudioController.play("Poof")
 		end
@@ -666,9 +704,12 @@ local function onCast(payload: { [string]: any })
 		AudioController.play(if shape == "Rope" then "Rope" else "Snap", if shape == "Rope" then 1 else 0.7)
 	end
 	AudioController.play("Sparkle")
-	local language = AppStore:get().language
-	local center = ConstellationShapes.centroid(positions)
-	floatingText(center, Locale.get(language, "constellation." .. shape), color)
+	-- (Sternpunkte nicht gefunden – z. B. Level gerade gewechselt: kein Schriftzug im Nirgendwo)
+	if #positions > 0 then
+		local language = AppStore:get().language
+		local center = ConstellationShapes.centroid(positions)
+		floatingText(center, Locale.get(language, "constellation." .. shape), color)
+	end
 
 	local data = payload.Data
 	if shape == "Arrow" and type(data) == "table" then
@@ -754,9 +795,15 @@ function ConstellationController.start()
 	end)
 
 	RunService:BindToRenderStep("SF_Constellation", Enum.RenderPriority.Camera.Value + 2, function(dt)
-		local points = StarPoints.all()
-		updateVisuals(dt, points, rootPosition())
-		updateHints(points)
+		local clock = os.clock()
+		local fresh = drawing or clock - pointsAt >= POINTS_REFRESH
+		if fresh then
+			pointsAt = clock
+			cachedPoints = StarPoints.all()
+		end
+		local points = cachedPoints
+		updateVisuals(dt, points, rootPosition(), fresh)
+		updateHints(points, fresh)
 		updateDrawing(dt, points)
 	end)
 end

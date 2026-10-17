@@ -3,7 +3,9 @@
 -- Nachthimmel mit funkelnden Sternen, Levelname in Messing, eine Zeile von
 -- Lumi und ein Tipp. Wird als Teleport-GUI weitergereicht – alles Wichtige
 -- muss daher auch als Standbild funktionieren. Wurzel ist eine CanvasGroup
--- ("Root"), damit der Ziel-Place ihn als Ganzes ausblenden kann.
+-- ("Root"), damit der Ziel-Place ihn als Ganzes ausblenden kann. Dort tauscht der
+-- Beitritts-Ladebildschirm (src/first/JoinScreen) das Kind "Spinner" gegen seine
+-- lebendige Fortschrittsleiste unten in der Mitte – Name und Platz unten frei lassen.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

@@ -28,6 +28,10 @@ local player = Players.LocalPlayer
 local sizes: { [Model]: Vector3 } = {}
 local stomped: { [Model]: number } = {}
 local lastHurt = 0
+-- Gegner mit dem Tag: nur neu einsammeln, wenn sich daran etwas geändert hat (GetTagged legt
+-- jedes Mal eine neue Liste an – nicht jeden Frame)
+local enemies: { Instance } = {}
+local enemiesDirty = true
 
 local function extents(model: Model): Vector3
 	local size = sizes[model]
@@ -56,7 +60,8 @@ end
 
 local function update()
 	local state = LevelController.Store:get()
-	if state.result or state.fading then
+	-- (eine Sternblase schwebt durch Gegner hindurch: weder Treffer noch Stampfen)
+	if state.result or state.fading or state.bubble then
 		return
 	end
 	local character = player.Character
@@ -71,7 +76,11 @@ local function update()
 	local falling = root.AssemblyLinearVelocity.Y < 2
 	local now = os.clock()
 
-	for _, model in CollectionService:GetTagged(LevelTags.Enemy) do
+	if enemiesDirty then
+		enemiesDirty = false
+		enemies = CollectionService:GetTagged(LevelTags.Enemy)
+	end
+	for _, model in enemies do
 		if
 			model:IsA("Model")
 			and model:IsDescendantOf(level)
@@ -167,6 +176,11 @@ function EnemyController.start()
 		watchShooter(instance)
 	end
 	CollectionService:GetInstanceAddedSignal(LevelTags.ShadowSpitter):Connect(watchShooter)
+	local function markEnemies()
+		enemiesDirty = true
+	end
+	CollectionService:GetInstanceAddedSignal(LevelTags.Enemy):Connect(markEnemies)
+	CollectionService:GetInstanceRemovedSignal(LevelTags.Enemy):Connect(markEnemies)
 	for _, name in { "ShadowOrbs", "BossOrbs" } do
 		local existing = workspace:FindFirstChild(name)
 		if existing then

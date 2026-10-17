@@ -1,6 +1,6 @@
 --!strict
--- Boss-Leiste oben in der Mitte: Name, aktuelle Phase und die Treffer, die Umbra in
--- dieser Phase noch aushält (als Laternen-Segmente). Ist die Laterne offen, glüht
+-- Boss-Leiste oben in der Mitte: Name, aktuelle Phase und die Treffer, die der Boss
+-- (Umbra, Kürbert … – BossController.Store.bossId) in dieser Phase noch aushält (als Laternen-Segmente). Ist die Laterne offen, glüht
 -- die Leiste golden. Beim Phasenwechsel erscheint der Phasenname kurz groß.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,7 +19,6 @@ local BossController = require(script.Parent.Parent.Parent.Controllers.BossContr
 
 local e = React.createElement
 
-local Config = Boss.Umbra
 local ANNOUNCE_TIME = 2.6
 
 local function Segment(props: { Filled: boolean, Open: boolean, LayoutOrder: number })
@@ -58,6 +57,7 @@ local function BossBar()
 		return value
 	end)
 	local shown = useMotion.useAnimatedValue(if state.active then 1 else 0, Theme.Motion.Slide)
+	local Config = Boss.get(state.bossId)
 
 	-- Phasenname groß einblenden, sobald announce hochzählt
 	local announcing, setAnnouncing = React.useState(false)
@@ -123,7 +123,10 @@ local function BossBar()
 					Position = UDim2.fromOffset(0, 8),
 				}),
 				Phase = e(Label, {
-					Text = if state.vulnerable then t("boss.weak") elseif phase then t(phase.NameKey) else "",
+					Text = if state.vulnerable
+						then t(Config.WeakKey or "boss.weak")
+						elseif phase then t(phase.NameKey)
+						else "",
 					Font = Theme.Fonts.BodyBold,
 					TextSize = 16,
 					TextColor3 = if state.vulnerable then Theme.Colors.Star else Theme.Colors.TextMuted,

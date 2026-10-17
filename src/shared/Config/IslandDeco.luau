@@ -26,6 +26,11 @@ export type DecoDef = {
 	Box: Vector3?,
 	Posts: number?,
 	Open: boolean?,
+	-- Besondere Deko (Sternenpass, Shop, Events): nicht zu kaufen, sondern freizuschalten
+	-- (Belohnung { Kind = "Deco", Id }, Spielstand Live.Deco); danach beliebig oft aufstellbar.
+	Exclusive: boolean?,
+	Model: string?, -- nutzt das Modell eines anderen Objekts (Standard: Modell mit dem Namen Id)
+	Tint: Color3?, -- färbt die leuchtenden Teile des Modells um
 }
 
 local rgb = Color3.fromRGB
@@ -91,6 +96,85 @@ local List: { DecoDef } = {
 	},
 	{ Id = "IsleMailbox", Category = "Special", Price = 160, Radius = 0.9 },
 	{ Id = "IsleStarGlobe", Category = "Special", Price = 2400, Radius = 2.2, Light = COOL, Level = 5 },
+	-- Besondere Deko: vorhandene Modelle in eigener Farbe. Kostet nichts, sobald sie
+	-- freigeschaltet ist (P1 = Sternenpass Saison 1, Sh = Shop).
+	{
+		Id = "P1StarLampRose",
+		Category = "Light",
+		Price = 0,
+		Radius = 1.4,
+		Light = rgb(255, 150, 200),
+		Exclusive = true,
+		Model = "IsleStarLamp",
+		Tint = rgb(255, 150, 200),
+	},
+	{
+		Id = "P1LanternMoon",
+		Category = "Light",
+		Price = 0,
+		Radius = 1.2,
+		Light = rgb(170, 200, 255),
+		Exclusive = true,
+		Model = "IsleLantern",
+		Tint = rgb(170, 200, 255),
+	},
+	{
+		Id = "P1CrystalGold",
+		Category = "Special",
+		Price = 0,
+		Radius = 1.8,
+		Light = rgb(255, 205, 90),
+		Exclusive = true,
+		Model = "IsleCrystal",
+		Tint = rgb(255, 205, 90),
+	},
+	{
+		Id = "P1GlobeAurora",
+		Category = "Special",
+		Price = 0,
+		Radius = 2.2,
+		Light = rgb(120, 235, 190),
+		Exclusive = true,
+		Model = "IsleStarGlobe",
+		Tint = rgb(120, 235, 190),
+	},
+	{
+		Id = "ShCampfireViolet",
+		Category = "Light",
+		Price = 0,
+		Radius = 2.0,
+		Light = rgb(190, 140, 255),
+		Exclusive = true,
+		Model = "IsleCampfire",
+		Tint = rgb(190, 140, 255),
+	},
+	-- Kürbisnacht (Halloween): eigene Modelle (assets/blender/build_halloween_deco.py),
+	-- freizuschalten im Event-Shop für Kürbislichter (Config.Halloween.Shop)
+	{
+		Id = "IslePumpkinLantern",
+		Category = "Light",
+		Price = 0,
+		Radius = 1.3,
+		Light = rgb(255, 160, 70),
+		Exclusive = true,
+	},
+	{ Id = "IslePumpkinPatch", Category = "Plant", Price = 0, Radius = 2.8, Exclusive = true },
+	{
+		Id = "IsleGhostLamp",
+		Category = "Light",
+		Price = 0,
+		Radius = 1.2,
+		Light = rgb(200, 180, 255),
+		Exclusive = true,
+	},
+	{
+		Id = "IsleCauldron",
+		Category = "Special",
+		Price = 0,
+		Radius = 1.7,
+		Light = rgb(150, 235, 140),
+		Exclusive = true,
+	},
 }
 
 local byId: { [string]: DecoDef } = {}

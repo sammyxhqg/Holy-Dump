@@ -1,6 +1,9 @@
 --!strict
--- Automatischer Neustart der Lobby-Server nach einem Update. Läuft NUR im Lobby-Place:
--- laufende Level-Server (Gameplay-Place) werden nie angefasst, dort spielt man zu Ende.
+-- Neustart der Lobby-Server nach einem Update. Läuft NUR im Lobby-Place: laufende
+-- Level-Server (Gameplay-Place) werden nie angefasst, dort spielt man zu Ende.
+-- Config.Updates.Automatic = false (Standard): nur auf Knopfdruck (Admin-Panel "Lobby-Server
+-- neu starten") – eine neue Version allein löst nichts aus. Mit true zusätzlich von selbst
+-- (Schritt 1 unten, Signale 1 und 2).
 --
 -- Ablauf, wenn eine neue Version der Lobby veröffentlicht wurde:
 --   1. Dieser (alte) Server merkt es – über das Änderungsdatum oder die Fassungsnummer
@@ -123,6 +126,27 @@ local function watch()
 	local baseline = publishedAt()
 	local baseVersion = latestVersionId()
 	print(`[UpdateService] Lobby-Server Version {game.PlaceVersion}, Place zuletzt geändert: {baseline}`)
+	-- Signal für sofort: ein Entwickler hat "Lobby-Server neu starten" gedrückt
+	task.spawn(function()
+		pcall(function()
+			MessagingService:SubscribeAsync(Config.RestartTopic, function(message)
+				task.spawn(restart, `Entwickler: {tostring(message.Data)}`)
+			end)
+		end)
+	end)
+	Players.PlayerAdded:Connect(function(player)
+		if restarting and roomCode then
+			-- Nachzügler auf dem alten Server: gleich hinterher
+			send(player, { Stage = "Go" })
+			task.wait(Travel.PrepareTime)
+			depart({ player })
+		elseif restarting then
+			send(player, { Stage = "Restart", At = workspace:GetServerTimeNow() + 5 })
+		end
+	end)
+	if not Config.Automatic then
+		return
+	end
 	-- Signal 1: ein neuerer Server meldet sich
 	task.spawn(function()
 		pcall(function()
@@ -135,14 +159,6 @@ local function watch()
 		end)
 		pcall(function()
 			MessagingService:PublishAsync(Config.Topic, game.PlaceVersion)
-		end)
-	end)
-	-- Signal für sofort: ein Entwickler hat "Lobby-Server neu starten" gedrückt
-	task.spawn(function()
-		pcall(function()
-			MessagingService:SubscribeAsync(Config.RestartTopic, function(message)
-				task.spawn(restart, `Entwickler: {tostring(message.Data)}`)
-			end)
 		end)
 	end)
 	-- Signal 2: das Änderungsdatum des Place hat sich bewegt
@@ -163,16 +179,6 @@ local function watch()
 			elseif version and not baseVersion then
 				baseVersion = version
 			end
-		end
-	end)
-	Players.PlayerAdded:Connect(function(player)
-		if restarting and roomCode then
-			-- Nachzügler auf dem alten Server: gleich hinterher
-			send(player, { Stage = "Go" })
-			task.wait(Travel.PrepareTime)
-			depart({ player })
-		elseif restarting then
-			send(player, { Stage = "Restart", At = workspace:GetServerTimeNow() + 5 })
 		end
 	end)
 end

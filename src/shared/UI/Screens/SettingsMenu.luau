@@ -5,6 +5,9 @@
 -- "Entwickler" mit Werkzeugen wie "Spielstand zurücksetzen", "Geschenke verteilen" und
 -- "Nachricht an alle" (eigene Panels, Screens/DevGiftMenu und DevMessageMenu – sie ersetzen
 -- die Einstellungen, solange sie offen sind).
+-- Für alle: der Abschnitt "Hilfe" mit "Bug melden" (Screens/BugReportDialog) und ganz unten
+-- dezent die Versionsnummer (Config.Version). Admins (Attribut "SF_Admin") öffnen von hier
+-- das Admin-Panel (Modal "Admin", Screens/AdminPanel).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,7 +15,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local React = require(ReplicatedStorage.Packages.React)
 local SettingsSchema = require(ReplicatedStorage.Shared.Config.SettingsSchema)
 local Theme = require(ReplicatedStorage.Shared.Theme)
+local Version = require(ReplicatedStorage.Shared.Config.Version)
 
+local AdminController = require(ReplicatedStorage.Shared.Client.Controllers.AdminController)
+local AppStore = require(ReplicatedStorage.Shared.Client.Stores.AppStore)
+local BugReportDialog = require(script.Parent.BugReportDialog)
+local Label = require(ReplicatedStorage.Shared.UI.Components.Label)
 local SettingsStore = require(ReplicatedStorage.Shared.Client.Stores.SettingsStore)
 local DevController = require(ReplicatedStorage.Shared.Client.Controllers.DevController)
 local DevGiftMenu = require(script.Parent.DevGiftMenu)
@@ -24,6 +32,7 @@ local Selector = require(ReplicatedStorage.Shared.UI.Components.Selector)
 local Slider = require(ReplicatedStorage.Shared.UI.Components.Slider)
 local Toggle = require(ReplicatedStorage.Shared.UI.Components.Toggle)
 local useApp = require(ReplicatedStorage.Shared.UI.Hooks.useApp)
+local useStore = require(ReplicatedStorage.Shared.UI.Hooks.useStore)
 
 local e = React.createElement
 
@@ -100,7 +109,10 @@ export type Props = {
 local function SettingsMenu(props: Props)
 	local t = useApp.useLocale()
 	local developer = useDeveloper()
-	-- Entwickler: ein Werkzeug-Panel ("Gifts" | "Message") liegt anstelle der Einstellungen
+	local admin = useStore(AdminController.Store, function(state: AdminController.State)
+		return state.admin
+	end)
+	-- Ein Panel liegt anstelle der Einstellungen: "Bug" (alle), "Gifts" | "Message" (Entwickler)
 	local panel, setPanel = React.useState(nil :: string?)
 	React.useEffect(function()
 		if not props.Visible then
@@ -124,6 +136,41 @@ local function SettingsMenu(props: Props)
 			end
 		end
 	end
+
+	-- Hilfe: Bug melden (alle), Admin-Panel (nur Admins)
+	children.Header_Help = e(SectionHeader, {
+		Text = t("settings.category.help"),
+		First = false,
+		LayoutOrder = order + 1,
+	})
+	children.Row_Bug = e(ActionRow, {
+		Label = t("bugreport.row"),
+		ButtonText = t("bugreport.button"),
+		LayoutOrder = order + 2,
+		OnActivated = function()
+			setPanel("Bug")
+		end,
+	})
+	if admin then
+		children.Row_Admin = e(ActionRow, {
+			Label = t("admin.settings.row"),
+			ButtonText = t("admin.settings.button"),
+			LayoutOrder = order + 3,
+			OnActivated = function()
+				AppStore:set({ modal = "Admin" })
+			end,
+		})
+	end
+	order += 3
+	-- Versionsnummer, dezent am Ende der Liste
+	children.Version = e(Label, {
+		Text = string.format(t("version.label"), Version.Number),
+		TextSize = Theme.TextSize.Tiny,
+		TextColor3 = Theme.Colors.CreamMuted,
+		TextTransparency = 0.3,
+		Size = UDim2.new(1, 0, 0, 26),
+		LayoutOrder = 1000,
+	})
 
 	if developer then
 		children.Header_Dev = e(SectionHeader, {
@@ -196,7 +243,7 @@ local function SettingsMenu(props: Props)
 		end
 	end
 
-	local open = if developer then panel else nil
+	local open = if developer or panel == "Bug" then panel else nil
 	local function back()
 		setPanel(nil)
 	end
@@ -208,6 +255,10 @@ local function SettingsMenu(props: Props)
 			OnClose = props.OnClose,
 		}, children),
 		-- schließen führt zurück in die Einstellungen
+		Bug = e(BugReportDialog, {
+			Visible = props.Visible and open == "Bug",
+			OnClose = back,
+		}),
 		Gifts = developer and e(DevGiftMenu, {
 			Visible = props.Visible and open == "Gifts",
 			OnClose = back,

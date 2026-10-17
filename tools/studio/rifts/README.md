@@ -10,6 +10,7 @@ derselbe Seed ergibt auf jedem Server denselben Lauf.
 | `chunks.luau` | Werkbank: baut ein Stück mit Baukasten und Streckenbau und legt es als Model in `ServerStorage.RiftChunks` ab; Bausteine nur für Risse (`wisp`, `eater`, `chest`, `arena`) |
 | `chunks_meadow.luau` | Thema „Glühwiesen-Risse“: 15 Stücke aus den Assets von Welt 1, neu kombiniert und verfremdet |
 | `chunks_between.luau` | Thema „Zwischenhimmel“: 15 Stücke aus `assets/blender/build_between.py`, dazu die beiden Arenen |
+| `chunks_pumpkin.luau` | Thema „Kürbisnacht“ (Halloween): 15 Stücke aus `assets/blender/build_halloween_rift.py`; kommt nur im Zeitraum aus `Config/Halloween.luau` vor |
 
 Daten dazu (alles in `src/shared/Config`):
 
@@ -29,7 +30,14 @@ Im Gameplay-Place, Edit-Modus, mit laufendem Dateiserver (`python -m http.server
 local Chunks = require(chunks).new(Kit, Track)
 require(chunks_meadow)(Chunks)   -- baut alle Stücke des Themas neu
 require(chunks_between)(Chunks)
+require(chunks_pumpkin)(Chunks)  -- Kürbisnacht (Halloween)
 ```
+
+Saison-Themen (`Window` in `Config/Rifts.luau`, z. B. „Kürbisnacht“) wählt der Seed nur in
+ihrem Zeitraum. **Ihre Stücke müssen gebaut sein, bevor der Zeitraum beginnt** – sonst lässt
+sich ein Riss mit diesem Thema nicht bauen (Notbremse: `Config/Halloween.luau`,
+`Rift.Enabled = false`). Zum Testen außerhalb des Zeitraums die Stücke in
+`Places.StudioRift.Chunks` vorgeben (unten).
 
 Jedes Stück ist danach ein Model in `ServerStorage.RiftChunks` mit den Attributen `Exit`
 (Ausgang als CFrame), `Length`, `ParTime`, `Checkpoints`, `Theme`.

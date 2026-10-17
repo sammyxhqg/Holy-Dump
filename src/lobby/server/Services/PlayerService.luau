@@ -13,11 +13,27 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LobbyConfig = require(Shared.Config.Lobby)
 local Net = require(Shared.Net)
+local Signal = require(Shared.Util.Signal)
+
+local SharedServer = game:GetService("ServerScriptService"):WaitForChild("Shared")
+local Analytics = require(SharedServer.Analytics)
+local DataService = require(SharedServer.Data.DataService)
+local Travel = require(SharedServer.Travel)
 
 local SPAWN_COOLDOWN = 2
 local VOID_CHECK_INTERVAL = 0.5
+-- Einstiegs-Funnel: nach diesem Level zählt die Sternwarte als "erreicht"
+local FIRST_LEVEL = "1-1"
+-- Rückkehr aus einem Level: so lange wartet der Spawn höchstens auf den Spielstand (er
+-- entscheidet, ob es auf die Weltkarte oder – beim allerersten Mal – in die Sternwarte geht).
+-- Deutlich unter der Frist, nach der der Client den Spawn aufgibt.
+local RETURN_DATA_WAIT = 6
 
 local PlayerService = {}
+
+-- (Spieler) steht in der begehbaren Sternwarte und hat das erste Level geschafft –
+-- hier beginnt z. B. die Runde mit Pip (OnboardingService)
+PlayerService.LobbyReached = Signal.new() :: Signal.Signal<Player>
 
 local lastSpawnRequest: { [Player]: number } = {}
 
@@ -45,14 +61,32 @@ local function getLobbySpawn(): CFrame?
 	return nil
 end
 
-local function getSpawnCFrame(player: Player): CFrame?
+-- (zweiter Wert: true = ein anderer Service hat den Ort bestimmt, also nicht der Lobby-Spawn)
+local function getSpawnCFrame(player: Player): (CFrame?, boolean)
 	for _, resolver in spawnResolvers do
 		local custom = resolver(player)
 		if custom then
-			return custom
+			return custom, true
 		end
 	end
-	return getLobbySpawn()
+	return getLobbySpawn(), false
+end
+
+-- Kommt der Spieler gerade aus einem Level zurück? (dann gibt es keinen Title Screen)
+local function isReturning(player: Player): boolean
+	local arrival = Travel.arrivalData(player)
+	return arrival ~= nil and arrival.ReturnFrom ~= nil
+end
+
+-- Einstiegs-Funnel: der Spieler steht in der begehbaren Sternwarte. Zählt erst, wenn das
+-- erste Level geschafft ist (auch von der Weltkarte aus gemeldet, siehe MapService).
+function PlayerService.reachedLobby(player: Player)
+	local data = DataService.get(player)
+	local first = data and data.Levels[FIRST_LEVEL]
+	if first and first.Completed then
+		Analytics.funnel(player, "LobbyReached")
+		PlayerService.LobbyReached:Fire(player)
+	end
 end
 
 -- Normaler Lobby-Spawn (z. B. für die Rückkehr von der Weltkarte)
@@ -77,11 +111,14 @@ end
 local function onCharacterAdded(player: Player, character: Model)
 	player.ReplicationFocus = nil
 
-	local spawnCFrame = getSpawnCFrame(player)
+	local spawnCFrame, elsewhere = getSpawnCFrame(player)
 	if spawnCFrame then
 		-- Ziel kann weit weg liegen (Weltkarte): erst die Umgebung streamen
 		pcall(player.RequestStreamAroundAsync, player, spawnCFrame.Position, 5)
 		character:PivotTo(spawnCFrame)
+	end
+	if not elsewhere then
+		PlayerService.reachedLobby(player)
 	end
 
 	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
@@ -109,8 +146,23 @@ local function onSpawnRequested(player: Player)
 		return
 	end
 	lastSpawnRequest[player] = now
+	-- Einstiegs-Funnel: "Spielen" im Title Screen (wer aus einem Level kommt, hat keinen)
+	if not isReturning(player) then
+		Analytics.funnel(player, "PlayPressed")
+	elseif not DataService.get(player) then
+		-- der Ladebildschirm steht noch: kurz auf den Spielstand warten, damit der
+		-- Landeplatz feststeht, bevor die Figur erscheint (MapService)
+		DataService.waitFor(player, RETURN_DATA_WAIT)
+	end
 	if player.Character == nil then
 		spawnCharacter(player)
+	end
+end
+
+-- Einstiegs-Funnel: Spielstand geladen, der Title Screen steht
+local function onProfileLoaded(player: Player)
+	if not isReturning(player) then
+		Analytics.funnel(player, "TitleScreen")
 	end
 end
 
@@ -138,6 +190,11 @@ local function startVoidWatch()
 end
 
 function PlayerService.start()
+	-- Fokus-Position für den Ladebildschirm (JoinPreload streamt sofort darum)
+	local focus = workspace:FindFirstChild(LobbyConfig.StreamingFocusName, true)
+	if focus and focus:IsA("BasePart") then
+		workspace:SetAttribute(LobbyConfig.StreamingFocusAttribute, focus.Position)
+	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
@@ -148,6 +205,13 @@ function PlayerService.start()
 
 	Net.on(Net.Events.RequestSpawn, onSpawnRequested)
 	startVoidWatch()
+
+	DataService.ProfileLoaded:Connect(onProfileLoaded)
+	for _, player in Players:GetPlayers() do
+		if DataService.get(player) then
+			onProfileLoaded(player)
+		end
+	end
 end
 
 return PlayerService

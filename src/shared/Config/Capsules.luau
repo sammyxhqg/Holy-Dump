@@ -12,6 +12,7 @@
 -- Wahrscheinlichkeiten bleibt dann Pflicht (Roblox-Richtlinie für bezahlte Zufallsitems).
 
 local Creatures = require(script.Parent.Creatures)
+local Halloween = require(script.Parent.Halloween)
 
 export type Price = { Stardust: number? }
 
@@ -28,6 +29,8 @@ export type CapsuleDef = {
 	-- Saison: nur in diesem Zeitraum erhältlich (Monat, Tag – jedes Jahr)
 	From: { number }?,
 	Until: { number }?,
+	-- Event: nur in genau diesem Zeitraum erhältlich (Unix-Sekunden UTC, To ausschließlich)
+	Window: { From: number, To: number }?,
 }
 
 -- Alle Sternwesen dieser Seltenheiten, die es regulär gibt
@@ -89,11 +92,16 @@ local List: { CapsuleDef } = {
 		Price = {},
 		Accent = "Violet",
 		RewardOnly = true,
-		Rarities = { Common = 46, Rare = 38, Epic = 15, Legendary = 1 },
+		-- (kein Legendary-Anteil: im Pool steckt keins – die Legendären hier sind die Wächter-
+		-- Sternwesen unter Featured)
+		Rarities = { Common = 46, Rare = 38, Epic = 16 },
 		Pool = { "Wisp", "Prism", "Shardling", "Nebula", "Riftling", "Dewdrop", "Zip", "Bubble", "Comet" },
 		Featured = { Wardling = 0.02, Eclipse = 0.004 },
 	},
-	-- Halloween-Kapsel: nur im Oktober, mit dem Kürbis-Stern
+	-- Halloween-Kapsel: nur während der Kürbisnacht (Zeitraum und Schalter: Config.Halloween),
+	-- mit dem Kürbis-Stern und den vier Sternwesen der Kürbisnacht. Zusammen ein Drittel:
+	-- wer drei Kapseln öffnet, bekommt im Schnitt eines davon. Dieselbe Kapsel gibt es im
+	-- Event-Shop für Kürbislichter und als Belohnung im Riss-Thema "Kürbisnacht".
 	{
 		Id = "Halloween",
 		Order = 4,
@@ -101,9 +109,11 @@ local List: { CapsuleDef } = {
 		Accent = "Coral",
 		Rarities = { Common = 55, Rare = 32, Epic = 11, Legendary = 2 },
 		Pool = standard(),
-		Featured = { Pumpkin = 0.12 },
-		From = { 10, 1 },
-		Until = { 11, 2 },
+		Featured = { Pumpkin = 0.12, Batty = 0.06, Boo = 0.06, Waxy = 0.05, Hexa = 0.04 },
+		Window = {
+			From = if Halloween.Enabled then Halloween.From else 0,
+			To = if Halloween.Enabled then Halloween.To else 0,
+		},
 	},
 }
 

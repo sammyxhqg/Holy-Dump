@@ -12,10 +12,18 @@ local SharedServer = ServerScriptService:WaitForChild("Shared")
 local Services = script.Services
 
 local order = {
+	-- zuerst: beim Herunterfahren wird gespeichert, bevor irgendetwas anderes aufräumt;
+	-- das Fehler-Log sieht auch Fehler beim Start der übrigen Services
+	require(SharedServer.Shutdown),
+	require(SharedServer.ErrorLog),
 	require(SharedServer.Data.DataService),
 	require(SharedServer.Travel),
+	-- Einstellungen im Spielstand (bleiben über Teleports erhalten)
+	require(SharedServer.SettingsSync),
 	require(SharedServer.CutsceneService),
 	require(SharedServer.DevService),
+	-- Live-Events: Kalender und Befehle an alle Server
+	require(SharedServer.EventService),
 	{
 		start = function()
 			require(SharedServer.Party.PartyService).start("Lobby")
@@ -27,11 +35,34 @@ local order = {
 			require(SharedServer.CreatureService).start({ Shop = true })
 		end,
 	},
+	-- Tägliche Belohnung, Aufgaben, Erfolge, Codes, Freunde (Einladungen nur in der Lobby)
+	{
+		start = function()
+			require(SharedServer.LiveService).start({ Lobby = true })
+		end,
+	},
+	require(SharedServer.AdminService),
+	-- Shop und Sternenpass: Kaufabwicklung (ProcessReceipt), Game Passes, Richtlinien
+	require(SharedServer.ShopService),
+	-- Halloween: Kürbislichter, Event-Shop
+	require(SharedServer.HalloweenService),
 	require(Services.TradeService),
 	-- vor PlayerService: legt beim Beitritt fest, wo der Spieler spawnt
 	require(Services.MapService),
 	require(Services.PlayerService),
 	require(Services.LevelSelectService),
+	-- Einstieg: geschenkte Kapsel nach dem ersten Level, Runde mit Pip, Freischaltungen
+	require(Services.OnboardingService),
+	-- Sternschnuppe: landet alle 20 Minuten irgendwo auf der Insel
+	require(Services.ShootingStarService),
+	-- Nox-Raid (Wochenende) und geplante Server-Momente
+	require(Services.RaidService),
+	require(Services.MomentService),
+	-- Laternental (Kürbisnacht): ob das Kürbistor steht
+	require(Services.HollowGateService),
+	-- Saison-Look der Lobby (Halloween-Deko) und Kürbislichter zum Aufsammeln
+	require(Services.SeasonLookService),
+	require(Services.PumpkinLightService),
 	-- Himmelsriss-Portal: Stufenwahl, Tages-Riss, Leaderboard
 	require(Services.RiftPortalService),
 	-- Himmelsinseln: besuchen, Sockel, Bauen, Einsammeln, Likes

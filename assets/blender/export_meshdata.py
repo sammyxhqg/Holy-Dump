@@ -245,7 +245,8 @@ def main():
             # Level-Assets kollidieren nie selbst: die Level-Skripte setzen exakte Kollisionsteile
             # ... und die handgebauten Lobby-Assets ("Hub/") auch nicht: 01_build_base.luau stellt
             # einfache, unsichtbare Kollisionsteile auf
-            "collide": not path_in_library.startswith(("World1/", "Characters", "Hub/")),
+            # (World10/ = Laternental: auch dort setzen Level-, Karten- und Mechanik-Skripte die Kollision)
+            "collide": not path_in_library.startswith(("World1/", "World10/", "Characters", "Hub/")),
             "parts": parts,
         }
         path = OUT / f"{collection.name}.json"

@@ -40,18 +40,30 @@ type Follower = {
 	moodStart: number,
 }
 
-type Entry = { player: Player, signature: string, followers: { Follower } }
+-- stagger: verteilt das seltenere Nachrücken ferner Begleiter auf verschiedene Bilder
+type Entry = { player: Player, signature: string, followers: { Follower }, stagger: number }
 
 -- Plätze relativ zur Figur (rechts, oben, hinten); Pip fliegt rechts vorn
 local SLOTS = {
 	Vector3.new(-2.7, 2.1, 1.6),
 	Vector3.new(-1.1, 3.5, 3.4),
 	Vector3.new(1.6, 3.3, 3.6),
+	-- vierter Platz (Game Pass "Vierter Begleiter"): mittig über den anderen
+	Vector3.new(0.2, 5.0, 4.6),
 }
-local FOLLOW_SHARPNESS = { 4.2, 3.4, 2.8 } -- weiter hinten = träger
+local FOLLOW_SHARPNESS = { 4.2, 3.4, 2.8, 2.4 } -- weiter hinten = träger
 local BASE_SCALE = 0.78
 local TELEPORT_DISTANCE = 70
 local CULL_DISTANCE = 320
+-- Die Begleiter der ANDEREN je Grafikstufe (in der Lobby sind das bis zu vier pro Spieler):
+-- jenseits von Cull ruhen sie – auf schwächeren Stufen sind sie dort gar nicht zu sehen –,
+-- jenseits von Slow rücken sie nur jedes Stride-te Bild nach. "Hoch" bleibt, wie es war;
+-- die eigenen Begleiter sind immer voll dabei.
+local DETAIL: { [string]: { Cull: number, Hide: boolean, Slow: number, Stride: number } } = {
+	Low = { Cull = 130, Hide = true, Slow = 45, Stride = 3 },
+	Medium = { Cull = 220, Hide = true, Slow = 80, Stride = 2 },
+	High = { Cull = CULL_DISTANCE, Hide = false, Slow = math.huge, Stride = 1 },
+}
 local VISIBLE_PHASES = { Lobby = true, Map = true, Playing = true, Results = true }
 local TRICK_TIME = 1.1
 
@@ -60,6 +72,7 @@ local FollowerController = {}
 local localPlayer = Players.LocalPlayer
 local entries: { [Player]: Entry } = {}
 local container: Folder? = nil
+local frameCount = 0
 
 local function folder(): Folder
 	local existing = container
@@ -163,7 +176,7 @@ local function refresh(entry: Entry)
 end
 
 local function watch(player: Player)
-	local entry: Entry = { player = player, signature = "", followers = {} }
+	local entry: Entry = { player = player, signature = "", followers = {}, stagger = math.random(0, 5) }
 	entries[player] = entry
 	player:GetAttributeChangedSignal(Config.EquippedAttribute):Connect(function()
 		refresh(entry)
@@ -219,6 +232,8 @@ local function step(dt: number)
 	local standIn = stage and stage:FindFirstChild("StandIn")
 	local camera = workspace.CurrentCamera
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
+	local detail = DETAIL[state.quality] or DETAIL.High
+	frameCount += 1
 
 	for player, entry in entries do
 		if #entry.followers == 0 then
@@ -236,7 +251,10 @@ local function step(dt: number)
 			end
 		end
 		-- unsichtbare Figur (z. B. als Sternbild-Drache) = keine Begleiter
-		local visible = shown and root ~= nil and (character :: Model):GetAttribute("SF_Dragon") == nil
+		-- (in einer Cutscene kann root von der Kopie kommen, während die Figur selbst fehlt)
+		local visible = shown
+			and root ~= nil
+			and (character == nil or character:GetAttribute("SF_Dragon") == nil)
 		local parent = if visible then folder() else nil
 		if not visible or not root then
 			for _, follower in entry.followers do
@@ -244,12 +262,27 @@ local function step(dt: number)
 			end
 			continue
 		end
+		local own = player == localPlayer
+		local distance = (root.Position - eye).Magnitude
+		local far = distance > (if own then CULL_DISTANCE else detail.Cull)
+		if far and detail.Hide and not own then
+			-- schwächere Grafikstufen: fremde Begleiter in der Ferne gar nicht zeigen
+			for _, follower in entry.followers do
+				follower.model.Parent = nil
+			end
+			continue
+		end
+		-- ... und in mittlerer Entfernung seltener nachrücken (mit entsprechend größerem Schritt)
+		local stride = if not own and distance > detail.Slow then detail.Stride else 1
+		if stride > 1 and (frameCount + entry.stagger) % stride ~= 0 then
+			continue
+		end
+		local stepTime = dt * stride
 		local base = root.CFrame
 		local flat = Vector3.new(base.LookVector.X, 0, base.LookVector.Z)
 		local frame = if flat.Magnitude > 0.01
 			then CFrame.lookAt(root.Position, root.Position + flat)
 			else CFrame.new(root.Position)
-		local far = (root.Position - eye).Magnitude > CULL_DISTANCE
 		local _, wantedYaw = frame:ToOrientation()
 
 		for slot, follower in entry.followers do
@@ -262,11 +295,11 @@ local function step(dt: number)
 				follower.position = goal
 			end
 			local previous = follower.position
-			follower.position = previous:Lerp(goal, 1 - math.exp(-FOLLOW_SHARPNESS[slot] * dt))
-			local velocity = (follower.position - previous) / math.max(dt, 1 / 240)
+			follower.position = previous:Lerp(goal, 1 - math.exp(-FOLLOW_SHARPNESS[slot] * stepTime))
+			local velocity = (follower.position - previous) / math.max(stepTime, 1 / 240)
 
 			local delta = (wantedYaw - follower.yaw + math.pi) % (2 * math.pi) - math.pi
-			follower.yaw += delta * (1 - math.exp(-5 * dt))
+			follower.yaw += delta * (1 - math.exp(-5 * stepTime))
 
 			-- wippen und in die Flugrichtung neigen
 			local bob = math.sin(now * 2.6 + follower.phase) * 0.22

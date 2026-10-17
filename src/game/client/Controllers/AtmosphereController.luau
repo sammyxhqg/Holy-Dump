@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared.Config.AssetIds)
 local CompanionController = require(Shared.Client.Controllers.CompanionController)
 local LevelLooks = require(Shared.Config.LevelLooks)
+local LightingLook = require(Shared.Client.LightingLook)
 
 local LevelController = require(script.Parent.LevelController)
 
@@ -35,7 +36,6 @@ type Defaults = {
 local defaults: Defaults? = nil
 local grade: ColorCorrectionEffect? = nil
 local levelLook: LevelLooks.Look? = nil
-local override: LevelLooks.Look? = nil
 
 -- Himmel des Levels setzen (nil = der Nachthimmel des Places)
 local function applySky(name: string?)
@@ -73,6 +73,8 @@ local function apply(look: LevelLooks.Look?, time: number)
 		Saturation = l.Saturation or 0,
 		Contrast = l.Contrast or 0,
 	}):Play()
+	-- Lichtrichtung, Atmosphäre, Bloom ...
+	LightingLook.apply(look, time)
 	-- Belichtung: der GraphicsController legt den Versatz der Grafik-Stufe darauf
 	GraphicsController.setExposure(l.Exposure or base.Exposure, time, l.Dark == true)
 	local pipLight = l.PipLight
@@ -83,10 +85,18 @@ local function apply(look: LevelLooks.Look?, time: number)
 	end
 end
 
--- Stimmung zeitweise übersteuern (nil = wieder die des Levels)
+-- Stimmung zeitweise übersteuern (nil = wieder die des Levels). Was die Übersteuerung nicht
+-- nennt, bleibt wie im Level (Lichtrichtung, Bloom ...) statt auf den Stand des Places zu fallen.
 function AtmosphereController.setOverride(look: LevelLooks.Look?, time: number?)
-	override = look
-	apply(override or levelLook, time or BLEND_TIME)
+	local merged: LevelLooks.Look? = levelLook
+	if look then
+		local combined = table.clone((levelLook or {}) :: any)
+		for key, value in look :: any do
+			combined[key] = value
+		end
+		merged = combined
+	end
+	apply(merged, time or BLEND_TIME)
 end
 
 function AtmosphereController.start()
@@ -105,7 +115,9 @@ function AtmosphereController.start()
 	grade = effect
 
 	LevelController.Event:Connect(function(kind, payload)
-		if kind == "Start" then
+		-- "Arrive" vor der Einstiegs-Cutscene, "Start" danach (z. B. nach einem Neustart ohne
+		-- Cutscene) – beide setzen dieselbe Stimmung
+		if kind == "Arrive" or kind == "Start" then
 			local levelId = payload.LevelId
 			-- Himmelsrisse nennen ihre Stimmung am Level-Model (Thema, "Ewige Nacht")
 			local level = workspace:FindFirstChild("Level")
@@ -118,7 +130,6 @@ function AtmosphereController.start()
 			end
 			levelLook = if type(key) == "string" then LevelLooks[key] else nil
 			applySky(levelLook and levelLook.Sky)
-			override = nil
 			apply(levelLook, BLEND_TIME)
 		end
 	end)

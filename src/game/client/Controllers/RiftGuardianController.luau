@@ -131,7 +131,8 @@ end
 local function hurt()
 	local clock = os.clock()
 	local app = AppStore:get()
-	if clock - lastHurt < HURT_COOLDOWN or app.phase ~= "Playing" then
+	local level = LevelController.Store:get()
+	if clock - lastHurt < HURT_COOLDOWN or app.phase ~= "Playing" or level.bubble or level.fading then
 		return
 	end
 	lastHurt = clock

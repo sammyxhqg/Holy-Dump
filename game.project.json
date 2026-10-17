@@ -130,7 +130,7 @@
     },
     "ReplicatedFirst": {
       "Loading": {
-        "$path": "src/game/first"
+        "$path": "src/first"
       }
     }
   },

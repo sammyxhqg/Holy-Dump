@@ -6,6 +6,7 @@
 --   * Mitspieler-Liste für das HUD (Store): wer ist dabei, wer schwebt in der Blase
 -- Die Sternfarbe kommt aus dem Platz in der Party (Spieler-Attribut SF_PartySlot).
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -119,6 +120,7 @@ local function makeBubble(player: Player): Part
 	light.Brightness = 0.9
 	light.Range = 12
 	light.Parent = part
+	CollectionService:AddTag(light, "SF_DecorLight") -- auf "Niedrig" aus
 	-- Funkeln
 	local sparkles = Instance.new("ParticleEmitter")
 	sparkles.Texture = AssetIds.Images.fx_sparkle or AssetIds.Images.fx_star or ""
@@ -137,6 +139,8 @@ local function makeBubble(player: Player): Part
 	sparkles.Shape = Enum.ParticleEmitterShape.Sphere
 	sparkles.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
 	sparkles.Parent = part
+	-- (GraphicsController passt die Rate an die Grafikstufe an)
+	CollectionService:AddTag(sparkles, "SF_Particle")
 	-- Hinweis für die anderen: "berühr mich"
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(46, 46)
@@ -206,7 +210,9 @@ local elapsed = 0
 local function step(dt: number)
 	local clock = os.clock()
 	local inCutscene = CutsceneStore:get().active ~= nil
-	for _, player in Players:GetPlayers() do
+	local players = Players:GetPlayers()
+	local together = #players > 1
+	for _, player in players do
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local visual = visuals[player]
@@ -220,7 +226,7 @@ local function step(dt: number)
 			visuals[player] = visual
 		end
 		-- Namensschild nur für die anderen, und nur wenn man nicht allein ist
-		local wantTag = player ~= localPlayer and #Players:GetPlayers() > 1 and not inCutscene
+		local wantTag = player ~= localPlayer and together and not inCutscene
 		if wantTag and not visual.tag then
 			visual.tag = makeTag(player, character)
 		elseif not wantTag and visual.tag then
@@ -275,8 +281,11 @@ local function setupCutscenes()
 		firstTime[id] = ProgressStore:get().snapshot.Cutscenes[id] ~= true
 		CutsceneStore:set({ vote = Store.None })
 	end)
-	CutscenePlayer.Finished:Connect(function()
+	CutscenePlayer.Finished:Connect(function(id)
 		CutsceneStore:set({ vote = Store.None })
+		-- dem Server melden: ich schaue nicht mehr zu (auch übersprungen) – sonst wartet
+		-- die Abstimmung der anderen auf mich (SceneService)
+		Net.event(Net.Events.CutsceneVote):FireServer(id, "Done")
 	end)
 	CutscenePlayer.setSkipGate(function(id)
 		if #Players:GetPlayers() < 2 or firstTime[id] then

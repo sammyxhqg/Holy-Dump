@@ -18,6 +18,8 @@
 --     (Tempo, Boden, Steigen/Fallen). Die Standardanimationen sind bei allen
 --     abgeschaltet, sonst würden andere nur starr gleiten.
 --   * Kopien der Spielfigur in Cutscenes (attach mit idleState)
+-- Reitet eine Figur (Besenflug im Laternental), setzt setRide eine Reithaltung: rittlings,
+-- Hände am Stiel, in die Kurve gelegt, Beine baumeln im Fahrtwind, ein Treffer wirft sie zurück.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,6 +32,13 @@ local Signal = require(Shared.Util.Signal)
 local MovementController = require(script.Parent.MovementController)
 
 type Pose = { [string]: Vector3 } -- Grad (x, y, z) pro Gelenk
+
+-- Reitzustand (setRide): der Aufrufer ändert die Felder jeden Frame
+export type Ride = {
+	bank: number, -- -1 … 1: lenkt links … rechts (legt sich hinein)
+	climb: number, -- -1 … 1: sinkt … steigt
+	bump: number, -- 1 … 0: gerade getroffen (wirft sich zurück)
+}
 
 local AnimationController = {}
 
@@ -84,6 +93,7 @@ type Rig = {
 }
 
 local rigs: { [Model]: Rig } = {}
+local rides: { [Model]: Ride } = {}
 
 ---------------------------------------------------------------------------
 -- Hilfen
@@ -324,6 +334,36 @@ local function poundFallPose(): Pose
 	return pose
 end
 
+-- Rittlings auf dem Besen: Oberkörper im Wind nach vorn, beide Hände am Stiel, die Beine
+-- umklammern ihn und baumeln im Fahrtwind; in Kurven legt sich der Körper hinein, der Kopf
+-- bleibt beim Horizont
+local function ridePose(t: number, ride: Ride): (Pose, Vector3)
+	local b, c, k = ride.bank, ride.climb, ride.bump
+	local flutter = math.sin(t * 3.4)
+	local flutter2 = math.sin(t * 3.4 + 1.9)
+	local breathe = math.sin(t * 2.1)
+	local pose: Pose = {
+		Root = Vector3.new(-20 + c * 7 + k * 26, b * 6, -b * 9),
+		Waist = Vector3.new(-6 + breathe * 1.5 + k * 10, -b * 10, -b * 5),
+		Neck = Vector3.new(22 - c * 8 - k * 18, -b * 10, b * 12),
+		-- Hände vorn am Stiel; ein Treffer reißt die Arme hoch
+		RightShoulder = Vector3.new(30 + k * 90 + b * 6, 0, -6 + k * 56),
+		LeftShoulder = Vector3.new(30 + k * 90 - b * 6, 0, 6 - k * 56),
+		RightElbow = Vector3.new(14 - k * 8, 0, 0),
+		LeftElbow = Vector3.new(14 - k * 8, 0, 0),
+		RightWrist = Vector3.new(-18, 0, 0),
+		LeftWrist = Vector3.new(-18, 0, 0),
+		-- rittlings: Oberschenkel nach vorn und gespreizt, das kurveninnere Bein zieht an
+		RightHip = Vector3.new(48 + flutter * 3 + math.max(0, b) * 12, 0, 20 + k * 10),
+		LeftHip = Vector3.new(48 + flutter2 * 3 + math.max(0, -b) * 12, 0, -20 - k * 10),
+		RightKnee = Vector3.new(-72 + flutter * 9 - k * 20, 0, 0),
+		LeftKnee = Vector3.new(-72 + flutter2 * 9 - k * 20, 0, 0),
+		RightAnkle = Vector3.new(26 + flutter * 6, 0, 0),
+		LeftAnkle = Vector3.new(26 + flutter2 * 6, 0, 0),
+	}
+	return pose, Vector3.new(0, -0.15 + breathe * 0.03, 0)
+end
+
 local function landPose(): Pose
 	local pose: Pose = {
 		Root = Vector3.new(-8, 0, 0),
@@ -343,6 +383,11 @@ end
 ---------------------------------------------------------------------------
 
 local function targetPose(rig: Rig, state: State, now: number, dt: number): (Pose, Vector3, number)
+	local ride = rides[rig.character]
+	if ride then
+		local pose, offset = ridePose(now, ride)
+		return pose, offset, 0
+	end
 	local sinceJump = now - state.lastJumpTime
 	local flipAngle = 0
 
@@ -439,7 +484,7 @@ local function animate(rig: Rig, now: number, dt: number)
 			local rotation = CFrame.Angles(math.rad(value.X), math.rad(value.Y), math.rad(value.Z))
 			if name == "Root" then
 				-- Salto und Squash direkt (nicht geglättet), Wippen als Verschiebung
-				local spin = flipAngle + state.poundFlip
+				local spin = if rides[rig.character] then 0 else flipAngle + state.poundFlip
 				motor.Transform = CFrame.new(rig.rootOffset - Vector3.new(0, state.squash, 0))
 					* CFrame.Angles(math.rad(spin), 0, 0)
 					* rotation
@@ -455,7 +500,9 @@ local function step(dt: number)
 	for character, rig in rigs do
 		if character.Parent then
 			animate(rig, now, dt)
-		else
+		elseif Players:GetPlayerFromCharacter(character) == nil then
+			-- (die aktuelle Figur eines Spielers bleibt angemeldet: Streaming hängt sie nur
+			-- vorübergehend ab und später ohne CharacterAdded wieder ein)
 			AnimationController.detach(character)
 		end
 	end
@@ -470,7 +517,13 @@ local function isJoint(instance: Instance): boolean
 		and table.find(JOINTS, instance.Name) ~= nil
 end
 
+-- Reithaltung an (Zustand, den der Aufrufer jeden Frame ändert) oder aus (nil)
+function AnimationController.setRide(character: Model, ride: Ride?)
+	rides[character] = ride
+end
+
 function AnimationController.detach(character: Model)
+	rides[character] = nil
 	local rig = rigs[character]
 	if rig then
 		rigs[character] = nil
@@ -514,6 +567,13 @@ function AnimationController.attach(character: Model, getState: () -> State?, is
 			if isJoint(descendant) then
 				rig.motors[descendant.Name] = descendant
 			end
+		end)
+	)
+	-- zerstört (Spieler gegangen, Szene vorbei): abmelden
+	table.insert(
+		rig.connections,
+		character.Destroying:Connect(function()
+			AnimationController.detach(character)
 		end)
 	)
 	rigs[character] = rig

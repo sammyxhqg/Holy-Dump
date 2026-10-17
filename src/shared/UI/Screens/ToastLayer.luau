@@ -16,6 +16,7 @@ local useMotion = require(Shared.UI.Hooks.useMotion)
 local e = React.createElement
 
 local SHOW_TIME = 3
+local MAX_QUEUE = 3 -- so viele Hinweise warten höchstens
 local HEIGHT = 64
 
 local function ToastLayer()
@@ -27,23 +28,43 @@ local function ToastLayer()
 
 	React.useEffect(function()
 		local thread: thread? = nil
-		local connection = ToastController.Shown:Connect(function(newKey: string, newName: string?)
-			if thread then
-				task.cancel(thread)
+		-- Hinweise nacheinander zeigen (ein neuer verdrängt den laufenden nicht mehr sofort)
+		local queue: { { Key: string, Name: string? } } = {}
+		local function showNext()
+			local entry = table.remove(queue, 1)
+			if not entry then
+				thread = nil
+				return
 			end
-			setKey(newKey)
-			setName(newName)
+			setKey(entry.Key)
+			setName(entry.Name)
 			setVisible(true)
 			thread = task.delay(SHOW_TIME, function()
 				setVisible(false)
 				thread = task.delay(Theme.Motion.Slide.Time, function()
 					thread = nil
 					setKey(nil)
+					showNext()
 				end)
 			end)
+		end
+		local stop = ToastController.listen(function(newKey: string, newName: string?)
+			-- (gleicher Hinweis schon in der Schlange: nicht doppelt)
+			for _, entry in queue do
+				if entry.Key == newKey and entry.Name == newName then
+					return
+				end
+			end
+			if #queue >= MAX_QUEUE then
+				table.remove(queue, 1)
+			end
+			table.insert(queue, { Key = newKey, Name = newName })
+			if not thread then
+				showNext()
+			end
 		end)
 		return function()
-			connection:Disconnect()
+			stop()
 			if thread then
 				task.cancel(thread)
 			end
@@ -52,6 +73,14 @@ local function ToastLayer()
 
 	if not key then
 		return nil
+	end
+	local text = t(key)
+	local filler = name
+	if filler then
+		-- (Ersetzung als Funktion: ein "%" im Namen wäre sonst ein Muster)
+		text = string.gsub(text, "{name}", function()
+			return filler
+		end)
 	end
 
 	return e("Frame", {
@@ -66,7 +95,7 @@ local function ToastLayer()
 	}, {
 		Plaque = e(Plaque, { Radius = 32 }),
 		Text = e(Label, {
-			Text = if name then (string.gsub(t(key), "{name}", name)) else t(key),
+			Text = text,
 			Font = Theme.Fonts.BodyBold,
 			TextSize = Theme.TextSize.Small,
 			Wrapped = true,

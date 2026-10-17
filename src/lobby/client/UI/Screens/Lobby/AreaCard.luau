@@ -2,6 +2,9 @@
 -- Hinweis-Karte, die erscheint, wenn der Spieler einem Lobby-Bereich nahe ist.
 -- Kleine Sternwarten-Plakette mit dem Medaillon des Bereichs.
 -- Offene Bereiche bekommen einen "Betreten"-Button (E / Controller X).
+-- Bereiche, die der Spieler noch nicht kennt (Config.Unlocks), zeigen stattdessen freundlich,
+-- wann sie aufgehen ("Kommt nach Level 1-3"). Steht der Spieler in der Runde mit Pip am
+-- Ziel eines Schritts mit eigenem Knopf, weicht die Karte der Karte der Runde (GuideCard).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,9 +18,12 @@ local Badge = require(ReplicatedStorage.Shared.UI.Components.Badge)
 local Button = require(ReplicatedStorage.Shared.UI.Components.Button)
 local Label = require(ReplicatedStorage.Shared.UI.Components.Label)
 local Medallion = require(ReplicatedStorage.Shared.UI.Components.Medallion)
+local OnboardingController = require(script.Parent.Parent.Parent.Parent.Controllers.OnboardingController)
 local Plaque = require(ReplicatedStorage.Shared.UI.Components.Plaque)
+local TourCore = require(ReplicatedStorage.Shared.Gameplay.TourCore)
 local useApp = require(ReplicatedStorage.Shared.UI.Hooks.useApp)
 local useMotion = require(ReplicatedStorage.Shared.UI.Hooks.useMotion)
+local useStore = require(ReplicatedStorage.Shared.UI.Hooks.useStore)
 
 local Gamepad = require(ReplicatedStorage.Shared.Client.Gamepad)
 
@@ -46,7 +52,22 @@ local function AreaCard()
 	local covered = useApp.useAppState(function(state)
 		return state.modal ~= nil or state.travel ~= nil
 	end)
-	local progress = useMotion.useAnimatedValue(if areaId and not covered then 1 else 0, Theme.Motion.Pop)
+	-- Einstieg: was der Spieler schon kennt und wo die Runde mit Pip gerade steht
+	local onboarding: OnboardingController.State = useStore(
+		OnboardingController.Store,
+		function(state: OnboardingController.State)
+			return state
+		end
+	)
+	local step = TourCore.step(onboarding.tour)
+	local guided = step ~= nil
+		and areaId ~= nil
+		and step.ActionKey ~= nil
+		and step.Area == areaId
+		and onboarding.near
+		and not onboarding.quiet
+	local progress =
+		useMotion.useAnimatedValue(if areaId and not covered and not guided then 1 else 0, Theme.Motion.Pop)
 
 	React.useEffect(function()
 		if areaId then
@@ -59,7 +80,14 @@ local function AreaCard()
 		return nil
 	end
 	local accent = (Theme.Colors :: any)[area.Accent] or Theme.Colors.Star
-	local open = area.Status == "Open" and area.Opens ~= nil
+	-- noch gesperrt: kein "Betreten", stattdessen der Hinweis, wann es so weit ist
+	local unlocked = OnboardingController.areaOpen(onboarding, area.Id)
+	local lockKey: string?, lockName: string? = nil, nil
+	if not unlocked then
+		lockKey, lockName = OnboardingController.areaHint(area.Id)
+	end
+	local hint = if lockKey then (string.gsub(t(lockKey), "{name}", lockName or "")) else t(area.HintKey)
+	local open = area.Status == "Open" and area.Opens ~= nil and unlocked
 	local width = if open then OPEN_CARD_WIDTH else CARD_WIDTH
 	local keyHint = if input == "Keyboard"
 		then "E"
@@ -115,10 +143,10 @@ local function AreaCard()
 				LayoutOrder = 1,
 			}),
 			Hint = e(Label, {
-				Text = t(area.HintKey),
+				Text = hint,
 				Font = Theme.Fonts.BodyBold,
 				TextSize = Theme.TextSize.Small,
-				TextColor3 = Theme.Colors.Cream,
+				TextColor3 = if unlocked then Theme.Colors.Cream else Theme.Colors.StarPale,
 				XAlignment = Enum.TextXAlignment.Left,
 				Wrapped = true,
 				Size = UDim2.new(1, 0, 0, 22),
