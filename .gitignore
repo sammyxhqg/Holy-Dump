@@ -44,3 +44,7 @@ assets/trailer/titles/*_frames/
 # Trailer-Titel als ProRes 4444 (100–165 MB je Datei, über dem GitHub-Limit): lokal neu erzeugen
 assets/trailer/titles/*.mov
 /devlog_footage/
+
+# Rojo-Projekte mit Place-Sperre je Umgebung (tools/rojo_projects.py erzeugt sie)
+/*.dev.project.json
+/*.live.project.json
