@@ -39,6 +39,8 @@ local order = {
 	require(SharedServer.AdminService),
 	-- Käufe werden nach einem Teleport im nächsten Server zugestellt: auch hier annehmen
 	require(SharedServer.ShopService),
+	-- VIP-Namensstil (Einstellungen): Wunsch prüfen, speichern, als Attribut zeigen
+	require(SharedServer.NameStyleService),
 	-- Halloween: Kürbislichter für Level, Risse und Events
 	require(SharedServer.HalloweenService),
 	-- vor LevelService, damit sie LevelLoaded/RunStarted von Anfang an mitbekommen

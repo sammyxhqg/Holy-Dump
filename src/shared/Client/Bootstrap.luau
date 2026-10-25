@@ -84,6 +84,8 @@ function Bootstrap.start(options: Options)
 	safeStart(Controllers.LiveController)
 	-- Kosmetik aller Spieler (Spuren, Pips Aufmachung, VIP), Shop und Sternenpass
 	safeStart(Controllers.CosmeticController)
+	-- Namensschilder über den Köpfen (Name in Namensfarbe, Titel, Abzeichen)
+	safeStart(Controllers.NameplateController)
 	safeStart(Controllers.ShopController)
 	safeStart(Controllers.PassController)
 	safeStart(Controllers.HalloweenController)

@@ -46,6 +46,7 @@ local ShopMenu = require(ReplicatedStorage.Shared.UI.Screens.Shop.ShopMenu)
 local QueueBanner = require(script.Parent.Screens.Arena.QueueBanner)
 local MomentController = require(script.Parent.Parent.Controllers.MomentController)
 local MomentOverlay = require(script.Parent.Screens.Moment.MomentOverlay)
+local OpeningOverlay = require(script.Parent.Screens.Opening.OpeningOverlay)
 local RaidHud = require(script.Parent.Screens.Raid.RaidHud)
 local ScaledScreen = require(ReplicatedStorage.Shared.UI.Components.ScaledScreen)
 local DevMessageBanner = require(ReplicatedStorage.Shared.UI.Screens.DevMessageBanner)
@@ -53,6 +54,7 @@ local SettingsMenu = require(ReplicatedStorage.Shared.UI.Screens.SettingsMenu)
 local TitleBackdrop = require(script.Parent.Screens.Title.TitleBackdrop)
 local TitleScreen = require(script.Parent.Screens.Title.TitleScreen)
 local ToastLayer = require(ReplicatedStorage.Shared.UI.Screens.ToastLayer)
+local BadgeUnlock = require(ReplicatedStorage.Shared.UI.Screens.BadgeUnlock)
 local TouchControls = require(ReplicatedStorage.Shared.UI.Screens.TouchControls)
 local TradeMenu = require(script.Parent.Screens.Trade.TradeMenu)
 local TradeRequestCard = require(script.Parent.Screens.Trade.TradeRequestCard)
@@ -205,6 +207,9 @@ local function App()
 			}),
 		}),
 
+		-- neues Abzeichen: kleine Karte oben rechts (eigene Ebene über den Menüs)
+		SF_BadgeUnlock = e(BadgeUnlock),
+
 		SF_Overlay = e(ScaledScreen, {
 			Name = "SF_Overlay",
 			DisplayOrder = 10,
@@ -231,6 +236,9 @@ local function App()
 			Insets = Enum.ScreenInsets.None,
 		}, {
 			Overlay = e(CutsceneOverlay),
+			-- die Eröffnung: Einblendungen, Untertitel, Hinweiskarten, Titel (unter Balken und
+			-- dem Knopf zum Überspringen)
+			Opening = e(OpeningOverlay),
 		}),
 
 		WorldLabels = not cutscene and not cinema and e(WorldLabels),

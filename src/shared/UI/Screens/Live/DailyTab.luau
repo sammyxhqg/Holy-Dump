@@ -1,8 +1,10 @@
 --!strict
--- Reiter "Täglich" des Logbuchs: der Kalender mit sieben Kacheln (der Tag, den es heute gibt,
--- leuchtet), der Knopf zum Abholen mit kleiner Feier (Kachel hüpft, Funken fliegen, die
--- Belohnung erscheint) und darunter zwei ruhige Zeilen: Freunde und Benachrichtigungen.
--- Kein Zeitdruck: wer einen Tag verpasst, macht einfach beim nächsten weiter.
+-- Reiter "Täglich" des Logbuchs: der Kalender mit sieben Kacheln – die Kachel von heute
+-- schwebt, leuchtet golden und trägt ein "Heute"-Band, abgeholte bekommen einen Haken-Stempel,
+-- Tag 7 ist die große Sonderkachel. Darunter die Zeile "Heute" mit dem Abholen-Knopf; beim
+-- Abholen hüpft die Kachel, Funken fliegen, die Belohnungen steigen aus der Kachel auf und
+-- ploppen in der Zeile darunter auf. Ganz unten ruhige Zeilen: Freunde, Community-Geschenk
+-- und Benachrichtigungen. Kein Zeitdruck: wer einen Tag verpasst, macht beim nächsten weiter.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,17 +19,17 @@ local Button = require(Shared.UI.Components.Button)
 local Common = require(Shared.UI.Screens.Collection.Common)
 local Icon = require(Shared.UI.Components.Icon)
 local Label = require(Shared.UI.Components.Label)
-local RewardView = require(Shared.UI.Components.RewardView)
 local LiveController = require(Shared.Client.Controllers.LiveController)
+local Medallion = require(Shared.UI.Components.Medallion)
+local RewardView = require(Shared.UI.Components.RewardView)
 local useApp = require(Shared.UI.Hooks.useApp)
-local useMotion = require(Shared.UI.Hooks.useMotion)
 
+local LiveFx = require(script.Parent.LiveFx)
 local LiveParts = require(script.Parent.LiveParts)
 
 local e = React.createElement
 
 local GAP = 8
-local SPARKS = 10
 
 type TileState = "Claimed" | "Ready" | "Next" | "Later"
 
@@ -40,77 +42,49 @@ local function shortAmount(reward: RewardCore.Reward): string
 	return amount .. "x"
 end
 
--- Sanft pulsierender Rand der Kachel, die heute dran ist
-local function ReadyGlow()
-	local clock = useMotion.useClock()
-	return e("UIStroke", {
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Color = Theme.Colors.Star,
-		Thickness = 3,
-		Transparency = clock:map(function(value: number)
-			return 0.15 + 0.3 * (0.5 + 0.5 * math.sin(value * 3))
-		end),
+-- Eine Belohnung in der Kachel: Symbol und Menge (Stack: untereinander, für die Sonderkachel)
+local function TileReward(props: {
+	Reward: RewardCore.Reward,
+	Size: number,
+	Fade: number,
+	Stack: boolean,
+	LayoutOrder: number,
+})
+	local amount = e(Label, {
+		Text = shortAmount(props.Reward),
+		Font = Theme.Fonts.Heavy,
+		TextSize = Theme.TextSize.Small,
+		TextColor3 = Theme.Colors.Cream,
+		TextTransparency = props.Fade,
+		Stroke = Theme.Colors.Outline,
+		StrokeThickness = 1.5,
+		AutomaticSize = if props.Stack then nil else Enum.AutomaticSize.X,
+		Size = if props.Stack then UDim2.new(1, 0, 0, 20) else UDim2.fromOffset(0, props.Size),
+		LayoutOrder = 2,
 	})
-end
-
--- Feier beim Abholen: ein Ring breitet sich aus, Funken fliegen nach außen und verblassen
-local function Burst()
-	local mounted = useMotion.useMounted()
-	local progress = useMotion.useAnimatedValue(if mounted then 1 else 0, Theme.Motion.Gentle)
-	local sparks: { [string]: any } = {}
-	for index = 1, SPARKS do
-		local angle = (index / SPARKS) * math.pi * 2 + (index % 2) * 0.3
-		local reach = if index % 2 == 0 then 96 else 68
-		sparks["Spark" .. index] = e(Icon, {
-			Name = if index % 3 == 0 then "Star" else "Sparkle",
-			Color = if index % 2 == 0 then Theme.Colors.Star else Theme.Colors.StarPale,
-			Tint = true,
-			Size = UDim2.fromOffset(22, 22),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = progress:map(function(value: number)
-				local distance = 12 + reach * value
-				-- leicht nach oben gezogen, wie aufsteigende Funken
-				return UDim2.new(
-					0.5,
-					math.cos(angle) * distance,
-					0.5,
-					math.sin(angle) * distance - 26 * value
-				)
-			end),
-			Rotation = progress:map(function(value: number)
-				return value * 140 * (if index % 2 == 0 then 1 else -1)
-			end),
-			Transparency = progress:map(function(value: number)
-				return math.clamp(value * value * 1.15, 0, 1)
-			end),
-			ZIndex = 6,
-		})
-	end
 	return e("Frame", {
 		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 6,
+		Size = if props.Stack
+			then UDim2.fromOffset(props.Size + 14, props.Size + 20)
+			else UDim2.new(1, 0, 0, props.Size),
+		LayoutOrder = props.LayoutOrder,
 	}, {
-		Ring = e("Frame", {
-			BackgroundTransparency = 1,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = progress:map(function(value: number)
-				local size = 40 + 170 * value
-				return UDim2.fromOffset(size, size)
-			end),
-			ZIndex = 6,
-		}, {
-			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-			Stroke = e("UIStroke", {
-				Color = Theme.Colors.Star,
-				Thickness = 3,
-				Transparency = progress:map(function(value: number)
-					return math.clamp(0.2 + value, 0, 1)
-				end),
-			}),
+		Layout = e("UIListLayout", {
+			FillDirection = if props.Stack
+				then Enum.FillDirection.Vertical
+				else Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, if props.Stack then 0 else 4),
 		}),
-		Sparks = e(React.Fragment, nil, sparks),
+		Symbol = e(Icon, {
+			Name = RewardView.icon(props.Reward),
+			Size = UDim2.fromOffset(props.Size, props.Size),
+			Transparency = props.Fade,
+			LayoutOrder = 1,
+		}),
+		Amount = amount,
 	})
 end
 
@@ -119,192 +93,238 @@ local function Tile(
 		Day: number,
 		Def: DailyConfig.DayDef,
 		State: TileState,
+		Height: number,
 		Celebrate: number?, -- Nummer der Abholung, die gerade gefeiert wird
 		LayoutOrder: number,
 		OnActivated: () -> (),
 	}
 )
 	local t = useApp.useLocale()
+	local clock = LiveFx.useClock()
+	local calm = LiveFx.useCalm()
 	local state = props.State
 	local special = props.Def.Special == true
+	local ready = state == "Ready"
+	local claimed = state == "Claimed"
+	local pop = LiveFx.usePop(props.Celebrate, 0.2)
 
-	-- Hüpfer beim Abholen: kurz größer, dann zurück (Motion.Pop schwingt über)
-	local popped, setPopped = React.useState(false)
-	React.useEffect(function()
-		if not props.Celebrate then
-			return
-		end
-		setPopped(true)
-		local thread = task.delay(0.2, setPopped, false)
-		return function()
-			task.cancel(thread)
-		end
-	end, { props.Celebrate })
-	local pop = useMotion.useAnimatedValue(if popped then 1 else 0, Theme.Motion.Pop)
-
-	local dim = state == "Claimed" and not props.Celebrate
-	local fade = if dim then 0.5 else 0
-	local lines: { [string]: any } = {}
+	local fade = if claimed and not props.Celebrate then 0.45 else 0
+	local count = #props.Def.Rewards
+	-- Platz für die Belohnungen: zwischen Tagesname oben und Fußzeile unten
+	local area = props.Height - 30 - 26
+	local iconSize = if special
+		then math.clamp(area - 26, 30, 50)
+		else math.clamp(math.floor((area - (count - 1) * 2) / count), 24, if count == 1 then 52 else 36)
+	local rewards: { [string]: any } = {}
 	for index, reward in props.Def.Rewards do
-		lines["Line" .. index] = e("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 28),
+		rewards["R" .. index] = e(TileReward, {
+			Reward = reward,
+			Size = iconSize,
+			Fade = fade,
+			Stack = special,
 			LayoutOrder = index,
-		}, {
-			Layout = e("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				HorizontalAlignment = Enum.HorizontalAlignment.Center,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-				SortOrder = Enum.SortOrder.LayoutOrder,
-				Padding = UDim.new(0, 6),
-			}),
-			Symbol = e(Icon, {
-				Name = RewardView.icon(reward),
-				Size = UDim2.fromOffset(30, 30),
-				Transparency = fade,
-				LayoutOrder = 1,
-			}),
-			Amount = e(Label, {
-				Text = shortAmount(reward),
-				Font = Theme.Fonts.Heavy,
-				TextSize = Theme.TextSize.Small,
-				TextColor3 = Theme.Colors.Cream,
-				TextTransparency = fade,
-				AutomaticSize = Enum.AutomaticSize.X,
-				Size = UDim2.fromOffset(0, 26),
-				LayoutOrder = 2,
-			}),
 		})
 	end
 
-	local footer = if state == "Claimed"
+	local footer = if claimed
 		then t("daily.tile.claimed")
-		elseif state == "Ready" then t("daily.tile.today")
+		elseif ready then t("daily.tile.today")
 		elseif state == "Next" then t("daily.tile.tomorrow")
 		else ""
-	local footerColor = if state == "Claimed"
+	local footerColor = if claimed
 		then Theme.Colors.Mint
-		elseif state == "Ready" then Theme.Colors.Star
+		elseif ready then Theme.Colors.Star
 		else Theme.Colors.CreamMuted
+
+	-- heute: goldene Kachel (wie der aktive Reiter), sonst Emaille
+	local top = if ready
+		then Theme.Colors.StarPale
+		elseif special then Theme.Colors.Violet:Lerp(Theme.Colors.EnamelLight, 0.55)
+		elseif claimed then Theme.Colors.EnamelDeep
+		else Theme.Colors.EnamelLight
+	local bottom = if ready
+		then Theme.Colors.StarWarm
+		elseif special then Theme.Colors.Enamel
+		else Theme.Colors.EnamelDeep
 
 	return e("TextButton", {
 		Text = "",
 		AutoButtonColor = false,
-		Active = state == "Ready",
+		Active = ready,
 		Selectable = false,
 		BackgroundTransparency = 1,
 		-- sieben Kacheln über die ganze Breite, die besondere ist doppelt so breit
 		Size = if special then UDim2.new(0.25, -6, 1, 0) else UDim2.new(0.125, -7, 1, 0),
 		LayoutOrder = props.LayoutOrder,
-		ZIndex = if props.Celebrate then 5 else 1,
+		ZIndex = if props.Celebrate then 5 elseif ready then 3 else 1,
 		[React.Event.Activated] = function()
-			if state == "Ready" then
+			if ready then
 				props.OnActivated()
 			end
 		end,
 	}, {
+		-- Lichthof hinter der Kachel von heute
+		Halo = (ready or (special and not claimed)) and e(LiveFx.Glow, {
+			Color = if ready then Theme.Colors.Star else Theme.Colors.Violet,
+			Size = UDim2.new(1.6, 60, 1.3, 60),
+			Transparency = if ready then LiveFx.wave(clock, calm, 2.6, 0, 0.2) else 0.25,
+		}),
 		Face = e("Frame", {
-			BackgroundColor3 = if state == "Ready" or special
-				then Theme.Colors.Enamel
-				else Theme.Colors.EnamelDeep,
-			BackgroundTransparency = if dim then 0.55 elseif state == "Later" then 0.2 else 0,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = if claimed and not props.Celebrate then 0.35 else 0,
 			Size = UDim2.fromScale(1, 1),
-			Position = UDim2.fromScale(0.5, 0.5),
 			AnchorPoint = Vector2.new(0.5, 0.5),
+			-- heute: schwebt sanft auf und ab
+			Position = if ready and not calm
+				then clock:map(function(time: number)
+					return UDim2.new(0.5, 0, 0.5, -3 + math.sin(time * 2.2) * 3)
+				end)
+				else UDim2.fromScale(0.5, 0.5),
+			ZIndex = 1,
 		}, {
 			Corner = e("UICorner", { CornerRadius = UDim.new(0, 16) }),
-			Scale = e("UIScale", {
-				Scale = pop:map(function(value: number)
-					return 1 + 0.14 * value
-				end),
+			Shade = e("UIGradient", { Color = ColorSequence.new(top, bottom), Rotation = 90 }),
+			Scale = e("UIScale", { Scale = pop }),
+			Rim = e("UIStroke", {
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+				Color = if ready
+					then Theme.Colors.StarWhite
+					elseif claimed then Theme.Colors.Mint
+					elseif special then Theme.Colors.Violet
+					else Theme.Colors.Brass,
+				Thickness = if ready then 3 elseif state == "Next" or special then 2 else 1.5,
+				Transparency = if ready
+					then LiveFx.wave(clock, calm, 3, 0, 0.5)
+					elseif state == "Next" then 0.15
+					else 0.55,
 			}),
-			Rim = if state == "Ready"
-				then e(ReadyGlow)
-				else e("UIStroke", {
-					ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-					Color = if state == "Claimed"
-						then Theme.Colors.Mint
-						elseif special then Theme.Colors.Star
-						else Theme.Colors.Brass,
-					Thickness = if state == "Next" or special then 2 else 1.5,
-					Transparency = if state == "Next" then 0.1 elseif dim then 0.6 else 0.5,
-				}),
+			Shine = (ready or (special and not claimed)) and e(LiveFx.Shine, {
+				Period = if ready then 3.2 else 5.5,
+				Delay = 0.6,
+				Strength = if ready then 0.3 else 0.55,
+				Radius = 16,
+				ZIndex = 2,
+			}),
 			Day = e(Label, {
 				Text = string.format(t("daily.tile.day"), props.Day),
 				Font = Theme.Fonts.Display,
 				TextSize = Theme.TextSize.Small,
-				TextColor3 = if special then Theme.Colors.Star else Theme.Colors.BrassLight,
+				TextColor3 = if ready
+					then Theme.Colors.TextDark
+					elseif special then Theme.Colors.Violet:Lerp(Theme.Colors.Cream, 0.4)
+					else Theme.Colors.BrassLight,
 				TextTransparency = fade,
-				Size = UDim2.new(1, 0, 0, 26),
-				Position = UDim2.fromOffset(0, 6),
+				Size = UDim2.new(1, 0, 0, 24),
+				Position = UDim2.fromOffset(0, 8),
+				ZIndex = 3,
 			}),
 			Rewards = e("Frame", {
 				BackgroundTransparency = 1,
-				Size = UDim2.new(1, -8, 1, -58),
-				Position = UDim2.fromOffset(4, 32),
+				Size = UDim2.new(1, -8, 0, area),
+				Position = UDim2.fromOffset(4, 31),
+				ZIndex = 3,
 			}, {
 				Layout = e("UIListLayout", {
+					FillDirection = if special
+						then Enum.FillDirection.Horizontal
+						else Enum.FillDirection.Vertical,
+					HorizontalAlignment = Enum.HorizontalAlignment.Center,
 					VerticalAlignment = Enum.VerticalAlignment.Center,
 					SortOrder = Enum.SortOrder.LayoutOrder,
 					Padding = UDim.new(0, 2),
 				}),
-				Lines = e(React.Fragment, nil, lines),
+				Lines = e(React.Fragment, nil, rewards),
 			}),
-			Footer = e(Label, {
-				Text = footer,
-				Font = Theme.Fonts.BodyBold,
-				TextSize = Theme.TextSize.Tiny,
-				TextColor3 = footerColor,
-				Size = UDim2.new(1, 0, 0, 20),
-				Position = UDim2.new(0, 0, 1, -6),
-				AnchorPoint = Vector2.new(0, 1),
+			-- Fußzeile: heute als dunkles Band auf Gold, sonst ein leiser Text
+			Footer = footer ~= "" and e("Frame", {
+				BackgroundColor3 = Theme.Colors.Enamel,
+				BackgroundTransparency = if ready then 0 else 1,
+				Size = UDim2.new(1, -12, 0, 22),
+				Position = UDim2.new(0.5, 0, 1, -6),
+				AnchorPoint = Vector2.new(0.5, 1),
+				ZIndex = 3,
+			}, {
+				Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+				Text = e(Label, {
+					Text = footer,
+					Font = if ready then Theme.Fonts.Display else Theme.Fonts.BodyBold,
+					TextSize = Theme.TextSize.Tiny,
+					TextColor3 = footerColor,
+					ZIndex = 3,
+				}),
+			}),
+			Stamp = claimed and e(LiveParts.Stamp, {
+				Key = props.Celebrate,
+				Size = 28,
+				Position = UDim2.new(1, -14, 0, 14),
+				ZIndex = 4,
 			}),
 		}),
 		-- (eigener Schlüssel je Abholung: die Feier spielt jedes Mal von vorn)
-		["Burst" .. (props.Celebrate or 0)] = props.Celebrate and e(Burst),
+		["Burst" .. (props.Celebrate or 0)] = props.Celebrate
+			and e(LiveFx.Burst, { Count = 16, Distance = 120, Ring = 200, Seed = props.Day, ZIndex = 8 }),
+		["Float" .. (props.Celebrate or 0)] = props.Celebrate
+			and e(LiveFx.Float, { Rewards = props.Def.Rewards, Rise = 110, ZIndex = 9 }),
 	})
 end
 
--- Ruhige Zeile: Symbol, Text, rechts ein Knopf (wenn es einen gibt)
-local function QuietRow(props: {
-	Icon: string,
-	Color: Color3,
-	Text: string,
-	ButtonText: string?,
-	Height: number,
-	LayoutOrder: number,
-	OnActivated: (() -> ())?,
-})
+-- Ruhige Zeile: Medaillon, Text, rechts ein Knopf (wenn es einen gibt)
+local function QuietRow(
+	props: {
+		Icon: string,
+		Color: Color3,
+		Text: string,
+		ButtonText: string?,
+		Done: boolean?,
+		Gift: boolean?, -- wartet ein Geschenk: Text in Messing, Symbol leuchtet
+		Height: number,
+		LayoutOrder: number,
+		OnActivated: (() -> ())?,
+	}
+)
+	local clock = LiveFx.useClock()
+	local calm = LiveFx.useCalm()
 	local action = props.OnActivated
+	local size = props.Height - 6
 	return e("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, props.Height),
 		LayoutOrder = props.LayoutOrder,
 	}, {
-		Symbol = e(Icon, {
-			Name = props.Icon,
+		Glow = props.Gift and e(LiveFx.Glow, {
 			Color = props.Color,
-			Tint = true,
-			Art = true,
-			Size = UDim2.fromOffset(32, 32),
-			Position = UDim2.new(0, 2, 0.5, 0),
+			Size = UDim2.fromOffset(size * 2, size * 2),
+			Position = UDim2.new(0, size / 2, 0.5, 0),
+			Transparency = LiveFx.wave(clock, calm, 2.4, 0.05, 0.3),
+		}),
+		Symbol = e(Medallion, {
+			Icon = props.Icon,
+			Accent = props.Color,
+			Size = size,
+			Position = UDim2.fromScale(0, 0.5),
 			AnchorPoint = Vector2.new(0, 0.5),
+			ZIndex = 2,
+		}),
+		Check = props.Done and e(LiveParts.Stamp, {
+			Size = 20,
+			Position = UDim2.new(0, size - 2, 1, -8),
+			ZIndex = 3,
 		}),
 		Text = e(Label, {
 			Text = props.Text,
-			Font = Theme.Fonts.Body,
+			Font = if props.Gift then Theme.Fonts.BodyBold else Theme.Fonts.Body,
 			TextSize = Theme.TextSize.Tiny + 1,
-			TextColor3 = Theme.Colors.Cream,
+			TextColor3 = if props.Gift then Theme.Colors.BrassLight else Theme.Colors.Cream,
 			XAlignment = Enum.TextXAlignment.Left,
 			Wrapped = true,
-			Size = UDim2.new(1, if action then -290 else -44, 1, 0),
-			Position = UDim2.fromOffset(40, 0),
+			Size = UDim2.new(1, if action then -(size + 236) else -(size + 16), 1, 0),
+			Position = UDim2.fromOffset(size + 12, 0),
 		}),
 		Go = action and props.ButtonText and e(Button, {
 			Text = props.ButtonText,
 			Variant = "Secondary",
 			TextSize = Theme.TextSize.Small,
-			Size = UDim2.fromOffset(236, props.Height - 2),
+			Size = UDim2.fromOffset(212, props.Height),
 			Position = UDim2.fromScale(1, 0.5),
 			AnchorPoint = Vector2.new(1, 0.5),
 			OnActivated = action,
@@ -316,6 +336,8 @@ end
 -- reicht auch das nicht, lässt sich der Reiter scrollen)
 local function DailyTab(props: { State: LiveController.State, Height: number })
 	local t = useApp.useLocale()
+	local clock = LiveFx.useClock()
+	local calm = LiveFx.useCalm()
 	local state = props.State
 	local daily = state.daily
 	local social = state.social
@@ -340,6 +362,23 @@ local function DailyTab(props: { State: LiveController.State, Height: number })
 		end
 	end, {})
 
+	local compact = props.Height < 412
+	local headHeight = 26
+	local todayHeight = if compact then 64 else 72
+	local rowHeight = if compact then 38 else 46
+	local gap = if compact then 8 else 10
+	-- ruhige Zeilen: Freunde, Community, (Benachrichtigungen)
+	local quietRows = if state.canNotify then 3 else 2
+	local quietHeight = quietRows * rowHeight + (quietRows - 1) * 2 + 12
+	-- der Kalender nimmt sich, was übrig bleibt (große Kacheln auf großen Bildschirmen)
+	local calendarHeight =
+		math.clamp(props.Height - (headHeight + 10 + gap * 2 + todayHeight + quietHeight), 136, 186)
+	local calendarTop = headHeight + 10
+	local todayTop = calendarTop + calendarHeight + gap
+	-- Platz, den der Inhalt braucht; ist mehr da, rutschen die ruhigen Zeilen an den unteren Rand
+	local needed = todayTop + todayHeight + gap + quietHeight
+	local scrolls = needed > props.Height
+
 	local tiles: { [string]: any } = {}
 	for day, def in DailyConfig.Days do
 		local tileState: TileState = if day <= daily.Claimed
@@ -350,6 +389,7 @@ local function DailyTab(props: { State: LiveController.State, Height: number })
 			Day = day,
 			Def = def,
 			State = tileState,
+			Height = calendarHeight,
 			Celebrate = if claim and claim.Day == day and not daily.CanClaim then claim.Id else nil,
 			LayoutOrder = day,
 			OnActivated = LiveController.claimDaily,
@@ -360,25 +400,17 @@ local function DailyTab(props: { State: LiveController.State, Height: number })
 	local shown = DailyConfig.Days[daily.Next]
 	local infoLabel = t(if daily.CanClaim then "daily.info.today" else "daily.info.tomorrow")
 	local infoRewards = if shown then shown.Rewards else {}
-	if claim and not daily.CanClaim then
+	local got = claim ~= nil and not daily.CanClaim
+	if claim and got then
 		infoLabel = t("daily.info.got")
 		infoRewards = claim.Rewards
 	end
 
-	local compact = props.Height < 412
-	local calendarHeight = if compact then 148 else 172
-	local rowHeight = if compact then 44 else 50
-	-- ruhige Zeilen: Freunde, Community, (Benachrichtigungen)
-	local quietRows = if state.canNotify then 3 else 2
-	local quietHeight = quietRows * rowHeight + (quietRows - 1) * 4 + 12
-	local infoTop = 32 + calendarHeight + 10
-	-- Platz, den der Inhalt braucht; ist mehr da, rutschen die ruhigen Zeilen an den unteren Rand
-	local needed = infoTop + 72 + 10 + quietHeight
-	local scrolls = needed > props.Height
 	local friendText = t(if social.FriendToday then "social.friend.done" else "social.friend.hint")
 	if social.Invited > 0 then
 		friendText ..= "  " .. string.format(t("social.invite.count"), social.Invited, social.InvitedMax)
 	end
+	local width = if scrolls then UDim2.new(1, -8, 0, 0) else UDim2.fromScale(1, 0)
 
 	return e(if scrolls then "ScrollingFrame" else "Frame", {
 		BackgroundTransparency = 1,
@@ -395,24 +427,43 @@ local function DailyTab(props: { State: LiveController.State, Height: number })
 			Color = Theme.Colors.CreamMuted,
 			TextSize = Theme.TextSize.Tiny + 1,
 			Left = true,
-			Size = UDim2.new(1, -230, 0, 26),
+			Size = UDim2.new(1, -240, 0, headHeight),
 		}),
-		Streak = daily.Streak >= 2 and e(Label, {
-			Text = string.format(t(Locale.countKey("daily.streak", daily.Streak)), daily.Streak),
-			Font = Theme.Fonts.BodyBold,
-			TextColor3 = Theme.Colors.BrassLight,
-			TextSize = Theme.TextSize.Tiny + 1,
-			XAlignment = Enum.TextXAlignment.Right,
-			Size = UDim2.fromOffset(220, 26),
-			Position = UDim2.fromScale(1, 0),
+		-- Tage in Folge: kleine Pille mit Flamme
+		Streak = daily.Streak >= 2 and e("Frame", {
+			BackgroundColor3 = Theme.Colors.NightDeep,
+			BackgroundTransparency = 0.2,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromOffset(0, headHeight + 2),
+			Position = UDim2.new(1, if scrolls then -8 else 0, 0, -1),
 			AnchorPoint = Vector2.new(1, 0),
+		}, {
+			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+			Rim = e("UIStroke", { Color = Theme.Colors.StarWarm, Thickness = 1.5, Transparency = 0.3 }),
+			Padding = e("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 12) }),
+			Layout = e("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				Padding = UDim.new(0, 4),
+			}),
+			Flame = e(Icon, { Name = "Fire", Size = UDim2.fromOffset(24, 24), LayoutOrder = 1 }),
+			Text = e(Label, {
+				Text = string.format(t(Locale.countKey("daily.streak", daily.Streak)), daily.Streak),
+				Font = Theme.Fonts.BodyBold,
+				TextColor3 = Theme.Colors.BrassLight,
+				TextSize = Theme.TextSize.Tiny + 1,
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.fromScale(0, 1),
+				LayoutOrder = 2,
+			}),
 		}),
 		Calendar = e("Frame", {
 			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, calendarHeight),
-			Position = UDim2.fromOffset(0, 32),
+			Size = width + UDim2.fromOffset(0, calendarHeight),
+			Position = UDim2.fromOffset(0, calendarTop),
 			-- über den Nachbarn: die Funken der Feier fliegen über den Kalender hinaus
-			ZIndex = 2,
+			ZIndex = 3,
 		}, {
 			Layout = e("UIListLayout", {
 				FillDirection = Enum.FillDirection.Horizontal,
@@ -421,24 +472,48 @@ local function DailyTab(props: { State: LiveController.State, Height: number })
 			}),
 			Tiles = e(React.Fragment, nil, tiles),
 		}),
-		Info = e("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 72),
-			Position = UDim2.fromOffset(0, infoTop),
+		Today = e(LiveParts.Card, {
+			State = if daily.CanClaim then "Ready" else "Open",
+			Accent = Theme.Colors.Star,
+			Size = width + UDim2.fromOffset(0, todayHeight),
+			Position = UDim2.fromOffset(0, todayTop),
+			ZIndex = 2,
 		}, {
+			Glow = e(LiveFx.Glow, {
+				Color = Theme.Colors.Star,
+				Size = UDim2.fromOffset(todayHeight * 2, todayHeight * 2),
+				Position = UDim2.new(0, 12 + (todayHeight - 16) / 2, 0.5, 0),
+				Transparency = if daily.CanClaim then LiveFx.wave(clock, calm, 2.4, 0, 0.2) else 0.45,
+			}),
+			Gift = e(Icon, {
+				Name = if got then "Check" else "Gift",
+				Color = Theme.Colors.Mint,
+				Tint = got,
+				Size = UDim2.fromOffset(todayHeight - 16, todayHeight - 16),
+				Position = UDim2.new(0, 12, 0.5, 0),
+				AnchorPoint = Vector2.new(0, 0.5),
+				Rotation = if daily.CanClaim and not calm
+					then clock:map(function(time: number)
+						return math.sin(time * 3) * 6
+					end)
+					else 0,
+				ZIndex = 2,
+			}),
 			Label = e(Label, {
 				Text = infoLabel,
 				Font = Theme.Fonts.Display,
-				TextSize = Theme.TextSize.Small,
-				TextColor3 = Theme.Colors.BrassLight,
+				TextSize = Theme.TextSize.Small + 1,
+				TextColor3 = if daily.CanClaim then Theme.Colors.StarPale else Theme.Colors.BrassLight,
 				XAlignment = Enum.TextXAlignment.Left,
-				Size = UDim2.new(0, 120, 1, 0),
+				Size = UDim2.new(0, 110, 1, 0),
+				Position = UDim2.fromOffset(todayHeight + 4, 0),
 			}),
 			-- höchstens zwei Belohnungen je Zeile: lange Namen passen so auch neben den Knopf
-			Rewards = e("Frame", {
+			-- (eigener Schlüssel je Abholung: "Bekommen" ploppt jedes Mal neu auf)
+			["Rewards" .. (if got and claim then claim.Id else 0)] = e("Frame", {
 				BackgroundTransparency = 1,
-				Size = UDim2.new(1, -372, 1, 0),
-				Position = UDim2.fromOffset(124, 0),
+				Size = UDim2.new(1, -(todayHeight + 118 + 262), 1, 0),
+				Position = UDim2.fromOffset(todayHeight + 116, 0),
 			}, {
 				Layout = e("UIListLayout", {
 					VerticalAlignment = Enum.VerticalAlignment.Center,
@@ -447,22 +522,25 @@ local function DailyTab(props: { State: LiveController.State, Height: number })
 				}),
 				First = e(LiveParts.RewardRow, {
 					Rewards = table.move(infoRewards, 1, 2, 1, {}),
+					Pop = got,
+					Size = UDim2.new(1, 0, 0, if #infoRewards > 2 then 30 else 34),
 					LayoutOrder = 1,
 				}),
 				Second = #infoRewards > 2 and e(LiveParts.RewardRow, {
 					Rewards = table.move(infoRewards, 3, #infoRewards, 1, {}),
+					Pop = got,
+					Size = UDim2.new(1, 0, 0, 30),
 					LayoutOrder = 2,
 				}),
 			}),
-			Claim = daily.CanClaim and e(Button, {
+			Claim = daily.CanClaim and e(LiveParts.ClaimButton, {
 				Text = t("live.claim"),
 				Icon = "Gift",
-				Variant = "Primary",
-				Size = UDim2.fromOffset(236, 60),
-				Position = UDim2.fromScale(1, 0.5),
+				Size = UDim2.fromOffset(236, todayHeight - 14),
+				Position = UDim2.new(1, -10, 0.5, 0),
 				AnchorPoint = Vector2.new(1, 0.5),
 				AutoSelect = true,
-				Sound = "Open",
+				ZIndex = 3,
 				OnActivated = LiveController.claimDaily,
 			}),
 			Note = not daily.CanClaim and e(Label, {
@@ -473,28 +551,29 @@ local function DailyTab(props: { State: LiveController.State, Height: number })
 				XAlignment = Enum.TextXAlignment.Right,
 				Wrapped = true,
 				Size = UDim2.new(0, 236, 1, 0),
-				Position = UDim2.fromScale(1, 0),
+				Position = UDim2.new(1, -14, 0, 0),
 				AnchorPoint = Vector2.new(1, 0),
 			}),
 		}),
-		-- Freunde und Benachrichtigungen: leise Angebote, nichts drängt sich auf
+		-- Freunde, Community und Benachrichtigungen: leise Angebote, nichts drängt sich auf
 		Quiet = e(Common.Well, {
-			Size = UDim2.new(1, if scrolls then -8 else 0, 0, quietHeight),
+			Size = width + UDim2.fromOffset(0, quietHeight),
 			Position = UDim2.fromOffset(0, math.max(needed, props.Height) - quietHeight),
 			Color = Theme.Colors.Pink,
 		}, {
 			Padding = e("UIPadding", {
-				PaddingLeft = UDim.new(0, 12),
+				PaddingLeft = UDim.new(0, 10),
 				PaddingRight = UDim.new(0, 8),
 				PaddingTop = UDim.new(0, 6),
 				PaddingBottom = UDim.new(0, 6),
 			}),
-			Layout = e("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4) }),
+			Layout = e("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2) }),
 			Friends = e(QuietRow, {
 				Icon = "Friends",
 				Color = Theme.Colors.Pink,
 				Text = friendText,
 				ButtonText = t("social.invite.button"),
+				Done = social.FriendToday,
 				Height = rowHeight,
 				LayoutOrder = 1,
 				OnActivated = if state.canInvite then LiveController.invite else nil,
@@ -505,6 +584,8 @@ local function DailyTab(props: { State: LiveController.State, Height: number })
 				Color = Theme.Colors.Star,
 				Text = t(if social.Community then "social.community.done" else "social.community.hint"),
 				ButtonText = t("social.community.button"),
+				Done = social.Community,
+				Gift = not social.Community,
 				Height = rowHeight,
 				LayoutOrder = 2,
 				OnActivated = if social.Community or type(social.GroupId) ~= "number"

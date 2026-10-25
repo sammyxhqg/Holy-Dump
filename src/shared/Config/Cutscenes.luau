@@ -65,6 +65,11 @@ export type CutsceneDef = {
 	Id: string,
 	TitleKey: string, -- Name im Erinnerungen-Menü
 	Order: number,
+	-- spielt ein eigener Regisseur statt der Schritte (CutscenePlayer.registerRunner)
+	Custom: boolean?,
+	-- ersetzt diese ältere Szene: wer sie gesehen hat, kennt die neue schon (Veteranen), und
+	-- die alte steht nicht mehr in den Erinnerungen
+	Replaces: string?,
 	-- Szene einer Event-Welt (z. B. 10 = Laternental): steht erst nach dem Ansehen in den Erinnerungen
 	World: number?,
 	Sets: { [string]: { { [string]: any } } }?,
@@ -294,6 +299,17 @@ local function blackGarden(): { { [string]: any } }
 end
 
 local Cutscenes: { CutsceneDef } = {
+	-- Die Eröffnung des Spiels (≈ 2 Minuten, zur eigenen Musik): Sternenfest über der Sternwarte,
+	-- Nox zerschmettert den Himmel, Titel, Pip bittet um Hilfe, Rundflug durch die Sternwarte.
+	-- Regie, Kamera und Effekte im Lobby-Place (Client.Opening); ersetzt das alte Intro.
+	{
+		Id = "Opening",
+		TitleKey = "cutscene.opening.title",
+		Order = 0,
+		Custom = true,
+		Replaces = "Intro",
+		Steps = {},
+	},
 	{
 		Id = "FirstMessage",
 		TitleKey = "cutscene.firstmessage.title",
@@ -1206,6 +1222,16 @@ local Cutscenes: { CutsceneDef } = {
 		},
 	},
 
+	-- Teaser auf Welt 2 "Das Sternenmeer" (88 s, zur eigenen Musik): nach dem Sieg über Umbra
+	-- einmal in der Lobby. Regie, Kamera und Effekte im Lobby-Place (Client.NextWorld).
+	{
+		Id = "NextWorld",
+		TitleKey = "cutscene.nextworld.title",
+		Order = 8.5,
+		Custom = true,
+		Steps = {},
+	},
+
 	-- 9: Geheim-Szene bei 100 % (Weltkarte) -------------------------------------------------------
 	{
 		Id = "BlackStars",
@@ -1293,12 +1319,28 @@ for _, def in require(script.Parent.CutscenesHollow) :: { any } do
 end
 
 local byId: { [string]: CutsceneDef } = {}
+-- ältere Szene -> die neue, die sie ersetzt
+local replacedBy: { [string]: string } = {}
 for _, def in Cutscenes do
 	assert(not byId[def.Id], `Config.Cutscenes: Id doppelt: {def.Id}`)
 	byId[def.Id] = def
+	if def.Replaces then
+		replacedBy[def.Replaces] = def.Id
+	end
+end
+
+-- Gilt diese Szene als gesehen? (auch, wenn man die ältere gesehen hat, die sie ersetzt)
+local function isSeen(seen: { [string]: boolean }, id: string): boolean
+	if seen[id] then
+		return true
+	end
+	local def = byId[id]
+	return def ~= nil and def.Replaces ~= nil and seen[def.Replaces] == true
 end
 
 return table.freeze({
 	List = Cutscenes,
 	ById = byId,
+	ReplacedBy = table.freeze(replacedBy),
+	isSeen = isSeen,
 })

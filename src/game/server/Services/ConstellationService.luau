@@ -29,6 +29,10 @@ ConstellationService.Hit = Signal.new() :: Signal.Signal<Instance, Player>
 -- Wettkampf (Arena): der Sternenschuss hat eine Figur getroffen (Figur eines Spielers oder
 -- Bots, Kennung des Schützen – Bots haben negative –, Schussrichtung)
 ConstellationService.VersusHit = Signal.new() :: Signal.Signal<Model, number, Vector3>
+-- Wettkampf: jeder Sternenschuss (Spieler und Bots), noch bevor er etwas trifft – Kennung des
+-- Schützen, Spitze, Richtung (Einheitsvektor), Reichweite. Für Ziele, die keine Figuren sind
+-- (z. B. der Mond im Mondball).
+ConstellationService.VersusShot = Signal.new() :: Signal.Signal<number, Vector3, Vector3, number>
 -- Ziele für den Sternenschuss: Tag -> true (von anderen Services registriert)
 local arrowTargets: { [string]: boolean } = {}
 
@@ -358,6 +362,9 @@ local function shootArrow(
 	local pierced = 0
 	local tip, direction = ConstellationShapes.arrowRay(positions)
 	local level = LevelService.getLevel()
+	if versus then
+		ConstellationService.VersusShot:Fire(casterId, tip, direction, range)
+	end
 
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude

@@ -17,6 +17,7 @@ local Events = table.freeze({
 	Language = "Language", -- C->S: Spracheinstellung (reist in den Teleport-Daten mit, Shared-Server Travel)
 	Settings = "Settings", -- C->S: alle Einstellungen zum Speichern im Spielstand (Shared-Server SettingsSync)
 	CutsceneSeen = "CutsceneSeen", -- C->S: Cutscene wurde angesehen (id)
+	CutsceneFocus = "CutsceneFocus", -- C->S: große Lobby-Szene läuft (true) / ist vorbei (false): Streaming-Fokus auf die Sternwarte
 	MapAction = "MapAction", -- C->S: Weltkarte (Enter | Leave | AtNode id | Revealed id)
 	DevAction = "DevAction", -- C->S: Entwickler-Werkzeug (ResetData, Gift, Message ...), Server prüft die Berechtigung
 	DevResult = "DevResult", -- S->C: Ergebnis eines Entwickler-Werkzeugs (Aktion, ok) | Received (Menge)
@@ -58,8 +59,10 @@ local Events = table.freeze({
 	IslandAction = "IslandAction", -- C->S (Lobby): Visit | Leave | Collect | Pedestal | Place | Move | Remove | Upgrade | Like | Board
 	IslandState = "IslandState", -- S->C (Lobby): State, Island, Collected, Board, Error
 	-- Arena und Rangsystem (Phase 7)
-	ArenaAction = "ArenaAction", -- C->S (Arena-Place): Active (Eingabe-Lebenszeichen) | Lobby
-	ArenaState = "ArenaState", -- S->C (Arena-Place): Match, Intro, Countdown, Go, Mode, Event, Push, Podium, Result, Afk
+	ArenaAction = "ArenaAction", -- C->S (Arena-Place): Active (Eingabe-Lebenszeichen) | Sync | Start | Again | Lobby | Menu
+	ArenaState = "ArenaState", -- S->C (Arena-Place): Match, Intro, Countdown, Go, Mode, Event, ModeMsg, Banner, Overtime, Push, Podium, Result, Afk
+	ArenaIntent = "ArenaIntent", -- C->S (Arena-Place): Absicht für den Modus (Art, Daten) – rules.intent prüft sie
+	ArenaFast = "ArenaFast", -- S->C (Arena-Place, unzuverlässig): schnelle Stände des Modus (Ball, Kometen ...)
 	QueueAction = "QueueAction", -- C->S (Lobby): Open | Join | Leave | Confirm | Private | Code | Select | Board | Trial
 	QueueState = "QueueState", -- S->C (Lobby): State, Queue, Found, Cancelled, Board, Private, Season, Error
 	TrialAction = "TrialAction", -- C->S (Level): Ghost (Aufzeichnung der eigenen Zeitjagd, in Stücken)
@@ -77,6 +80,7 @@ local Events = table.freeze({
 	PassState = "PassState", -- S->C: State, Claimed, LevelUp, Error
 	ShopAction = "ShopAction", -- C->S: Sync | Buy Angebot (Sternenstaub / Event-Währung) | Prompt Produkt
 	ShopState = "ShopState", -- S->C: State (Angebote, Pässe, Richtlinien), Bought, Purchased, Error
+	NameStyle = "NameStyle", -- C->S: VIP-Namensstil speichern ({ 0xRRGGBB, ... }, leer = ablegen)
 	Report = "Report", -- C->S: Bug-Meldung (Text) | ClientError (gesammelte Client-Fehler)
 	-- Laternental (Phase 9)
 	HollowAction = "HollowAction", -- C->S (Level): Bell Glocke | Smash Rutsche Nr. | Lantern Pfosten | Broom Startplatz | BroomEnd
@@ -98,6 +102,7 @@ local Limits: { [string]: { Rate: number, Burst: number } } = {
 	RequestSpawn = { Rate = 1, Burst = 3 },
 	Language = { Rate = 1, Burst = 4 },
 	Settings = { Rate = 0.5, Burst = 3 },
+	CutsceneFocus = { Rate = 1, Burst = 4 },
 	PartyAction = { Rate = 3, Burst = 8 },
 	CutsceneVote = { Rate = 2, Burst = 6 },
 	DragonAction = { Rate = 4, Burst = 8 },
@@ -109,6 +114,7 @@ local Limits: { [string]: { Rate: number, Burst: number } } = {
 	GuardianAction = { Rate = 1, Burst = 3 },
 	IslandAction = { Rate = 6, Burst = 14 }, -- Bauen: mehrere Objekte kurz hintereinander
 	ArenaAction = { Rate = 1, Burst = 4 },
+	ArenaIntent = { Rate = 20, Burst = 40 }, -- Modus-Absichten (Lenken, Schub, Stampfer ...)
 	QueueAction = { Rate = 2, Burst = 6 },
 	TrialAction = { Rate = 4, Burst = 24 }, -- Geister-Aufzeichnung kommt am Ende in Stücken
 	EventAction = { Rate = 3, Burst = 8 },
@@ -117,6 +123,7 @@ local Limits: { [string]: { Rate: number, Burst: number } } = {
 	LiveAction = { Rate = 3, Burst = 8 },
 	PassAction = { Rate = 3, Burst = 8 },
 	ShopAction = { Rate = 2, Burst = 6 },
+	NameStyle = { Rate = 0.5, Burst = 3 }, -- nur beim Übernehmen, nicht beim Schieben
 	Report = { Rate = 0.2, Burst = 3 },
 	HollowAction = { Rate = 6, Burst = 14 }, -- Glocken und Rollkürbisse in schneller Folge
 }
@@ -127,8 +134,14 @@ local Limits: { [string]: { Rate: number, Burst: number } } = {
 local TRAVEL_ACTIONS: { [string]: { [string]: boolean } | boolean } = {
 	RequestPlayLevel = true,
 	LevelAction = { Lobby = true, Again = true, Next = true },
-	ArenaAction = { Again = true, Lobby = true },
+	ArenaAction = { Again = true, Lobby = true, Menu = true },
 	RiftAction = { Start = true, StartDaily = true },
+}
+
+-- Unzuverlässige Remotes (UnreliableRemoteEvent): schnelle Stände, bei denen ein verlorenes
+-- Paket nicht stört, weil gleich das nächste kommt. Zugriff über Net.unreliable.
+local UNRELIABLE: { [string]: boolean } = {
+	ArenaFast = true,
 }
 
 local Net = {}
@@ -142,7 +155,7 @@ function Net.setupServer()
 	folder.Name = FOLDER_NAME
 	for _, name in Events do
 		if not folder:FindFirstChild(name) then
-			local remote = Instance.new("RemoteEvent")
+			local remote = Instance.new(if UNRELIABLE[name] then "UnreliableRemoteEvent" else "RemoteEvent")
 			remote.Name = name
 			remote.Parent = folder
 		end
@@ -197,8 +210,15 @@ end
 
 function Net.event(name: string): RemoteEvent
 	assert(Events[name] ~= nil, `Unbekanntes Remote: {name}`)
+	assert(not UNRELIABLE[name], `{name} ist unzuverlässig: Net.unreliable benutzen`)
 	local folder = ReplicatedStorage:WaitForChild(FOLDER_NAME)
 	return folder:WaitForChild(name) :: RemoteEvent
+end
+
+function Net.unreliable(name: string): UnreliableRemoteEvent
+	assert(UNRELIABLE[name], `{name} ist kein unzuverlässiges Remote`)
+	local folder = ReplicatedStorage:WaitForChild(FOLDER_NAME)
+	return folder:WaitForChild(name) :: UnreliableRemoteEvent
 end
 
 return table.freeze(Net)

@@ -43,7 +43,12 @@ local AREA_TAG = "SF_Area"
 local BOARD_SECONDS = 60
 local ROMAN = { "I", "II", "III" }
 -- Überschriften der Rangtafel am Tor (eine Tafel für alle Sprachen)
-local BOARD_TITLES = { Race = "STAR RACE", LastStar = "LAST STAR", Heist = "STAR HEIST" }
+local BOARD_TITLES = {
+	ConstellationWar = "CONSTELLATION WAR",
+	CometChase = "COMET CHASE",
+	Skyquake = "SKYQUAKE",
+	MoonBall = "MOON BALL",
+}
 
 local ArenaGateService = {}
 
@@ -188,9 +193,33 @@ end
 
 local function onLoaded(player: Player)
 	local closed: { ArenaCore.Closed } = {}
+	local seed: { [string]: number } = {}
 	DataService.update(player, function(data)
 		closed = ArenaCore.rollover(data.Arena, os.time())
+		-- Umstieg auf die Sternenarena 2.0: Galaxie-Spieler stehen gleich in den neuen Ranglisten
+		if data.Arena.Seed then
+			data.Arena.Seed = nil
+			for _, mode in Ranks.Modes do
+				local state = data.Arena.Modes[mode]
+				local standing = state and RankCore.standing(state)
+				if standing and standing.Ranked and standing.Rank == "Galaxy" then
+					seed[mode] = state.Points
+				end
+			end
+		end
 	end)
+	local season = Seasons.current(os.time())
+	if season then
+		for mode, points in seed do
+			task.spawn(
+				ArenaBoard.submit,
+				ArenaBoard.topName(mode, season.Number),
+				player.UserId,
+				points,
+				false
+			)
+		end
+	end
 	for _, season in closed do
 		AuditLog.write(player.UserId, "ArenaSeason", {
 			Season = season.Season,
@@ -226,7 +255,14 @@ local function onLoaded(player: Player)
 	-- "Nochmal" aus der Arena: gleich wieder anstellen
 	local arrival = Travel.arrivalData(player)
 	local requeue = arrival and arrival.Requeue
-	if type(requeue) == "string" then
+	if requeue == "Menu" then
+		-- "Modus wechseln": das Arena-Menü öffnet sich gleich nach der Ankunft
+		task.delay(1.5, function()
+			if player.Parent then
+				send(player, { Type = "OpenMenu" })
+			end
+		end)
+	elseif type(requeue) == "string" then
 		local mode, kind = string.match(requeue, "^(%w+):([RU])$")
 		if mode and Config.ModeById[mode] then
 			task.delay(2.5, function()
@@ -248,7 +284,7 @@ local function choose(player: Player, slot: unknown, id: unknown)
 	end
 	local ok = false
 	DataService.update(player, function(data)
-		ok = ArenaCore.select(data.Arena, data.Titles, slot, id)
+		ok = ArenaCore.select(data.Arena, data.Titles, slot, id, data.Live.Achievements.Done)
 	end)
 	if ok then
 		publish(player)

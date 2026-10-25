@@ -1,7 +1,9 @@
 --!strict
--- Touch-Steuerung: schwebender Stick auf der linken Bildhälfte, rechts ein
--- großer Sprung-, ein Aktions- und ein Sprint-Button (gedrückt halten = halten).
--- Die rechte Bildhälfte außerhalb der Buttons bleibt für die Kamera frei.
+-- Touch-Steuerung: schwebender Stick auf der linken Bildhälfte – er erscheint dort, wo der
+-- Daumen aufsetzt, und wandert mit, wenn der Daumen weiter zieht als der Stick reicht (so
+-- muss man nie zurück zur Mitte). Rechts ein großer Sprung-Button, im Bogen darum Aktion und
+-- Sprint mit reichlich Abstand (gedrückt halten = halten). Die rechte Bildhälfte außerhalb der
+-- Buttons bleibt für die Kamera frei.
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,10 +21,16 @@ local InputController = require(Shared.Client.Controllers.InputController)
 
 local e = React.createElement
 
-local STICK_RADIUS = 62 -- maximale Auslenkung in Referenz-Pixeln
+local STICK_RADIUS = 66 -- maximale Auslenkung in Referenz-Pixeln
 local STICK_DEADZONE = 0.12
-local BASE_SIZE = 150
-local KNOB_SIZE = 66
+local BASE_SIZE = 160
+local KNOB_SIZE = 72
+-- Buttons rechts: Sprung groß in der Ecke, Aktion und Sprint im Bogen darum
+local JUMP_SIZE = 136
+local SIDE_SIZE = 98
+local JUMP_INSET = 34 + JUMP_SIZE / 2 -- Abstand der Sprung-Mitte vom Rand
+-- Mittenabstand Sprung -> Aktion/Sprint: beide Radien plus ~40 Lücke
+local RING = JUMP_SIZE / 2 + SIDE_SIZE / 2 + 40
 
 local function Stick()
 	local scale = useViewport.useUIScale()
@@ -58,9 +66,12 @@ local function Stick()
 			if not start then
 				return
 			end
-			local delta = toLocal(input.Position) - start
+			local finger = toLocal(input.Position)
+			local delta = finger - start
 			if delta.Magnitude > STICK_RADIUS then
+				-- der Stick wandert mit: der Fuß folgt dem Daumen, der Knopf bleibt am Rand
 				delta = delta.Unit * STICK_RADIUS
+				setOrigin(finger - delta)
 			end
 			setOffset(delta)
 			local value = delta / STICK_RADIUS
@@ -221,22 +232,23 @@ local function TouchControls(props: Props)
 			Action = "Jump",
 			Icon = "Up",
 			Accent = Theme.Colors.Star,
-			Size = 112,
-			Position = UDim2.new(1, -(Theme.Spacing.XL + 56), 1, -(Theme.Spacing.XL + 56)),
+			Size = JUMP_SIZE,
+			Position = UDim2.new(1, -JUMP_INSET, 1, -JUMP_INSET),
 		}),
+		-- Aktion links neben Sprung, Sprint darüber – im Bogen, mit gut einem Daumen Abstand
 		Action = props.Action ~= false and e(HoldButton, {
 			Action = "Action",
 			Icon = if props.Dragon then "Fire" else "Down",
 			Accent = if props.Dragon then Theme.Colors.Star else Theme.Colors.Pink,
-			Size = 78,
-			Position = UDim2.new(1, -(Theme.Spacing.XL + 56 + 112), 1, -(Theme.Spacing.XL + 30)),
+			Size = SIDE_SIZE,
+			Position = UDim2.new(1, -(JUMP_INSET + RING), 1, -(JUMP_INSET - 22)),
 		}),
 		Sprint = e(HoldButton, {
 			Action = "Sprint",
 			Icon = if props.Dragon then "Shield" else "Sprint",
 			Accent = Theme.Colors.Cyan,
-			Size = 78,
-			Position = UDim2.new(1, -(Theme.Spacing.XL + 40), 1, -(Theme.Spacing.XL + 112 + 40)),
+			Size = SIDE_SIZE,
+			Position = UDim2.new(1, -(JUMP_INSET - 22), 1, -(JUMP_INSET + RING)),
 		}),
 	})
 end

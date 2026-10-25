@@ -90,7 +90,8 @@ function Common.percent(chance: number, language: string): string
 	if language == "de" then
 		text = string.gsub(text, "%.", ",")
 	end
-	return text .. " %"
+	-- (geschütztes Leerzeichen: "3 %" bricht nie zwischen Zahl und Zeichen um)
+	return text .. "\u{00A0}%"
 end
 
 -- Wo es dieses Sternwesen gibt (Hinweis im Katalog)

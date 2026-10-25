@@ -5,7 +5,8 @@
 -- "Entwickler" mit Werkzeugen wie "Spielstand zurücksetzen", "Geschenke verteilen" und
 -- "Nachricht an alle" (eigene Panels, Screens/DevGiftMenu und DevMessageMenu – sie ersetzen
 -- die Einstellungen, solange sie offen sind).
--- Für alle: der Abschnitt "Hilfe" mit "Bug melden" (Screens/BugReportDialog) und ganz unten
+-- Für alle: der Abschnitt "Namensschild" mit dem VIP-Namensstil (Screens/NameStyleMenu – ohne
+-- VIP als Vorschau), der Abschnitt "Hilfe" mit "Bug melden" (Screens/BugReportDialog) und ganz unten
 -- dezent die Versionsnummer (Config.Version). Admins (Attribut "SF_Admin") öffnen von hier
 -- das Admin-Panel (Modal "Admin", Screens/AdminPanel).
 
@@ -16,6 +17,8 @@ local React = require(ReplicatedStorage.Packages.React)
 local SettingsSchema = require(ReplicatedStorage.Shared.Config.SettingsSchema)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 local Version = require(ReplicatedStorage.Shared.Config.Version)
+local Places = require(ReplicatedStorage.Shared.Config.Places)
+local Shop = require(ReplicatedStorage.Shared.Config.Shop)
 
 local AdminController = require(ReplicatedStorage.Shared.Client.Controllers.AdminController)
 local AppStore = require(ReplicatedStorage.Shared.Client.Stores.AppStore)
@@ -28,6 +31,7 @@ local DevMessageMenu = require(script.Parent.DevMessageMenu)
 local FreecamController = require(ReplicatedStorage.Shared.Client.Controllers.FreecamController)
 local MenuRows = require(ReplicatedStorage.Shared.UI.Components.MenuRows)
 local Modal = require(ReplicatedStorage.Shared.UI.Components.Modal)
+local NameStyleMenu = require(script.Parent.NameStyleMenu)
 local Selector = require(ReplicatedStorage.Shared.UI.Components.Selector)
 local Slider = require(ReplicatedStorage.Shared.UI.Components.Slider)
 local Toggle = require(ReplicatedStorage.Shared.UI.Components.Toggle)
@@ -99,6 +103,20 @@ local function useDeveloper(): boolean
 	return developer
 end
 
+-- Hat der lokale Spieler VIP? (Attribut kommt vom Server, evtl. etwas später)
+local function useVip(): boolean
+	local vip, setVip = React.useState(Players.LocalPlayer:GetAttribute(Shop.VipAttribute) == true)
+	React.useEffect(function()
+		local connection = Players.LocalPlayer:GetAttributeChangedSignal(Shop.VipAttribute):Connect(function()
+			setVip(Players.LocalPlayer:GetAttribute(Shop.VipAttribute) == true)
+		end)
+		return function()
+			connection:Disconnect()
+		end
+	end, {})
+	return vip
+end
+
 export type Props = {
 	Visible: boolean,
 	OnClose: () -> (),
@@ -112,7 +130,9 @@ local function SettingsMenu(props: Props)
 	local admin = useStore(AdminController.Store, function(state: AdminController.State)
 		return state.admin
 	end)
-	-- Ein Panel liegt anstelle der Einstellungen: "Bug" (alle), "Gifts" | "Message" (Entwickler)
+	local vip = useVip()
+	-- Ein Panel liegt anstelle der Einstellungen: "Bug" | "NameStyle" (alle), "Gifts" | "Message"
+	-- (Entwickler)
 	local panel, setPanel = React.useState(nil :: string?)
 	React.useEffect(function()
 		if not props.Visible then
@@ -136,6 +156,22 @@ local function SettingsMenu(props: Props)
 			end
 		end
 	end
+
+	-- Namensschild: VIP-Namensstil (ohne VIP: ansehen)
+	children.Header_NameStyle = e(SectionHeader, {
+		Text = t("namestyle.settings.header"),
+		First = false,
+		LayoutOrder = order + 1,
+	})
+	children.Row_NameStyle = e(ActionRow, {
+		Label = t("namestyle.settings.row"),
+		ButtonText = if vip then t("namestyle.settings.button") else t("namestyle.settings.look"),
+		LayoutOrder = order + 2,
+		OnActivated = function()
+			setPanel("NameStyle")
+		end,
+	})
+	order += 2
 
 	-- Hilfe: Bug melden (alle), Admin-Panel (nur Admins)
 	children.Header_Help = e(SectionHeader, {
@@ -164,7 +200,8 @@ local function SettingsMenu(props: Props)
 	order += 3
 	-- Versionsnummer, dezent am Ende der Liste
 	children.Version = e(Label, {
-		Text = string.format(t("version.label"), Version.Number),
+		Text = string.format(t("version.label"), Version.Number)
+			.. (if Places.Environment == "Dev" then " · DEV" else ""),
 		TextSize = Theme.TextSize.Tiny,
 		TextColor3 = Theme.Colors.CreamMuted,
 		TextTransparency = 0.3,
@@ -243,7 +280,7 @@ local function SettingsMenu(props: Props)
 		end
 	end
 
-	local open = if developer or panel == "Bug" then panel else nil
+	local open = if developer or panel == "Bug" or panel == "NameStyle" then panel else nil
 	local function back()
 		setPanel(nil)
 	end
@@ -257,6 +294,10 @@ local function SettingsMenu(props: Props)
 		-- schließen führt zurück in die Einstellungen
 		Bug = e(BugReportDialog, {
 			Visible = props.Visible and open == "Bug",
+			OnClose = back,
+		}),
+		NameStyle = e(NameStyleMenu, {
+			Visible = props.Visible and open == "NameStyle",
 			OnClose = back,
 		}),
 		Gifts = developer and e(DevGiftMenu, {

@@ -51,46 +51,112 @@ local rgb = Color3.fromRGB
 local Looks: { [string]: Look } = {
 	-- Arena (Config.Arena.Maps.Look): festliche Stadien hoch über den Wolken – hell und klar,
 	-- damit man Gegner und Plattformen auch im Getümmel sofort sieht.
-	-- Sonnenbahn, Sternenteller, Zwillingsfesten: goldener Morgen
-	["Arena.Sol"] = {
-		Sky = "dawn",
-		Tint = rgb(255, 244, 226),
-		Saturation = 0.1,
-		Contrast = 0.04,
-		FogColor = rgb(255, 214, 170),
+	-- Keine Nacht-Uhrzeit (ClockTime): Roblox dunkelt die gemalte Skybox nachts fast ganz ab, der
+	-- Himmel wird schwarz. Nachtstimmung wie in der Sternwarte: gemalter Nachthimmel, gedämpftes
+	-- Licht (Brightness), wenig Dunst.
+	-- Kometenjagd "Sonnenkarussell" (arena-comet): tiefes Weltall unter dem eigenen Himmel "cosmos"
+	-- (Sternenstaub-Nebel). Kein Dunst (die Sonne soll man von überall sehen), kühles Grundlicht, damit Planeten
+	-- und Kometen auch auf der sonnenabgewandten Seite gut lesbar bleiben; kräftiges Glühen.
+	["Arena.Comet_Orbit"] = {
+		Sky = "cosmos",
+		Tint = rgb(236, 236, 255),
+		Saturation = 0.16,
+		Contrast = 0.08,
+		FogColor = rgb(14, 12, 40),
+		FogStart = 1400,
+		FogEnd = 5200,
+		-- (helles Umgebungslicht: im All gibt es keinen Boden, der Licht zurückwirft – sonst
+		-- sind die Reiter nur Schatten vor ihren leuchtenden Kometen)
+		Ambient = rgb(128, 128, 188),
+		OutdoorAmbient = rgb(150, 150, 212),
+		Brightness = 1.7,
+		-- (kein Dunst: im All gibt es keine Luft)
+		Atmosphere = { Density = 0, Haze = 0, Glare = 0 },
+		EnvironmentDiffuse = 0.55,
+		EnvironmentSpecular = 0.4,
+		Bloom = { Intensity = 0.7, Size = 28, Threshold = 1.1 },
+		SunRays = { Intensity = 0, Spread = 0.4 },
+		PipLight = { 16, 0.55 },
+	},
+	-- Sternbild-Krieg "Nebelfeld" (arena-war): Sternennacht über violetten Wolkeninseln – dunkel
+	-- genug, dass Linien, Seile und Teamfelder leuchten, hell genug für die Figuren
+	["Arena.War_Nebula"] = {
+		Tint = rgb(232, 230, 255),
+		Saturation = 0.12,
+		Contrast = 0.07,
+		FogColor = rgb(60, 44, 120),
 		FogStart = 320,
 		FogEnd = 1500,
-		Ambient = rgb(150, 132, 120),
-		OutdoorAmbient = rgb(190, 170, 150),
-		Brightness = 2.1,
-		PipLight = { 12, 0.2 },
-	},
-	-- Mondbahn, Uhrwerk: klare Nacht in Silber und Blau
-	["Arena.Luna"] = {
-		Tint = rgb(226, 234, 255),
-		Saturation = 0.06,
-		Contrast = 0.06,
-		FogColor = rgb(52, 56, 130),
-		FogStart = 300,
-		FogEnd = 1400,
-		Ambient = rgb(104, 112, 170),
-		OutdoorAmbient = rgb(130, 140, 200),
-		Brightness = 1.6,
+		Ambient = rgb(104, 96, 168),
+		OutdoorAmbient = rgb(128, 120, 196),
+		-- (gedämpft: dunkel genug, dass Linien und Teamfelder leuchten)
+		Brightness = 0.9,
+		Atmosphere = { Density = 0.12, Haze = 0 },
+		Bloom = { Intensity = 0.6, Size = 24, Threshold = 1.15 },
 		PipLight = { 14, 0.3 },
 	},
-	-- Kometenbahn, Schwebende Gärten: Abendrot
-	["Arena.Blaze"] = {
+	-- Sternbild-Krieg "Sternenkrone" (arena-war): goldene Dämmerung um die erhöhte Krone
+	["Arena.War_Crown"] = {
 		Sky = "sunset",
-		Tint = rgb(255, 232, 220),
-		Saturation = 0.12,
+		Tint = rgb(255, 236, 226),
+		Saturation = 0.1,
+		Contrast = 0.06,
+		FogColor = rgb(170, 96, 140),
+		FogStart = 320,
+		FogEnd = 1500,
+		Ambient = rgb(130, 104, 140),
+		OutdoorAmbient = rgb(170, 136, 170),
+		Brightness = 1.7,
+		Bloom = { Intensity = 0.5, Size = 24, Threshold = 1.2 },
+		PipLight = { 12, 0.25 },
+	},
+	-- Mondball "Mondplateau" (arena-moon): klare Sternennacht in Silber und Tiefblau – der
+	-- leuchtende Mond und die Teamfarben der Tore stechen heraus, das Feld bleibt gut lesbar
+	["Arena.Moon_Plateau"] = {
+		Tint = rgb(230, 236, 255),
+		Saturation = 0.1,
+		Contrast = 0.07,
+		FogColor = rgb(40, 46, 120),
+		FogStart = 360,
+		FogEnd = 1600,
+		Ambient = rgb(110, 116, 176),
+		OutdoorAmbient = rgb(138, 146, 206),
+		Brightness = 1.0,
+		Atmosphere = { Density = 0.12, Haze = 0 },
+		Bloom = { Intensity = 0.6, Size = 26, Threshold = 1.12 },
+		PipLight = { 14, 0.3 },
+	},
+	-- Mondball "Mondgarten" (arena-moon): rosiger Morgen über einem blühenden Garten-Spielfeld
+	["Arena.Moon_Garden"] = {
+		Sky = "dawn",
+		Tint = rgb(255, 240, 236),
+		Saturation = 0.14,
 		Contrast = 0.05,
-		FogColor = rgb(236, 130, 120),
-		FogStart = 300,
-		FogEnd = 1400,
-		Ambient = rgb(150, 110, 124),
-		OutdoorAmbient = rgb(190, 140, 140),
-		Brightness = 1.9,
+		FogColor = rgb(250, 190, 200),
+		FogStart = 320,
+		FogEnd = 1500,
+		Ambient = rgb(150, 128, 140),
+		OutdoorAmbient = rgb(196, 168, 176),
+		Brightness = 2,
+		Bloom = { Intensity = 0.45, Size = 24, Threshold = 1.2 },
 		PipLight = { 12, 0.2 },
+	},
+	-- Himmelsbeben "Sternenuhr" (arena-quake): magentafarbene Abenddämmerung hoch über einem
+	-- rosa Wolkenmeer – die violette Uhr hebt sich ab, Einschlagkreise und Risse leuchten
+	["Arena.Quake_Clock"] = {
+		Sky = "sunset",
+		Tint = rgb(250, 228, 255),
+		Saturation = 0.16,
+		Contrast = 0.07,
+		FogColor = rgb(176, 104, 196),
+		FogStart = 340,
+		FogEnd = 1500,
+		Ambient = rgb(132, 100, 160),
+		OutdoorAmbient = rgb(176, 136, 196),
+		Brightness = 1.7,
+		ClockTime = 17.9,
+		Bloom = { Intensity = 0.55, Size = 26, Threshold = 1.12 },
+		PipLight = { 13, 0.25 },
 	},
 	-- Himmelsrisse (Config.Rifts.Themes.Look): die Glühwiesen, ins Violette gekippt
 	["Rift.Meadow"] = {

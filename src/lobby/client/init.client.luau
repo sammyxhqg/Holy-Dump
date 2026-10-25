@@ -18,6 +18,7 @@ Bootstrap.start({
 		require(Shared.Client.Controllers.MovementController),
 		require(Shared.Client.Controllers.AnimationController),
 		require(Shared.Client.Controllers.EffectsController),
+		require(Shared.Client.Controllers.FootstepController),
 		require(Controllers.LobbyMovementController),
 		require(Controllers.MapController),
 		require(Controllers.GameFlowController),
@@ -41,6 +42,8 @@ Bootstrap.start({
 		require(Controllers.SeasonLookController),
 		-- Einstieg: direkter Start ins erste Level, Runde mit Pip, Freischaltungen
 		require(Controllers.OnboardingController),
+		-- Teaser "Das Sternenmeer": einmal nach Welt 1, sobald man in der Lobby frei ist
+		require(script.NextWorld),
 	},
 	App = require(script.UI.App),
 })

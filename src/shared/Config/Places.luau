@@ -1,13 +1,40 @@
 --!strict
 -- Place-IDs des Experience an einer zentralen Stelle.
+--
+-- Zwei Umgebungen mit demselben Code: Live (das echte Spiel) und Dev (eigenes Experience zum
+-- Ausprobieren, mit eigenen Places, eigenem Spielstand und eigenen Servern). Welche gilt,
+-- entscheidet game.GameId – so bleiben Teleports im Dev-Spiel auch im Dev-Spiel. Solange
+-- Dev.UniverseId 0 ist, gilt überall Live.
 
-return table.freeze({
+type Ids = { UniverseId: number, Lobby: number, Game: number, Arena: number }
+
+local LIVE: Ids = {
 	UniverseId = 10770020685,
 	Lobby = 139251209601130,
 	Game = 106161985633662,
+	Arena = 105192211124139,
+}
+
+-- Dev-Experience: nach dem Anlegen die drei Place-IDs und die Universe-ID eintragen
+-- (Creator Dashboard → Experience → Places; Universe-ID steht in der Adresse/Übersicht)
+local DEV: Ids = {
+	UniverseId = 10772124660, -- "DEVFALL"
+	Lobby = 105424064862969,
+	Game = 127888865819466,
+	Arena = 74076076940002,
+}
+
+local isDev = DEV.UniverseId ~= 0 and game.GameId == DEV.UniverseId
+local ids = if isDev then DEV else LIVE
+
+return table.freeze({
+	Environment = if isDev then "Dev" else "Live",
+	UniverseId = ids.UniverseId,
+	Lobby = ids.Lobby,
+	Game = ids.Game,
 	-- Arena-Place (dritter Place des Experience). 0 = noch nicht eingetragen: dann bliebe das
 	-- Matchmaking in der Lobby geschlossen.
-	Arena = 105192211124139,
+	Arena = ids.Arena,
 
 	-- Studio-Testmodus: Teleports gehen im Playtest nicht, darum lädt der
 	-- Gameplay-Place in Studio direkt dieses Level.
@@ -42,8 +69,8 @@ return table.freeze({
 		-- true: dieser Studio-Place läuft als Arena (braucht die Arena-Module und die Maps,
 		-- siehe arena.project.json und tools/studio/arena). false: normaler Gameplay-Place.
 		Enabled = false,
-		Mode = "Race", -- "Race" | "LastStar" | "Heist"
-		Map = "Sol", -- Map des Modus (Config.Arena.Maps)
+		Mode = "ConstellationWar", -- "ConstellationWar" | "CometChase" | "Skyquake" | "MoonBall"
+		Map = "War_Nebula", -- Map des Modus (Config.Arena.Maps), z. B. "Comet_Orbit", "Quake_Clock", "Moon_Plateau"
 		Bots = 7, -- so viele Bots füllen auf
 		BotLevel = "Normal", -- "Easy" | "Normal" | "Hard"
 		Ranked = true, -- Ergebnis wie ein gewertetes Match behandeln (mit Wegwerf-Spielstand testen)

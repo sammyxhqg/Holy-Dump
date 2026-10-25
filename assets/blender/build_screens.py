@@ -12,6 +12,7 @@ tools/render_screens.py setzt zusammen (Himmel, Effekte, Schein, Logo unten link
   screen6  Eigene Insel: gemütlich eingerichtete Himmelsinsel bei Nacht mit Freunden
   screen7  Kürbisnacht (Halloween-Event): Pip mit Hexenhut und Kürbislaterne vor dem Kürbisschloss
            unter dem Kürbismond, Grusella fliegt auf dem Besen vorbei, Kürbert ragt auf
+  event    Event-Bild Kürbisnacht (tools/render_event_thumbnail.py): Kürbismond mittig für den Titel
 
 Ebenen: scene (alles außer den Helden), pip (Pip und – je nach Motiv – weitere Helden, die einen
 Leuchtsaum bekommen), boss (screen2: Umbra, screen7: Kürbert), far (screen7: Mond und Schloss,
@@ -677,13 +678,106 @@ def screen7(face: Path):
     light(pip_loc + Vector((3, 4, 3)), "#B48CFF", 300, 1.0)
 
 
+# --------------------------------------------------------------------------- Event-Bild Kürbisnacht
+
+
+def event(face: Path):
+    """Event-Bild Kürbisnacht (Roblox-Event, 16:9): der riesige Kürbismond steht mittig oben –
+    davor setzt tools/render_event_thumbnail.py den leuchtenden Titel. Darunter das Schloss,
+    Pip mit Hexenhut und Kürbislaterne unten in der Mitte, Kürbert lugt rechts herein, Grusella
+    fliegt links oben, vorne die Kürbisinsel. Unten links bleibt Platz für das STARFALL-Logo."""
+    bt.PIP_AT = (0.50, 0.76, 12.5)
+    bt.PIP_ROT = (4, -4, 4)
+    bt.PIP_HANDS.clear()
+    bt.PIP_HANDS.update({
+        # rechte Faust (im Bild links) jubelnd hoch, linke hält die Laterne seitlich hinaus
+        "PipHandR": ((1.85, 0.35, -0.3), (10, -40, 0), (-0.28, -0.15, 1.18)),
+        "PipHandL": ((-1.85, 0.35, -0.3), (0, 10, 0), (-0.3, 0.25, 0.35)),
+    })
+    bt.build_pip(face)
+    pip_loc = at(*bt.PIP_AT)
+    pm = ka.transform(pip_loc, (bt.PIP_ROT[0], bt.PIP_ROT[1], facing(pip_loc, bt.PIP_ROT[2])), bt.PIP_SCALE)
+    witch_hat(pm, "pip")
+    INFO["lantern"] = screen(pip_lantern(pm, "PipHandL"))
+    INFO["pip"] = screen(pip_loc)
+    tint_suns()
+    L, F = "scene", "far"
+
+    # --- Ferne: Kürbismond mittig hinter dem Titel, das Schloss rechts darunter
+    moon = at(0.50, 0.33, 560)
+    hplace(HCA, "HollowPumpkinMoon", moon, (0, 0, facing(moon) + 180), 5.4, lay=F, glow=0.8,
+           emit={"HlMoonPumpkin": 0.85, "HwStem": 0.3, "HwLeaf": 0.3})
+    INFO["moon"] = screen(moon)
+    castle = at(0.70, 0.74, 300)
+    hplace(HCA, "HollowMapCastle", castle, (0, 0, facing(castle) + 180 + 18), 2.0, lay=F, glow=0.9)
+    INFO["castle"] = screen(castle + Vector((0, 0, 30)))
+    light(castle + Vector((0, -60, 50)), "#FFB060", 60000, 20)
+    for sx, sy, d, name, sc in ((0.10, 0.66, 260, "HollowWoodIsletM", 1.4), (0.94, 0.62, 380, "HollowFieldIsletM", 1.6),
+                                (0.33, 0.74, 420, "HollowFieldIsletS", 1.6)):
+        q = at(sx, sy, d)
+        hplace(HL, name, q, (0, 0, 30 * sx), sc, lay=F)
+    q = at(0.10, 0.66, 260)
+    hplace(HL, "HollowGhostTree", q + Vector((0, 4, 0)), (0, 0, facing(q) + 180), 2.4, lay=F)
+
+    # --- Kürbert lugt rechts unten herein
+    kb = at(0.97, 1.32, 110)
+    kuerbert(kb, -30, 3.5, lay="boss", key="kuerbert")
+    light(kb + Vector((-30, -40, 60)), "#FFC080", 22000, 10)
+    light(kb + Vector((25, 30, 70)), "#B080FF", 30000, 10)
+
+    # --- Vordergrund: Kürbisinsel unter Pip
+    isle = at(0.52, 1.06, 32)
+    hplace(HL, "HollowFieldIsletL", isle, (0, 0, 15), 1.0, lay=L)
+    top = isle + Vector((0, 0, 0.0))
+
+    def on(dx, dy, blend, name, rz=0.0, sc=1.0):
+        q = top + Vector((dx, dy, 0))
+        hplace(blend, name, q, (0, 0, facing(q) + 180 + rz), sc, lay=L)
+        return q
+
+    q = on(15, -4, HD, "HwPumpkinL", -25, 1.25)
+    light(q + Vector((0, -6, 3)), "#FF9A3A", 1400, 1)
+    on(-15, 4, HL, "HollowPumpkinPatch", 10, 1.3)
+    on(8, 9, HD, "HwPumpkinStack", 0, 1.1)
+    q = on(-9, -2, HP, "HollowLanternPost", 0, 1.1)
+    light(q + Vector((0, -1.8, 4.4)), "#FFB050", 500, 0.6)
+    q = on(18, 7, HP, "HollowLanternPost", 0, 1.1)
+    light(q + Vector((0, -1.8, 4.4)), "#FFB050", 500, 0.6)
+    on(5, -7, HD, "HwPumpkinS", 25, 1.1)
+    on(-4, -8, HD, "HwPumpkinS", -30, 0.9)
+    on(10, 3, HD, "HwPumpkinM", -10, 1.0)
+    light(top + Vector((0, -16, 8)), "#FFD8A8", 1800, 6)
+
+    # Freunde (nicht oben in der Mitte: dort steht der Titel)
+    creature("Waxy", top + Vector((11, -6, 2.0)), -15, 1.2, blend=HC, glow="#FFD8A0", key="waxy", shine=0.8)
+    creature("Boo", at(0.84, 0.50, 22), -25, 1.3, blend=HC, glow="#E8E0FF", key="boo", shine=0.8)
+    creature("Batty", at(0.88, 0.16, 26), -20, 1.2, tilt=-8, blend=HC, glow="#D8C8FF", key="batty")
+
+    # Fledermäuse rund um den Mond (außen herum, nicht vor dem Titel)
+    for sx, sy, d, rz, sc in ((0.24, 0.10, 90, 30, 2.2), (0.76, 0.08, 110, -20, 2.4), (0.70, 0.30, 80, -40, 2.0),
+                              (0.30, 0.34, 120, 10, 2.2), (0.62, 0.06, 70, -30, 1.8)):
+        q = at(sx, sy, d)
+        hplace(HCH, "HollowBat", q, (12, 0, facing(q, rz)), sc, lay=L, glow=0.8)
+
+    # --- Grusella fliegt links oben auf dem Besen vorbei (eigene Ebene)
+    g = at(0.14, 0.40, 26)
+    grusella(g, 70, 1.4, key="grusella")
+    light(g + Vector((2, -8, 6)), "#FFE0C0", 900, 3)
+    light(g + Vector((-5, 4, 8)), "#B090FF", 700, 2)
+
+    # Pip: warmes Laternenlicht, violetter Saum
+    light(pip_loc + Vector((-3, -3, -1)), "#FFB060", 160, 1.5)
+    light(pip_loc + Vector((3, 4, 3)), "#B48CFF", 300, 1.0)
+
+
 # Kamera je Motiv: Brennweite, Neigung (nach oben +), Schräglage, Standort
 CAMS = {"screen1": (24, 6.0, 5.0, (0, 0, 0)), "screen2": (22, 15.0, -4.0, (0, 0, 0)),
         "screen3": (35, 2.0, 0.0, (0, 0, 0)), "screen4": (24, 3.0, -6.0, (0, 0, 0)),
         "screen5": (22, 10.0, 3.0, (0, 0, 0)), "screen6": (30, -17.0, 0.0, (0, -52, 19)),
-        "screen7": (24, 6.0, -2.0, (0, 0, 0))}
+        "screen7": (24, 6.0, -2.0, (0, 0, 0)), "event": (24, 6.0, 0.0, (0, 0, 0))}
 
 SHOTS = {f"screen{i}": fn for i, fn in enumerate((screen1, screen2, screen3, screen4, screen5, screen6, screen7), 1)}
+SHOTS["event"] = event
 
 
 def main():

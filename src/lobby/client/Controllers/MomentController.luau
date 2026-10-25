@@ -1723,6 +1723,11 @@ function MomentController.gate(): Model?
 	return landmarks[Halloween.World.Flag]
 end
 
+-- Läuft gerade ein Moment? (z. B. bringt der SeasonLookController Grusella dann nicht ins Bild)
+function MomentController.running(): boolean
+	return runningId ~= nil
+end
+
 function MomentController.start()
 	RunService:BindToRenderStep("SF_MomentCamera", Enum.RenderPriority.Camera.Value + 2, renderCamera)
 	task.spawn(function()

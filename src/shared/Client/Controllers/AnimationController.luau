@@ -10,7 +10,14 @@
 -- Achsen (Gelenkraum): X+ = Glied nach vorne schwingen, Z+ = rechter Arm
 -- nach außen (links umgekehrt), X- an Hüfte/Taille = nach vorne lehnen.
 --
--- Signal Footstep(Fuß, Sprint) feuert beim Aufsetzen jedes Fußes (für Staub).
+-- Signal Footstep(Fuß, Sprint) feuert beim Aufsetzen jedes Fußes der eigenen Figur (für Staub),
+-- FootPlanted dasselbe für jede Figur in Hörweite (Schrittgeräusche), Touchdown bei jeder
+-- Landung, Scuff beim Anlaufen und Abbremsen.
+-- Aufsetzen = der Fuß berührt wirklich den Boden: Nach dem Setzen der Gelenke wird die Pose
+-- vorwärts durchgerechnet (Hüfte -> Knie -> Knöchel -> Fuß, mit den echten Gelenkmaßen der
+-- Figur) und die Höhe der Sohle über dem Boden verfolgt. Das ist auch bei Überblendung,
+-- Tempowechsel und anders gebauten Avataren exakt; der Schrittzyklus (Phase) springt nur
+-- ein, wenn sich ein Fuß kaum hebt oder die Gelenke fehlen.
 --
 -- Animiert wird jede angemeldete Figur ("Rig"):
 --   * die eigene Spielfigur – Zustand kommt vom MovementController
@@ -42,7 +49,15 @@ export type Ride = {
 
 local AnimationController = {}
 
-AnimationController.Footstep = Signal.new() :: Signal.Signal<"Left" | "Right", boolean>
+export type Side = "Left" | "Right"
+
+AnimationController.Footstep = Signal.new() :: Signal.Signal<Side, boolean>
+-- Figur, Fuß, Sprint, eigene Figur, Sohle (Weltposition)
+AnimationController.FootPlanted = Signal.new() :: Signal.Signal<Model, Side, boolean, boolean, Vector3>
+-- Figur, Aufprall-Tempo (Studs/s), eigene Figur, Position unter der Figur
+AnimationController.Touchdown = Signal.new() :: Signal.Signal<Model, number, boolean, Vector3>
+-- Figur, "Start" | "Stop", eigene Figur, Position unter der Figur
+AnimationController.Scuff = Signal.new() :: Signal.Signal<Model, "Start" | "Stop", boolean, Vector3>
 
 local JOINTS = {
 	"Root",
@@ -72,9 +87,41 @@ local FLIP_TIME = 0.42 -- Dauer des Saltos beim Doppelsprung
 local LAND_TIME = 0.2
 local BLEND_SHARPNESS = 16
 
+-- Schritt-Erkennung (Höhe der Sohle über dem Boden, Studs)
+local LEG_JOINTS = { "Root", "LeftHip", "LeftKnee", "LeftAnkle", "RightHip", "RightKnee", "RightAnkle" }
+local SIDES: { Side } = { "Left", "Right" }
+local CHAINS: { [Side]: { string } } = {
+	Left = { "Root", "LeftHip", "LeftKnee", "LeftAnkle" },
+	Right = { "Root", "RightHip", "RightKnee", "RightAnkle" },
+}
+local FOOT_PARTS: { [Side]: string } = { Left = "LeftFoot", Right = "RightFoot" }
+-- (Höhen für eine Standardfigur, HipHeight ≈ 2,2; größere und kleinere Avatare skalieren mit)
+local CONTACT = 0.02 -- Sohle so knapp über dem Boden = aufgesetzt
+local SWING_MIN = 0.25 -- so hoch muss ein Fuß sich heben, sonst schlurft er (Schrittzyklus zählt)
+local LIFT_MIN = 0.12 -- angehoben ab so viel über dem Tiefpunkt (mindestens)
+local STANDARD_HIP = 2.2
+local MIN_STEP_GAP = 0.16 -- ein Fuß setzt frühestens so bald wieder auf (s)
+local HEAR_DISTANCE = 75 -- Schritte fremder Figuren nur so nah an der Kamera auswerten
+local TELEPORT = 40 -- so weit in einem Bild = versetzt (keine Landung)
+
 local player = Players.LocalPlayer
 
 type State = MovementController.AnimationState
+
+-- Verlauf der Sohlenhöhe eines Fußes
+type Foot = {
+	fresh: boolean, -- neu anfangen (nach Stillstand, Sprung …)
+	prev: number,
+	low: number, -- tiefster Punkt seit dem letzten Aufsetzen
+	lo: number, -- Tiefpunkt im Stand vor dem jetzigen Anheben
+	top: number, -- höchster Punkt seit dem Anheben
+	range: number, -- Hub des letzten Schritts (0 = unbekannt)
+	armed: boolean, -- Fuß ist angehoben, das nächste Absenken setzt auf
+	lifting: boolean, -- der Fuß hebt sich richtig (sonst zählt der Schrittzyklus)
+	lastPlant: number,
+	planted: boolean, -- seit dem letzten Phasen-Schritt dieses Fußes aufgesetzt
+	phaseSeen: boolean,
+}
 
 type Rig = {
 	character: Model,
@@ -90,6 +137,19 @@ type Rig = {
 	landTimer: number,
 	wasGrounded: boolean,
 	connections: { RBXScriptConnection },
+	-- Schritte und Landungen
+	root: BasePart?,
+	humanoid: Humanoid?,
+	applied: { [string]: CFrame }, -- in diesem Bild gesetzte Gelenk-Transforms
+	frames: { [string]: { CFrame } }?, -- je Gelenk: Rahmen am Teil davor, Kehrwert am Teil danach
+	framesAt: number,
+	feet: { [Side]: Foot },
+	moving: number,
+	phaseStep: Side?, -- Phasen-Schritt in diesem Bild
+	airVy: number, -- schnellstes Fallen seit dem Absprung
+	lastPosition: Vector3?,
+	atRest: boolean,
+	fastAt: number,
 }
 
 local rigs: { [Model]: Rig } = {}
@@ -383,6 +443,7 @@ end
 ---------------------------------------------------------------------------
 
 local function targetPose(rig: Rig, state: State, now: number, dt: number): (Pose, Vector3, number)
+	rig.moving = 0
 	local ride = rides[rig.character]
 	if ride then
 		local pose, offset = ridePose(now, ride)
@@ -411,14 +472,16 @@ local function targetPose(rig: Rig, state: State, now: number, dt: number): (Pos
 			lerp(lerp(SLOW_STRIDE, WALK_STRIDE, smooth((amount - 0.3) / 0.7)), SPRINT_STRIDE, sprint)
 		rig.phase += speed / stride * 2 * math.pi * dt
 		local phase = rig.phase
-		-- Aufsetzen eines Fußes: Bein ganz vorne (sin = ±1)
+		-- Laut Schrittzyklus setzt ein Fuß auf, wenn das Bein ganz vorne ist (sin = ±1).
+		-- Den genauen Moment liefert detectSteps aus der Pose; das hier ist die Absicherung.
 		local step = math.floor((phase - math.pi / 2) / math.pi)
 		if step ~= rig.lastStep then
 			rig.lastStep = step
-			if moving > 0.5 and rig.isLocal then
-				AnimationController.Footstep:Fire(if step % 2 == 0 then "Left" else "Right", state.sprinting)
+			if moving > 0.5 then
+				rig.phaseStep = if step % 2 == 0 then "Left" else "Right"
 			end
 		end
+		rig.moving = moving
 
 		if speed < 0.5 then
 			rig.idleTime += dt
@@ -458,6 +521,273 @@ local function targetPose(rig: Rig, state: State, now: number, dt: number): (Pos
 	return mix(jumpPose(now), fallPose(now), fallAmount), Vector3.zero, 0
 end
 
+---------------------------------------------------------------------------
+-- Schritte: Aufsetzen der Füße aus der Pose
+---------------------------------------------------------------------------
+
+local function newFoot(): Foot
+	return {
+		fresh = true,
+		prev = 0,
+		low = 0,
+		lo = 0,
+		top = 0,
+		range = 0,
+		armed = false,
+		lifting = false,
+		lastPlant = -math.huge,
+		planted = false,
+		phaseSeen = false,
+	}
+end
+
+local function resetFeet(rig: Rig)
+	for _, side in SIDES do
+		local foot = rig.feet[side]
+		foot.fresh = true
+		foot.armed = false
+		foot.lifting = false
+		foot.phaseSeen = false
+	end
+end
+
+-- Rahmen der Beingelenke (Motor6D: C0/C1, AnimationConstraint: ihre Attachments). Ändern
+-- sich selten (Avatar lädt, Größe): einmal pro Sekunde neu lesen. nil = Bein unvollständig.
+local function legFrames(rig: Rig, now: number): { [string]: { CFrame } }?
+	if now - rig.framesAt < 1 then
+		return rig.frames
+	end
+	rig.framesAt = now
+	local frames: { [string]: { CFrame } } = {}
+	for _, name in LEG_JOINTS do
+		local joint = rig.motors[name]
+		if not joint or not joint.Parent then
+			rig.frames = nil
+			return nil
+		end
+		local before: CFrame?, after: CFrame? = nil, nil
+		if joint:IsA("Motor6D") then
+			before, after = joint.C0, joint.C1
+		else
+			local a0, a1 = joint.Attachment0, joint.Attachment1
+			if a0 and a1 then
+				before, after = a0.CFrame, a1.CFrame
+			end
+		end
+		if not before or not after then
+			rig.frames = nil
+			return nil
+		end
+		frames[name] = { before, after:Inverse() }
+	end
+	rig.frames = frames
+	return frames
+end
+
+-- Sohle eines Fußes relativ zur HumanoidRootPart: Höhe über dem Boden und Lage
+-- (Teil danach = Teil davor * C0 * Transform * C1⁻¹, die Kette ab der Wurzel)
+local function sole(
+	rig: Rig,
+	frames: { [string]: { CFrame } },
+	side: Side,
+	root: BasePart,
+	humanoid: Humanoid
+): (number?, Vector3?)
+	local footPart = rig.character:FindFirstChild(FOOT_PARTS[side])
+	if not footPart or not footPart:IsA("BasePart") then
+		return nil, nil
+	end
+	local applied = rig.applied
+	local cf = CFrame.identity
+	for _, name in CHAINS[side] do
+		local frame = frames[name]
+		local transform = applied[name]
+		if not transform then
+			return nil, nil
+		end
+		cf = cf * frame[1] * transform * frame[2]
+	end
+	local size = footPart.Size
+	local drop = (
+		math.abs(cf.RightVector.Y) * size.X
+		+ math.abs(cf.UpVector.Y) * size.Y
+		+ math.abs(cf.LookVector.Y) * size.Z
+	) / 2
+	local bottom = cf.Position - Vector3.new(0, drop, 0)
+	-- der Humanoid hält die Wurzel HipHeight über dem Boden
+	local ground = -(root.Size.Y / 2 + humanoid.HipHeight)
+	return bottom.Y - ground, bottom
+end
+
+local function plant(rig: Rig, side: Side, sprinting: boolean, position: Vector3, now: number)
+	local foot = rig.feet[side]
+	foot.lastPlant = now
+	foot.planted = true
+	if rig.isLocal then
+		AnimationController.Footstep:Fire(side, sprinting)
+	end
+	AnimationController.FootPlanted:Fire(rig.character, side, sprinting, rig.isLocal, position)
+end
+
+-- Ein Fuß setzt auf, wenn die Sohle nach dem Anheben wieder den Boden erreicht (true = Schritt).
+-- Angehoben heißt: mindestens die Hälfte des letzten Hubs über dem Tiefpunkt – das kleine
+-- Nachfedern mitten im Stand zählt so nicht als neuer Schritt. Bleibt die Sohle ganz unter
+-- der Bodenlinie, zählt der Weg relativ zum eigenen Auf und Ab (fast ganz unten = auf).
+-- Hebt sich der Fuß kaum (langsames Schlurfen, nur das Wippen des Körpers), meldet er nichts
+-- und der Schrittzyklus übernimmt (phaseStep).
+local function trackFoot(foot: Foot, height: number, now: number, unit: number): boolean
+	if foot.fresh then
+		foot.fresh = false
+		foot.prev, foot.low, foot.lo, foot.top = height, height, height, height
+		foot.range = 0
+		foot.armed = false
+		return false
+	end
+	local planted = false
+	if not foot.armed then
+		foot.low = math.min(foot.low, height)
+		if height - foot.low > math.max(LIFT_MIN * unit, foot.range * 0.5) then
+			foot.armed = true
+			foot.lo = foot.low
+			foot.top = height
+		end
+	else
+		foot.top = math.max(foot.top, height)
+		local swing = foot.top - foot.lo
+		local touched = (foot.top > 0.05 * unit and height <= CONTACT * unit)
+			or height <= foot.lo + swing * 0.15
+		if height < foot.prev and touched then
+			foot.armed = false
+			foot.low = height
+			foot.range = swing
+			foot.lifting = swing >= SWING_MIN * unit
+			planted = foot.lifting and now - foot.lastPlant > MIN_STEP_GAP
+		end
+	end
+	foot.prev = height
+	return planted
+end
+
+-- Schrittzyklus sagt "dieser Fuß setzt jetzt auf" (true = als Schritt zählen): wenn der Fuß
+-- schlurft, oder wenn er einen ganzen Zyklus lang nicht aufgesetzt hat (Bein unvollständig,
+-- Hub veraltet nach dem Abbremsen – dann den Hub vergessen)
+local function phaseStep(foot: Foot, now: number): boolean
+	local due = not foot.planted
+		and (not foot.lifting or foot.phaseSeen)
+		and now - foot.lastPlant > MIN_STEP_GAP
+	if due and foot.lifting then
+		foot.lifting = false
+		foot.range = 0
+	end
+	foot.phaseSeen = true
+	foot.planted = false
+	return due
+end
+
+local function detectSteps(rig: Rig, state: State, now: number)
+	local phaseSide = rig.phaseStep
+	rig.phaseStep = nil
+	local root, humanoid = rig.root, rig.humanoid
+	if
+		rig.moving <= 0.5
+		or not state.grounded
+		or state.mode ~= "Normal"
+		or rides[rig.character]
+		or not root
+		or not humanoid
+		or not root.Parent
+	then
+		resetFeet(rig)
+		return
+	end
+	if not rig.isLocal then
+		local camera = workspace.CurrentCamera
+		if camera and (camera.CFrame.Position - root.Position).Magnitude > HEAR_DISTANCE then
+			resetFeet(rig)
+			return
+		end
+	end
+	local frames = legFrames(rig, now)
+	local rootCFrame = root.CFrame
+	local unit = math.clamp(humanoid.HipHeight / STANDARD_HIP, 0.4, 3)
+	local soles: { [Side]: Vector3 } = {}
+	if frames then
+		for _, side in SIDES do
+			local height, bottom = sole(rig, frames, side, root, humanoid)
+			if height and bottom then
+				local position = rootCFrame:PointToWorldSpace(bottom)
+				soles[side] = position
+				if trackFoot(rig.feet[side], height, now, unit) then
+					plant(rig, side, state.sprinting, position, now)
+				end
+			end
+		end
+	end
+	if phaseSide and phaseStep(rig.feet[phaseSide], now) then
+		local position = soles[phaseSide]
+			or rootCFrame:PointToWorldSpace(
+				Vector3.new(
+					if phaseSide == "Left" then -0.5 else 0.5,
+					-(root.Size.Y / 2 + humanoid.HipHeight),
+					0
+				)
+			)
+		plant(rig, phaseSide, state.sprinting, position, now)
+		rig.feet[phaseSide].planted = false
+	end
+end
+
+-- Landen, Anlaufen und Abbremsen (für Geräusche)
+local function detectMoves(rig: Rig, state: State, now: number)
+	local root, humanoid = rig.root, rig.humanoid
+	if not root or not humanoid or not root.Parent or rides[rig.character] then
+		rig.airVy = 0
+		return
+	end
+	local position = root.Position
+	-- versetzt (Checkpoint, Teleport): keine Landung aus dem alten Fall
+	if rig.lastPosition and (position - rig.lastPosition).Magnitude > TELEPORT then
+		rig.airVy = 0
+	end
+	rig.lastPosition = position
+	local audible = rig.isLocal
+	if not audible then
+		local camera = workspace.CurrentCamera
+		audible = camera ~= nil and (camera.CFrame.Position - position).Magnitude <= HEAR_DISTANCE
+	end
+	local below = position - Vector3.new(0, root.Size.Y / 2 + humanoid.HipHeight, 0)
+	if not state.grounded then
+		rig.airVy = math.min(rig.airVy, state.verticalSpeed)
+		return
+	end
+	if not rig.wasGrounded then
+		local impact = -rig.airVy
+		rig.airVy = 0
+		if impact > 0 and audible then
+			AnimationController.Touchdown:Fire(rig.character, impact, rig.isLocal, below)
+		end
+	end
+	if state.mode ~= "Normal" then
+		return
+	end
+	local speed = state.speed
+	if speed > Movement.WalkSpeed * 0.8 then
+		rig.fastAt = now
+	end
+	if rig.atRest and speed > 4 then
+		rig.atRest = false
+		if audible then
+			AnimationController.Scuff:Fire(rig.character, "Start", rig.isLocal, below)
+		end
+	elseif not rig.atRest and speed < 1 then
+		rig.atRest = true
+		-- nur nach flottem Lauf (nicht nach Schlurfen)
+		if audible and now - rig.fastAt < 0.4 then
+			AnimationController.Scuff:Fire(rig.character, "Stop", rig.isLocal, below)
+		end
+	end
+end
+
 local function animate(rig: Rig, now: number, dt: number)
 	local state = rig.getState()
 	if not state then
@@ -467,6 +797,7 @@ local function animate(rig: Rig, now: number, dt: number)
 	if state.grounded and not rig.wasGrounded and state.mode == "Normal" then
 		rig.landTimer = LAND_TIME
 	end
+	detectMoves(rig, state, now)
 	rig.wasGrounded = state.grounded
 	rig.landTimer = math.max(0, rig.landTimer - dt)
 
@@ -475,6 +806,7 @@ local function animate(rig: Rig, now: number, dt: number)
 	rig.rootOffset = rig.rootOffset:Lerp(offset, alpha)
 
 	local current = rig.current
+	local applied = rig.applied
 	for _, name in JOINTS do
 		local motor = rig.motors[name]
 		if motor then
@@ -482,17 +814,22 @@ local function animate(rig: Rig, now: number, dt: number)
 			local value = (current[name] or Vector3.zero):Lerp(target, alpha)
 			current[name] = value
 			local rotation = CFrame.Angles(math.rad(value.X), math.rad(value.Y), math.rad(value.Z))
+			local transform = rotation
 			if name == "Root" then
 				-- Salto und Squash direkt (nicht geglättet), Wippen als Verschiebung
 				local spin = if rides[rig.character] then 0 else flipAngle + state.poundFlip
-				motor.Transform = CFrame.new(rig.rootOffset - Vector3.new(0, state.squash, 0))
+				transform = CFrame.new(rig.rootOffset - Vector3.new(0, state.squash, 0))
 					* CFrame.Angles(math.rad(spin), 0, 0)
 					* rotation
-			else
-				motor.Transform = rotation
 			end
+			motor.Transform = transform
+			applied[name] = transform
+		else
+			applied[name] = nil
 		end
 	end
+
+	detectSteps(rig, state, now)
 end
 
 local function step(dt: number)
@@ -554,6 +891,18 @@ function AnimationController.attach(character: Model, getState: () -> State?, is
 		landTimer = 0,
 		wasGrounded = true,
 		connections = {},
+		root = character:FindFirstChild("HumanoidRootPart") :: BasePart?,
+		humanoid = humanoid,
+		applied = {},
+		frames = nil,
+		framesAt = -math.huge,
+		feet = { Left = newFoot(), Right = newFoot() },
+		moving = 0,
+		phaseStep = nil,
+		airVy = 0,
+		lastPosition = nil,
+		atRest = true,
+		fastAt = -math.huge,
 	}
 	for _, descendant in character:GetDescendants() do
 		if isJoint(descendant) then
@@ -566,6 +915,9 @@ function AnimationController.attach(character: Model, getState: () -> State?, is
 		character.DescendantAdded:Connect(function(descendant)
 			if isJoint(descendant) then
 				rig.motors[descendant.Name] = descendant
+				rig.framesAt = -math.huge
+			elseif descendant.Name == "HumanoidRootPart" and descendant:IsA("BasePart") then
+				rig.root = descendant
 			end
 		end)
 	)

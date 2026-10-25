@@ -6,10 +6,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Store = require(ReplicatedStorage:WaitForChild("Shared").Util.Store)
 
 export type Dialogue = {
+	Serial: number, -- zählt jede Sprechzeile (neue Zeile = neue Zahl)
 	Speaker: string, -- Figur ("Pip", "Lumi", "Nox")
 	Text: string, -- fertig übersetzter Text
-	Visible: number, -- Anzahl schon sichtbarer Zeichen
+	Visible: number, -- schon getippte Zeichen (mit Bruchteil: die Buchstaben blenden weich ein)
 	Face: string, -- Bild des aktuellen Gesichtsausdrucks
+	Expression: string, -- Ausdruck (fehlt das Bild: Standard-Gesicht der Figur)
 	Done: boolean, -- Text ist vollständig (Weiter-Hinweis zeigen)
 }
 

@@ -1,7 +1,7 @@
 --!strict
--- Arena-Menü am Arena-Tor: Modus wählen und anstellen (gewertet oder ungewertet), eigener
--- Rang und Saison-Fortschritt, Belohnungen der Saison, Ranglisten, Zeitjagd und private
--- Runden. Dieses Modul hält die Reiter zusammen und zeigt "Spielen" und "Privat";
+-- Arena-Menü am Arena-Tor: Modus wählen (vier Karten mit laufender Vorschau, ModePreviews)
+-- und anstellen (gewertet oder ungewertet), eigener Rang je Modus, Belohnungen der Saison,
+-- Ranglisten, Zeitjagd und private Runden. Dieses Modul hält die Reiter zusammen und zeigt "Spielen" und "Privat";
 -- die übrigen Reiter stehen in ArenaTabs.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,11 +20,15 @@ local Icon = require(Shared.UI.Components.Icon)
 local Label = require(Shared.UI.Components.Label)
 local Modal = require(Shared.UI.Components.Modal)
 local RankBadge = require(Shared.UI.Components.RankBadge)
+local AudioController = require(Shared.Client.Controllers.AudioController)
+local Pressable = require(Shared.UI.Components.Pressable)
 local useApp = require(Shared.UI.Hooks.useApp)
+local useMotion = require(Shared.UI.Hooks.useMotion)
 local useStore = require(Shared.UI.Hooks.useStore)
 
 local ArenaController = require(script.Parent.Parent.Parent.Parent.Controllers.ArenaController)
 local ArenaTabs = require(script.Parent.ArenaTabs)
+local ModePreviews = require(script.Parent.ModePreviews)
 
 local e = React.createElement
 
@@ -70,88 +74,169 @@ local function standingText(t: (key: string) -> string, info: { [string]: any }?
 	return if standing.Division > 0 then `{name} {ROMAN[standing.Division]}` else name
 end
 
+-- Karte eines Modus: laufende Vorschau, Name, eigener Rang im Modus
 local function ModeCard(props: {
 	Mode: Config.ModeDef,
 	Active: boolean,
 	Info: { [string]: any }?,
 	LayoutOrder: number,
+	Clock: any,
+	Calm: boolean,
+	Queued: boolean,
 	OnActivated: () -> (),
 })
 	local t = useApp.useLocale()
 	local standing = props.Info and props.Info.Standing
 	local accent = (Theme.Colors :: any)[props.Mode.Accent] or Theme.Colors.Brass
+	local accent2 = (Theme.Colors :: any)[props.Mode.Accent2] or accent
+	local hover, setHover = React.useState(false)
+	local lift =
+		useMotion.useAnimatedValue(if props.Active then 1 elseif hover then 0.5 else 0, Theme.Motion.Pop)
+	local Preview = ModePreviews[props.Mode.Id]
 	return e("TextButton", {
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundColor3 = if props.Active then Theme.Colors.Enamel else Theme.Colors.EnamelDeep,
-		BackgroundTransparency = if props.Active then 0 else 0.25,
-		Size = UDim2.new(1, 0, 0, 92),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Size = UDim2.new(0.25, -9, 1, 0),
 		LayoutOrder = props.LayoutOrder,
+		SelectionImageObject = Pressable.NoSelectionImage,
 		[React.Event.Activated] = props.OnActivated,
+		[React.Event.MouseEnter] = function()
+			setHover(true)
+		end,
+		[React.Event.MouseLeave] = function()
+			setHover(false)
+		end,
+		[React.Event.SelectionGained] = function()
+			setHover(true)
+		end,
+		[React.Event.SelectionLost] = function()
+			setHover(false)
+		end,
 	}, {
-		Corner = e("UICorner", { CornerRadius = UDim.new(0, 16) }),
+		Scale = e("UIScale", {
+			Scale = lift:map(function(value: number)
+				return 0.96 + 0.06 * value
+			end),
+		}),
+		Corner = e("UICorner", { CornerRadius = UDim.new(0, 18) }),
+		Fill = e("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new(
+				(if props.Active then accent else Theme.Colors.EnamelLight):Lerp(
+					Theme.Colors.EnamelDeep,
+					0.55
+				),
+				Theme.Colors.EnamelDeep
+			),
+		}),
 		Rim = e("UIStroke", {
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Color = accent,
-			Thickness = if props.Active then 3 else 1.5,
-			Transparency = if props.Active then 0 else 0.5,
+			Color = if props.Active then accent elseif hover then accent2 else Theme.Colors.Brass,
+			Thickness = if props.Active then 3.5 else 1.5,
+			Transparency = if props.Active or hover then 0 else 0.45,
 		}),
-		Icon = e(Icon, {
-			Name = props.Mode.Icon,
-			Color = accent,
-			Tint = true,
-			Size = UDim2.fromOffset(46, 46),
-			Position = UDim2.new(0, 16, 0.5, 0),
-			AnchorPoint = Vector2.new(0, 0.5),
+		Pad = e("UIPadding", {
+			PaddingTop = UDim.new(0, 8),
+			PaddingLeft = UDim.new(0, 6),
+			PaddingRight = UDim.new(0, 6),
+		}),
+		Preview = Preview and e("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, ModePreviews.Size.Y),
+		}, {
+			Art = e(Preview, { Clock = props.Clock, Calm = props.Calm, Accent = accent }),
 		}),
 		Name = e(Label, {
 			Text = t(props.Mode.NameKey),
 			Font = Theme.Fonts.Display,
-			TextSize = Theme.TextSize.Body,
-			TextColor3 = Theme.Colors.Cream,
-			XAlignment = Enum.TextXAlignment.Left,
-			Size = UDim2.new(1, -150, 0, 30),
-			Position = UDim2.fromOffset(76, 16),
+			TextSize = Theme.TextSize.Small + 2,
+			TextColor3 = if props.Active then Theme.Colors.StarWhite else Theme.Colors.Cream,
+			Size = UDim2.new(1, 0, 0, 28),
+			Position = UDim2.fromOffset(0, ModePreviews.Size.Y + 8),
 		}),
-		Rank = e(Label, {
-			Text = standingText(t, props.Info),
+		Kind = e(Label, {
+			Text = t(if props.Mode.TeamSize > 0 then "arena.play.teams" else "arena.play.ffa"),
 			Font = Theme.Fonts.BodyBold,
-			TextSize = Theme.TextSize.Tiny + 1,
-			TextColor3 = Theme.Colors.CreamMuted,
-			XAlignment = Enum.TextXAlignment.Left,
-			Size = UDim2.new(1, -150, 0, 24),
-			Position = UDim2.fromOffset(76, 48),
+			TextSize = Theme.TextSize.Tiny,
+			TextColor3 = accent,
+			Size = UDim2.new(1, 0, 0, 18),
+			Position = UDim2.fromOffset(0, ModePreviews.Size.Y + 36),
 		}),
 		Badge = e(RankBadge, {
 			Rank = if standing and standing.Ranked then standing.Rank else nil,
 			Division = standing and standing.Division,
-			Size = 50,
-			Position = UDim2.new(1, -14, 0.5, 0),
-			AnchorPoint = Vector2.new(1, 0.5),
+			Size = 30,
+			Position = UDim2.new(0, 6, 1, -8),
+			AnchorPoint = Vector2.new(0, 1),
+		}),
+		Rank = e(Label, {
+			Text = standingText(t, props.Info),
+			Font = Theme.Fonts.BodyBold,
+			TextSize = Theme.TextSize.Tiny,
+			TextColor3 = Theme.Colors.CreamMuted,
+			XAlignment = Enum.TextXAlignment.Left,
+			Wrapped = true,
+			Size = UDim2.new(1, -46, 0, 34),
+			Position = UDim2.new(0, 42, 1, -8),
+			AnchorPoint = Vector2.new(0, 1),
+		}),
+		Queued = props.Queued and e("Frame", {
+			BackgroundColor3 = accent,
+			Size = UDim2.fromOffset(28, 28),
+			Position = UDim2.new(1, -4, 0, -4),
+			AnchorPoint = Vector2.new(1, 0),
+			ZIndex = 4,
+		}, {
+			Corner = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
+			Spin = e(Icon, {
+				Name = "Timer",
+				Color = Theme.Colors.TextDark,
+				Tint = true,
+				Size = UDim2.fromScale(0.75, 0.75),
+				Position = UDim2.fromScale(0.5, 0.5),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Rotation = props.Clock:map(function(time: number)
+					return if props.Calm then 0 else time * 120
+				end),
+				ZIndex = 5,
+			}),
 		}),
 	})
 end
 
-local function PlayTab(props: { State: ArenaController.State })
+local function PlayTab(props: { State: ArenaController.State, Visible: boolean })
 	local t = useApp.useLocale()
 	local state = props.State
+	local calm = useApp.useSetting("ReduceMotion") == true
+	local clock = useMotion.useClock(props.Visible)
 	local modeId, setMode = React.useState(Config.Modes[1].Id)
 	local ranked, setRanked = React.useState(true)
-	local mode = Config.ModeById[modeId]
-	local info = state.modes[modeId]
+	local mode = Config.ModeById[modeId] or Config.Modes[1]
+	local info = state.modes[mode.Id]
 	local standing = info and info.Standing
 	local queue = state.queue
 	local waited = useElapsed(queue and queue.Since)
 	local now = workspace:GetServerTimeNow()
 	local accent = (Theme.Colors :: any)[mode.Accent] or Theme.Colors.Brass
+	local accent2 = (Theme.Colors :: any)[mode.Accent2] or accent
 
-	local cards: { [string]: any } = {}
+	local cards: { [string]: any } = {
+		Layout = e("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 12),
+		}),
+	}
 	for index, def in Config.Modes do
 		cards[def.Id] = e(ModeCard, {
 			Mode = def,
-			Active = def.Id == modeId,
+			Active = def.Id == mode.Id,
 			Info = state.modes[def.Id],
 			LayoutOrder = index,
+			Clock = clock,
+			Calm = calm,
+			Queued = queue ~= nil and queue.Mode == def.Id,
 			OnActivated = function()
 				setMode(def.Id)
 			end,
@@ -169,38 +254,23 @@ local function PlayTab(props: { State: ArenaController.State })
 	end
 
 	local progress = if standing and standing.Ranked then standing.Progress else 0
+	local fill = useMotion.useAnimatedValue(progress, Theme.Motion.Slide)
 	return e("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, {
-		List = e("Frame", {
+		Cards = e("Frame", {
 			BackgroundTransparency = 1,
-			Size = UDim2.new(0, 330, 1, 0),
-		}, {
-			Layout = e("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 10) }),
-			Cards = e(React.Fragment, nil, cards),
-			Stats = e(Common.Text, {
-				Text = string.format(
-					t("arena.play.stats"),
-					state.stats.Matches or 0,
-					state.stats.Wins or 0,
-					state.stats.Takedowns or 0
-				),
-				Color = Theme.Colors.CreamMuted,
-				TextSize = Theme.TextSize.Tiny + 1,
-				Wrapped = true,
-				Size = UDim2.new(1, 0, 0, 44),
-				LayoutOrder = 10,
-			}),
-		}),
+			Size = UDim2.new(1, 0, 0, 244),
+		}, cards),
 		Detail = e(Common.Well, {
-			Size = UDim2.new(1, -346, 1, 0),
-			Position = UDim2.fromScale(1, 0),
-			AnchorPoint = Vector2.new(1, 0),
+			Size = UDim2.new(1, 0, 1, -256),
+			Position = UDim2.fromScale(0, 1),
+			AnchorPoint = Vector2.new(0, 1),
 			Color = accent,
 		}, {
 			Padding = e("UIPadding", {
-				PaddingLeft = UDim.new(0, 22),
-				PaddingRight = UDim.new(0, 22),
-				PaddingTop = UDim.new(0, 16),
-				PaddingBottom = UDim.new(0, 16),
+				PaddingLeft = UDim.new(0, 20),
+				PaddingRight = UDim.new(0, 20),
+				PaddingTop = UDim.new(0, 12),
+				PaddingBottom = UDim.new(0, 12),
 			}),
 			Name = e(Label, {
 				Text = t(mode.NameKey),
@@ -208,7 +278,7 @@ local function PlayTab(props: { State: ArenaController.State })
 				TextSize = Theme.TextSize.H3,
 				TextColor3 = accent,
 				XAlignment = Enum.TextXAlignment.Left,
-				Size = UDim2.new(1, -110, 0, 36),
+				Size = UDim2.new(0.55, 0, 0, 32),
 			}),
 			Info = e(Label, {
 				Text = string.format(
@@ -221,116 +291,131 @@ local function PlayTab(props: { State: ArenaController.State })
 				TextSize = Theme.TextSize.Tiny + 1,
 				TextColor3 = Theme.Colors.CreamMuted,
 				XAlignment = Enum.TextXAlignment.Left,
-				Size = UDim2.new(1, -110, 0, 22),
-				Position = UDim2.fromOffset(0, 38),
-			}),
-			Badge = e(RankBadge, {
-				Rank = if standing and standing.Ranked then standing.Rank else nil,
-				Division = standing and standing.Division,
-				Size = 84,
-				Position = UDim2.fromScale(1, 0),
-				AnchorPoint = Vector2.new(1, 0),
+				Size = UDim2.new(0.55, 0, 0, 20),
+				Position = UDim2.fromOffset(0, 32),
 			}),
 			Desc = e(Label, {
 				Text = t(mode.DescKey),
 				Font = Theme.Fonts.Body,
-				TextSize = Theme.TextSize.Small,
+				TextSize = Theme.TextSize.Tiny + 2,
 				TextColor3 = Theme.Colors.Cream,
 				XAlignment = Enum.TextXAlignment.Left,
 				YAlignment = Enum.TextYAlignment.Top,
 				Wrapped = true,
-				Size = UDim2.new(1, 0, 0, 96),
-				Position = UDim2.fromOffset(0, 104),
+				Size = UDim2.new(0.55, -10, 1, -60),
+				Position = UDim2.fromOffset(0, 58),
 			}),
-			RankLine = e(Label, {
-				Text = standingText(t, info) .. (if standing and standing.Ranked
-					then "  ·  " .. string.format(t("arena.rank.points"), standing.Points)
-					else ""),
-				Font = Theme.Fonts.Display,
-				TextSize = Theme.TextSize.Small,
-				TextColor3 = Theme.Colors.BrassLight,
-				XAlignment = Enum.TextXAlignment.Left,
-				Size = UDim2.new(1, 0, 0, 26),
-				Position = UDim2.fromOffset(0, 206),
-			}),
-			-- Fortschritt bis zur nächsten Stufe
-			Bar = e("Frame", {
-				BackgroundColor3 = Theme.Colors.NightDeep,
-				Size = UDim2.new(1, 0, 0, 14),
-				Position = UDim2.fromOffset(0, 238),
-			}, {
-				Corner = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
-				Fill = e("Frame", {
-					BackgroundColor3 = accent,
-					BorderSizePixel = 0,
-					Size = UDim2.fromScale(math.clamp(progress, 0.02, 1), 1),
-				}, { Corner = e("UICorner", { CornerRadius = UDim.new(1, 0) }) }),
-			}),
-			Kind = e("Frame", {
+			Right = e("Frame", {
 				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 40),
-				Position = UDim2.fromOffset(0, 270),
+				Size = UDim2.fromScale(0.45, 1),
+				Position = UDim2.fromScale(1, 0),
+				AnchorPoint = Vector2.new(1, 0),
 			}, {
-				Layout = e("UIListLayout", {
-					FillDirection = Enum.FillDirection.Horizontal,
-					SortOrder = Enum.SortOrder.LayoutOrder,
-					Padding = UDim.new(0, 8),
+				Badge = e(RankBadge, {
+					Rank = if standing and standing.Ranked then standing.Rank else nil,
+					Division = standing and standing.Division,
+					Size = 50,
 				}),
-				Ranked = e(Common.Chip, {
-					Text = t("arena.play.ranked"),
-					Active = ranked,
-					Color = accent,
-					Width = 170,
-					LayoutOrder = 1,
+				RankLine = e(Label, {
+					Text = standingText(t, info) .. (if standing and standing.Ranked
+						then "  ·  " .. string.format(t("arena.rank.points"), standing.Points)
+						else ""),
+					Font = Theme.Fonts.Display,
+					TextSize = Theme.TextSize.Small,
+					TextColor3 = Theme.Colors.BrassLight,
+					XAlignment = Enum.TextXAlignment.Left,
+					Size = UDim2.new(1, -62, 0, 24),
+					Position = UDim2.fromOffset(62, 4),
+				}),
+				-- Fortschritt bis zur nächsten Stufe
+				Bar = e("Frame", {
+					BackgroundColor3 = Theme.Colors.NightDeep,
+					Size = UDim2.new(1, -62, 0, 12),
+					Position = UDim2.fromOffset(62, 34),
+				}, {
+					Corner = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
+					Fill = e("Frame", {
+						BackgroundColor3 = Color3.new(1, 1, 1),
+						BorderSizePixel = 0,
+						Size = fill:map(function(value: number)
+							return UDim2.fromScale(math.clamp(value, 0.02, 1), 1)
+						end),
+					}, {
+						Corner = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
+						Shade = e("UIGradient", { Color = ColorSequence.new(accent, accent2) }),
+					}),
+				}),
+				Kind = e("Frame", {
+					BackgroundTransparency = 1,
+					Size = UDim2.new(1, 0, 0, 40),
+					Position = UDim2.fromOffset(0, 62),
+				}, {
+					Layout = e("UIListLayout", {
+						FillDirection = Enum.FillDirection.Horizontal,
+						SortOrder = Enum.SortOrder.LayoutOrder,
+						Padding = UDim.new(0, 8),
+					}),
+					Ranked = e(Common.Chip, {
+						Text = t("arena.play.ranked"),
+						Active = ranked,
+						Color = accent,
+						Width = 150,
+						LayoutOrder = 1,
+						OnActivated = function()
+							setRanked(true)
+						end,
+					}),
+					Casual = e(Common.Chip, {
+						Text = t("arena.play.casual"),
+						Active = not ranked,
+						Color = accent,
+						Width = 150,
+						LayoutOrder = 2,
+						OnActivated = function()
+							setRanked(false)
+						end,
+					}),
+				}),
+				Note = e(Label, {
+					Text = if blocked
+						then blocked
+						elseif queue then string.format(
+							t(
+								if waited >= queue.FillAfter
+									then "arena.queue.bots"
+									else "arena.queue.searching"
+							),
+							t("arena.mode." .. queue.Mode),
+							Format.clock(waited)
+						)
+						else t(if ranked then "arena.play.rankedNote" else "arena.play.casualNote"),
+					Font = Theme.Fonts.BodyBold,
+					TextSize = Theme.TextSize.Tiny,
+					TextColor3 = if blocked then Theme.Colors.Danger else Theme.Colors.CreamMuted,
+					XAlignment = Enum.TextXAlignment.Left,
+					YAlignment = Enum.TextYAlignment.Top,
+					Wrapped = true,
+					Size = UDim2.new(1, -210, 0, 56),
+					Position = UDim2.fromScale(0, 1),
+					AnchorPoint = Vector2.new(0, 1),
+				}),
+				Go = e(Button, {
+					Text = t(if queue then "arena.queue.leave" else "arena.queue.join"),
+					Icon = if queue then "Close" else "Arena",
+					Variant = if queue then "Secondary" else "Primary",
+					Size = UDim2.fromOffset(200, 56),
+					Position = UDim2.fromScale(1, 1),
+					AnchorPoint = Vector2.new(1, 1),
+					Disabled = (blocked ~= nil and not queue) or state.found ~= nil,
+					AutoSelect = true,
 					OnActivated = function()
-						setRanked(true)
+						if queue then
+							ArenaController.leave()
+						else
+							ArenaController.join(mode.Id, ranked)
+						end
 					end,
 				}),
-				Casual = e(Common.Chip, {
-					Text = t("arena.play.casual"),
-					Active = not ranked,
-					Color = accent,
-					Width = 170,
-					LayoutOrder = 2,
-					OnActivated = function()
-						setRanked(false)
-					end,
-				}),
-			}),
-			Note = e(Label, {
-				Text = if blocked
-					then blocked
-					elseif queue then string.format(
-						t(if waited >= queue.FillAfter then "arena.queue.bots" else "arena.queue.searching"),
-						t("arena.mode." .. queue.Mode),
-						Format.clock(waited)
-					)
-					else t(if ranked then "arena.play.rankedNote" else "arena.play.casualNote"),
-				Font = Theme.Fonts.BodyBold,
-				TextSize = Theme.TextSize.Tiny + 1,
-				TextColor3 = if blocked then Theme.Colors.Danger else Theme.Colors.CreamMuted,
-				XAlignment = Enum.TextXAlignment.Left,
-				Wrapped = true,
-				Size = UDim2.new(1, -250, 0, 62),
-				Position = UDim2.fromScale(0, 1),
-				AnchorPoint = Vector2.new(0, 1),
-			}),
-			Go = e(Button, {
-				Text = t(if queue then "arena.queue.leave" else "arena.queue.join"),
-				Icon = if queue then "Close" else "Arena",
-				Variant = if queue then "Secondary" else "Primary",
-				Size = UDim2.fromOffset(236, 62),
-				Position = UDim2.fromScale(1, 1),
-				AnchorPoint = Vector2.new(1, 1),
-				Disabled = (blocked ~= nil and not queue) or state.found ~= nil,
-				AutoSelect = true,
-				OnActivated = function()
-					if queue then
-						ArenaController.leave()
-					else
-						ArenaController.join(modeId, ranked)
-					end
-				end,
 			}),
 		}),
 	})
@@ -351,7 +436,8 @@ local function PrivateTab(props: { State: ArenaController.State })
 		modes[def.Id] = e(Common.Chip, {
 			Text = t(def.NameKey),
 			Active = def.Id == modeId,
-			Color = Theme.Colors.Coral,
+			Color = (Theme.Colors :: any)[def.Accent] or Theme.Colors.Coral,
+			Width = 228,
 			LayoutOrder = index,
 			OnActivated = function()
 				setMode(def.Id)
@@ -372,18 +458,25 @@ local function PrivateTab(props: { State: ArenaController.State })
 		})
 	end
 
-	local function row(children: { [string]: any }, y: number)
+	local function row(children: { [string]: any }, y: number, height: number?)
 		return e("Frame", {
 			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 40),
+			Size = UDim2.new(1, 0, 0, height or 40),
 			Position = UDim2.fromOffset(0, y),
 		}, {
-			Layout = e("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-				SortOrder = Enum.SortOrder.LayoutOrder,
-				Padding = UDim.new(0, 8),
-			}),
+			-- (vier Modi: zwei Spalten)
+			Layout = if height
+				then e("UIGridLayout", {
+					CellSize = UDim2.fromOffset(228, 38),
+					CellPadding = UDim2.fromOffset(8, 6),
+					SortOrder = Enum.SortOrder.LayoutOrder,
+				})
+				else e("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+					SortOrder = Enum.SortOrder.LayoutOrder,
+					Padding = UDim.new(0, 8),
+				}),
 			Items = e(React.Fragment, nil, children),
 		})
 	end
@@ -413,8 +506,8 @@ local function PrivateTab(props: { State: ArenaController.State })
 				Size = UDim2.new(1, 0, 0, 44),
 				Position = UDim2.fromOffset(0, 34),
 			}),
-			Modes = row(modes, 90),
-			Maps = row(maps, 140),
+			Modes = row(modes, 84, 84),
+			Maps = row(maps, 176),
 			Bots = row({
 				Label = e(Common.Text, {
 					Text = string.format(t("arena.private.bots"), bots),
@@ -440,7 +533,7 @@ local function PrivateTab(props: { State: ArenaController.State })
 						setBots(math.min(mode.Players - 1, bots + 1))
 					end,
 				}),
-			}, 190),
+			}, 222),
 			Go = e(Button, {
 				Text = t("arena.private.start"),
 				Icon = "Arena",
@@ -541,6 +634,16 @@ local function ArenaMenu(props: Props)
 		if props.Visible then
 			ArenaController.refresh()
 		end
+		-- eigene Musik, solange das Menü offen ist (nur wenn nichts anderes übersteuert)
+		if not props.Visible or AudioController.getMusicOverride() ~= nil then
+			return
+		end
+		AudioController.setMusicOverride("MusicArenaMenu", 1.2)
+		return function()
+			if AudioController.getMusicOverride() == "MusicArenaMenu" then
+				AudioController.setMusicOverride(nil, 1.2)
+			end
+		end
 	end, { props.Visible })
 
 	local chips: { [string]: any } = {}
@@ -565,7 +668,7 @@ local function ArenaMenu(props: Props)
 			Size = UDim2.fromScale(1, 1),
 		})
 	elseif tab == "Play" then
-		body = e(PlayTab, { State = state })
+		body = e(PlayTab, { State = state, Visible = props.Visible })
 	elseif tab == "Season" then
 		body = e(ArenaTabs.Season, { State = state })
 	elseif tab == "Board" then

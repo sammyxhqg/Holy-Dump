@@ -1,8 +1,9 @@
 --!strict
 -- Einstieg eines neuen Spielers auf dem Client (Config.Onboarding, Config.Unlocks):
 --   * "Spielen" im Title Screen: wer noch kein Level geschafft hat, landet nicht in der
---     Sternwarte, sondern am Anfang der Weltkarte – dort spielt das Intro, und danach geht
---     es ohne weiteren Klick ins erste Level (beforePlay)
+--     Sternwarte, sondern am Anfang der Weltkarte – dort spielt die Eröffnung ("Opening",
+--     Client.Opening; wer noch das alte Intro gesehen hat, bekommt sie nicht nachgereicht), und
+--     aus ihrer Weißblende geht es ohne weiteren Klick ins erste Level (beforePlay)
 --   * die Runde mit Pip durch die Sternwarte: Pip fliegt voraus und sagt je Schritt einen
 --     Satz, eine Lichtsäule mit Sternenspur zeigt das Ziel, HUD-Knöpfe leuchten auf. Nichts
 --     wird gesperrt, die Kamera bleibt frei; "Überspringen" beendet die Runde sofort.
@@ -41,6 +42,8 @@ local TravelController = require(Shared.Client.Controllers.TravelController)
 local UnlockCore = require(Shared.Gameplay.UnlockCore)
 local Unlocks = require(Shared.Config.Unlocks)
 
+local Opening = require(script.Parent.Parent.Opening)
+
 local IslandController = require(script.Parent.IslandController)
 local MapController = require(script.Parent.MapController)
 local RaidController = require(script.Parent.RaidController)
@@ -58,7 +61,8 @@ export type State = {
 }
 
 local ATTRIBUTE = "SF_Onboarding"
-local INTRO = "Intro"
+-- die Szenen, mit denen das Spiel beginnt: die Eröffnung und das ältere Intro
+local INTROS = { Intro = true, Opening = true }
 local SINK_ACTION = "SF_LockedArea"
 
 local TICK = 0.2
@@ -254,10 +258,15 @@ local function beginFirstLevel()
 	end)
 end
 
+local function introSeen(): boolean
+	local seen = ProgressStore:get().snapshot.Cutscenes
+	return seen.Intro == true or seen.Opening == true
+end
+
 -- Auf der Karte angekommen: nach dem Intro (oder sofort, wenn es schon gesehen ist) geht es los
 local function afterArrival()
 	directStart = false
-	if ProgressStore:get().snapshot.Cutscenes[INTRO] then
+	if introSeen() then
 		beginFirstLevel()
 		return
 	end
@@ -272,10 +281,17 @@ local function afterArrival()
 end
 
 local function onIntroEnd(id: string)
-	if id == INTRO and awaitingIntro then
+	if INTROS[id] and awaitingIntro then
 		awaitingIntro = false
 		beginFirstLevel()
 	end
+end
+
+-- Die Eröffnung fragt vor ihrem Schluss, ob danach die Reise ins erste Level folgt (dann
+-- endet sie in einer Weißblende, aus der heraus die Reise beginnt – Opening.Finale)
+local function travelsAfterOpening(): boolean
+	local app = AppStore:get()
+	return awaitingIntro and app.phase == "Map" and app.travel == nil and isFresh()
 end
 
 -- Vom Play-Button aufgerufen, bevor der Übergang beginnt. Für einen neuen Spieler setzt der
@@ -842,6 +858,11 @@ function OnboardingController.start()
 	CutscenePlayer.Returning:Connect(onIntroEnd)
 	CutscenePlayer.Finished:Connect(function(id: string)
 		onIntroEnd(id)
+	end)
+	Opening.setTravelCheck(travelsAfterOpening)
+	-- mitten in der Weißblende der Eröffnung: schon jetzt ins erste Level aufbrechen
+	Opening.Finale:Connect(function()
+		onIntroEnd("Opening")
 	end)
 
 	task.spawn(function()

@@ -37,6 +37,7 @@ NEBULA_COLORS = [
 STAR_GAIN = 1.0
 NEBULA_GAIN = 1.0
 BAND_GAIN = 1.0
+STAR_SCALE = 1.0  # Größe der Sterne (kleiner = schärfer; Roblox zeigt die Skybox weich)
 CLOUD_GAIN = 0.0
 CLOUD_COLOR = np.array([1.0, 1.0, 1.0])
 BODY = "moon"  # "moon" | "sun" | "none"
@@ -82,6 +83,14 @@ PRESETS = {
         HORIZON_GLOW=[0.45, 0.95, 0.75], BELOW=[0.10, 0.22, 0.36],
         STAR_GAIN=1.3, NEBULA_GAIN=1.2, BAND_GAIN=1.2, CLOUD_GAIN=0.55, CLOUD_COLOR=[0.45, 1.0, 0.78],
         BODY="moon", BODY_COLOR=[0.92, 1.0, 0.96], BODY_HALO=[0.30, 0.70, 0.62], GAMMA=1.1,
+    ),
+    # Weltall (Arena Kometenjagd): kein Horizont, rundum Sterne, kräftige bunte Nebel und
+    # eine helle Milchstraße – die Sonne steht als Modell in der Map, nicht im Himmel
+    "cosmos": dict(
+        ZENITH=[0.035, 0.03, 0.12], MIDSKY=[0.035, 0.03, 0.12], HORIZON=[0.04, 0.035, 0.13],
+        HORIZON_GLOW=[0.0, 0.0, 0.0], BELOW=[0.035, 0.03, 0.12],
+        STAR_GAIN=1.25, STAR_SCALE=0.55, NEBULA_GAIN=4.2, BAND_GAIN=1.8, CLOUD_GAIN=0.0,
+        BODY="none", GAMMA=1.25,
     ),
 }
 
@@ -256,8 +265,9 @@ def render_face(name: str) -> Image.Image:
         gx, gy = np.meshgrid(np.arange(x0, x1), np.arange(y0, y1))
         d2 = (gx - x) ** 2 + (gy - y) ** 2
         bright = bright * STAR_GAIN
+        size = size * STAR_SCALE
         core = np.exp(-d2 / (size * 0.6) ** 2) * bright * 1.6
-        halo = np.exp(-d2 / (size * 2.2) ** 2) * bright * 0.25
+        halo = np.exp(-d2 / (size * 2.2) ** 2) * bright * 0.25 * STAR_SCALE
         img[y0:y1, x0:x1] += (core + halo)[..., None] * tint
         # Helle Sterne bekommen kleine Kreuz-Strahlen
         if bright > 0.75:

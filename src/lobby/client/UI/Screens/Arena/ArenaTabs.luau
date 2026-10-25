@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local React = require(ReplicatedStorage.Packages.React)
 local Shared = ReplicatedStorage.Shared
+local BadgeCore = require(Shared.Gameplay.BadgeCore)
 local Locale = require(Shared.Locale)
 local Config = require(Shared.Config.Arena)
 local Format = require(Shared.Util.Format)
@@ -54,6 +55,16 @@ local function owned(
 	t: (key: string) -> string
 ): { { Id: string, Name: string } }
 	local list = { { Id = "", Name = t("arena.cosmetic.none") } }
+	if slot == "Badge" then
+		-- Abzeichen über dem Kopf (BadgeCore): auch der Arena-Rang und – falls gerade
+		-- getragen – ein Erfolg (ausgesucht wird der im Logbuch)
+		table.insert(list, { Id = BadgeCore.Rank, Name = t("badge.rank") })
+		local current = state.selected.Badge or ""
+		local achievement = BadgeCore.achievementOf(current)
+		if achievement then
+			table.insert(list, { Id = current, Name = t("achievement." .. achievement) })
+		end
+	end
 	for _, cosmetic in Seasons.Cosmetics do
 		if cosmetic.Kind == slot and state.unlocked[cosmetic.Id] then
 			table.insert(list, { Id = cosmetic.Id, Name = t(cosmetic.NameKey) })
@@ -387,6 +398,7 @@ local function BoardTab(props: { State: ArenaController.State, Visible: boolean 
 			Text = t("arena.mode." .. id),
 			Active = id == mode,
 			Color = Theme.Colors.Violet,
+			Width = 156,
 			LayoutOrder = index,
 			OnActivated = function()
 				setMode(id)
@@ -408,7 +420,8 @@ local function BoardTab(props: { State: ArenaController.State, Visible: boolean 
 				Color = Theme.Colors.CreamMuted,
 				TextSize = Theme.TextSize.Tiny + 1,
 				Left = true,
-				Size = UDim2.fromOffset(420, 36),
+				Wrapped = true,
+				Size = UDim2.fromOffset(230, 40),
 				LayoutOrder = 10,
 			}),
 		}),

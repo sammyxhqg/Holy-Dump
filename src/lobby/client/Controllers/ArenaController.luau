@@ -167,6 +167,12 @@ local function onState(payload: { [string]: any })
 		ArenaController.Store:set({
 			seasonEnd = { Season = payload.Season, Rank = payload.Rank, Granted = payload.Granted or {} },
 		})
+	elseif kind == "OpenMenu" then
+		-- zurück aus der Arena mit "Modus wechseln": gleich das Arena-Menü
+		if AppStore:get().modal == nil then
+			AppStore:set({ modal = "Arena" })
+			send("Open")
+		end
 	elseif kind == "Leaver" then
 		ToastController.show("arena.leaver.penalty", tostring(payload.Points or 0))
 	elseif kind == "Error" and type(payload.Key) == "string" then

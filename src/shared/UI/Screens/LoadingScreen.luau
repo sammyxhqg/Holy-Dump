@@ -170,7 +170,7 @@ local function LoadingScreen(props: Props)
 	local special: string? = nil
 	local id = props.LevelId
 	if isLevel and not def and id then
-		local mode, map = string.match(id, "^arena:(%w+):(%w+)$")
+		local mode, map = string.match(id, "^arena:(%w+):([%w_]+)$")
 		if mode and map then
 			special = t("arena.mode." .. mode) .. " · " .. t("arena.map." .. map)
 		elseif string.sub(id, 1, 6) == "trial:" then

@@ -72,7 +72,10 @@ return table.freeze({
 	List = table.freeze(Ranks),
 	ById = table.freeze(byId),
 	-- Modi mit eigenem Rang (Zeitjagd hat nur Ranglisten pro Level)
-	Modes = table.freeze({ "Race", "LastStar", "Heist" }),
+	Modes = table.freeze({ "ConstellationWar", "CometChase", "Skyquake", "MoonBall" }),
+	-- Modi der ersten Arena (bis Spielstand-Version 8): ihr bester Stand wurde beim Umstieg auf
+	-- die Sternenarena 2.0 zum Startstand aller neuen Modi (Schema, Migration 8 -> 9)
+	LegacyModes = table.freeze({ "Race", "LastStar", "Heist" }),
 
 	DivisionPoints = 100, -- Rangpunkte pro Stufe
 	-- Aufstieg: wer eine Stufe erreicht, fällt nicht sofort wieder (so viele Punkte Polster)

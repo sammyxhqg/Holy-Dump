@@ -20,7 +20,10 @@ local useViewport = require(ReplicatedStorage.Shared.UI.Hooks.useViewport)
 
 local e = React.createElement
 
-local VERSION_TEXT = "v" .. require(ReplicatedStorage.Shared.Config.Version).Number
+-- (im Dev-Spiel mit "DEV" dahinter: so verwechselt man es nie mit dem echten Spiel)
+local VERSION_TEXT = "v"
+	.. require(ReplicatedStorage.Shared.Config.Version).Number
+	.. (if require(ReplicatedStorage.Shared.Config.Places).Environment == "Dev" then " · DEV" else "")
 -- Unterhalb dieser Canvas-Höhe (Referenz-Pixel) wird das kompakte Layout genutzt
 local COMPACT_HEIGHT = 600
 

@@ -34,9 +34,10 @@ end
 local Halloween = {
 	-- Hauptschalter
 	Enabled = true,
-	-- Zeitraum (UTC): 27. Oktober bis einschließlich 1. November 2026
-	From = utc(2026, 10, 27),
-	To = utc(2026, 11, 2),
+	-- Zeitraum (UTC): 27. Oktober 16:00 UTC (17:00 Uhr deutscher Zeit, 12 Uhr ET, 9 Uhr PT) bis
+	-- einschließlich 11. November 2026
+	From = utc(2026, 10, 27, 16),
+	To = utc(2026, 11, 12),
 
 	EventType = "Halloween", -- Config.Events.Types
 	Currency = "Pumpkin", -- Config.Events.Currencies ("Kürbislichter")
@@ -144,17 +145,61 @@ local Halloween = {
 	},
 
 	-- Stimmung der Sternwarte (lobby SeasonLookController): Farbschicht über dem Bild, Mond,
-	-- Bodennebel. Alles liegt in eigenen Schichten und verschwindet spurlos.
+	-- Himmel, Bodennebel, Glut, Laternenfarben, Geisterlichter, Grusellas Rundflug und
+	-- Geräusche. Alles liegt in eigenen Schichten und verschwindet spurlos.
 	Look = {
-		Tint = rgb(228, 210, 255),
-		Brightness = -0.03,
-		Contrast = 0.03,
-		Saturation = 0.05,
-		Moon = rgb(255, 150, 60),
-		MoonSize = 170,
-		FogColor = rgb(170, 130, 230),
-		FogZones = 6, -- Nebelfelder rund um die Wiese (auf "Niedrig" keine)
-		FogRate = 1.2, -- Schwaden je Sekunde und Feld
+		Tint = rgb(218, 200, 255),
+		Brightness = -0.04,
+		Contrast = 0.07,
+		Saturation = 0.1,
+		Moon = rgb(255, 140, 50),
+		MoonSize = 190,
+		-- Himmel aus tools/gen_sky.py ("hollow": violette Nacht mit Kürbismond an der Stelle des
+		-- gemalten Monds der Sternwarte); nil = der Nachthimmel bleibt
+		Sky = "hollow" :: string?,
+		FogColor = rgb(160, 120, 228),
+		FogZones = 8, -- Nebelfelder rund um die Wiese (auf "Niedrig" keine)
+		FogRate = 1.4, -- Schwaden je Sekunde und Feld
+		Embers = 6, -- Felder mit aufsteigender Glut (auf "Niedrig" keine)
+		EmberRate = 2.5, -- Funken je Sekunde und Feld
+		EmberColor = rgb(255, 160, 70),
+		-- die Laternen der Sternwarte leuchten abwechselnd in diesen Farben
+		LampColors = { rgb(255, 146, 52), rgb(186, 130, 255) },
+		-- Nachtfarben der festen Einrichtung (workspace.Lobby.Dressing): Name des Mesh-Teils
+		-- (= Token) bzw. "Modell/Teil" -> Farbe. Bemalte Teile werden damit eingefärbt (Weiß =
+		-- unverändert): grünes Laub wird violett-blau, die Wiese gedämpft, Sternblumen orange.
+		Recolor = {
+			HubLeaf = rgb(165, 135, 215),
+			HubLeafTeal = rgb(160, 135, 225),
+			HubLeafPink = rgb(205, 140, 255),
+			HubGrass = rgb(200, 175, 235),
+			HubGrassRim = rgb(200, 175, 235),
+			["StarFlower/Leaf"] = rgb(165, 135, 215),
+			["StarFlower/Petal"] = rgb(255, 140, 40),
+			-- Wimpelketten über der Gasse in Kürbisorange und Violett
+			["HubBunting/HubClothCream"] = rgb(255, 150, 60),
+			["HubBunting/HubClothBlue"] = rgb(205, 150, 255),
+			["HubBunting/HubClothRed"] = rgb(255, 170, 90),
+			-- die leuchtenden Sternfrüchte der Bäume glühen wie kleine Kürbislaternen
+			["HubTreeOak/Glow"] = rgb(255, 150, 60),
+			["HubTreeTeal/Glow"] = rgb(255, 150, 60),
+			["HubTreeBlossom/Glow"] = rgb(255, 150, 60),
+		} :: { [string]: Color3 },
+		-- Geisterlichter, die über den Himmel ziehen: Sekunden dazwischen (von, bis), Farben
+		Wisps = { 14, 30 },
+		WispColors = { rgb(214, 196, 255), rgb(180, 255, 190), rgb(255, 196, 120) },
+		-- Grusellas Rundflug um die Sternwarte (nicht auf "Niedrig", nie während eines Moments)
+		Flyby = {
+			Every = { 150, 240 }, -- Sekunden zwischen zwei Runden (von, bis)
+			First = 45, -- Sekunden bis zur ersten Runde
+			Time = 24, -- Dauer eines Flugs
+			Height = 42, -- Flughöhe über der Wiese
+			Radius = 74, -- Abstand zur Sternwarte
+			Scale = 2.4,
+		},
+		-- Geräusche: Eule in der Ferne, Gekicher bei einem nahen Gespenst (Sekunden dazwischen)
+		Owl = { 24, 50 },
+		Giggle = { 26, 55 },
 	},
 }
 

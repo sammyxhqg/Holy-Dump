@@ -5,6 +5,7 @@
 -- (Modes/<Modus>.luau), aufgefüllt wird mit Bots (BotService).
 --
 -- Ablauf: Warten auf die angekündigten Spieler → Vorstellung → Countdown → Runde →
+-- Standbild → Wiederholung des besten Moments (Highlight.luau, falls es einen gab) →
 -- Siegerehrung → Ergebnis → zurück in die Lobby vor das Arena-Tor.
 --
 -- Was hier entschieden wird (und nirgends sonst): Zeiten und Platzierungen, Treffer des
@@ -28,6 +29,7 @@ local Movement = require(Shared.Config.Movement)
 local Net = require(Shared.Net)
 local Places = require(Shared.Config.Places)
 local RankCore = require(Shared.Gameplay.RankCore)
+local Pass = require(Shared.Config.Pass)
 local Seasons = require(Shared.Config.Seasons)
 
 local SharedServer = ServerScriptService:WaitForChild("Shared")
@@ -44,6 +46,7 @@ local ConstellationService = require(GameServices.ConstellationService)
 local LevelService = require(GameServices.LevelService)
 
 local BotService = require(script.Parent.BotService)
+local Highlight = require(script.Parent.Highlight)
 local Nav = require(script.Parent.Nav)
 local Types = require(script.Parent.Types)
 
@@ -82,6 +85,13 @@ local results: { [Player]: { [string]: any } } = {}
 -- Ergebnis für Zuschauer (zu spät angekommen): nur die Tabelle, ohne eigene Wertung
 local spectatorResult: { [string]: any }? = nil
 local startRequested = false
+-- Spieler, deren Ladebildschirm schon weg ist (ArenaAction "Ready")
+local ready: { [Player]: boolean } = {}
+
+-- (weiter unten definiert, die Match-Tabelle braucht sie schon)
+local pushMember: (member: Types.Member, direction: Vector3, speed: number?, lift: number?, stun: number?) -> ()
+local eliminate: (member: Types.Member, reason: string?) -> ()
+local memberOfModel: (model: Instance) -> Types.Member?
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -145,7 +155,7 @@ local function loadDescriptor(): Descriptor?
 end
 
 local function parse(id: string): (Config.ModeDef?, Config.MapDef?)
-	local modeId, mapId = string.match(id, "^arena:(%w+):(%w+)$")
+	local modeId, mapId = string.match(id, "^arena:(%w+):([%w_]+)$")
 	local mode = modeId and Config.ModeById[modeId]
 	local map = mapId and Config.MapById[mapId]
 	if mode and map and map.Mode == mode.Id then
@@ -276,12 +286,94 @@ local function event(kind: string, data: { [string]: any }?)
 		payload[key] = value
 	end
 	broadcast(payload)
+	-- jeder Moment der Runde ist ein Kandidat für die Wiederholung
+	local current = match
+	if current then
+		Highlight.consider(current, rules, kind, data)
+	end
+end
+
+-- Moment ohne Feed-Event für die Wiederholung (vom Modus bewertet)
+local function highlight(kind: string, data: { [string]: any }?, score: number)
+	local current = match
+	if current and type(score) == "number" then
+		Highlight.consider(current, rules, kind, data, score)
+	end
+end
+
+-- Nachricht nur für den Client-Modus (kein Feed); member = nur an ihn
+local function message(kind: string, data: { [string]: any }?, member: Types.Member?)
+	local payload: { [string]: any } = { Type = "ModeMsg", Kind = kind }
+	for key, value in data or {} do
+		payload[key] = value
+	end
+	if member then
+		if member.Player then
+			send(member.Player, payload)
+		end
+	else
+		broadcast(payload)
+	end
+end
+
+-- Schneller Stand über das unzuverlässige Remote (ein verlorenes Paket ersetzt das nächste)
+local function stream(kind: string, data: { [string]: any }, member: Types.Member?)
+	local remote = Net.unreliable(Net.Events.ArenaFast)
+	local payload: { [string]: any } = { Kind = kind }
+	for key, value in data do
+		payload[key] = value
+	end
+	if member then
+		if member.Player then
+			remote:FireClient(member.Player, payload)
+		end
+	else
+		remote:FireAllClients(payload)
+	end
+end
+
+local function banner(key: string, args: { [string]: any }?, style: Types.BannerStyle?, member: Types.Member?)
+	local payload = { Type = "Banner", Key = key, Args = args, Style = style }
+	if member then
+		if member.Player then
+			send(member.Player, payload)
+		end
+	else
+		broadcast(payload)
+	end
+end
+
+-- Anzeige-Extras eines Mitglieds für den Versus-Screen: Rang im Modus, erstes Sternwesen
+local function extras(current: Types.Match, member: Types.Member): (string?, string?)
+	local player = member.Player
+	local data = player and DataService.get(player)
+	if not data then
+		return nil, nil
+	end
+	local rank: string? = nil
+	local state = data.Arena.Modes[current.Mode.Id]
+	if state then
+		local standing = RankCore.standing(state)
+		if standing.Ranked then
+			rank = `{standing.Rank}:{standing.Division}`
+		end
+	end
+	local creature: string? = nil
+	for _, id in data.Equipped do
+		local owned = id ~= "" and data.Creatures[id]
+		if owned then
+			creature = owned.Kind
+			break
+		end
+	end
+	return rank, creature
 end
 
 -- Kurzfassung aller Teilnehmer für die Clients
 local function roster(current: Types.Match): { { [string]: any } }
 	local list = {}
 	for _, member in current.Members do
+		local rank, creature = extras(current, member)
 		table.insert(list, {
 			Id = member.Id,
 			Name = member.Name,
@@ -290,6 +382,9 @@ local function roster(current: Types.Match): { { [string]: any } }
 			Slot = member.Slot,
 			Left = member.Left,
 			Out = member.Out,
+			UserId = if member.Bot then nil else member.Id,
+			Rank = rank,
+			Creature = creature,
 		})
 	end
 	return list
@@ -306,6 +401,7 @@ local function matchPayload(current: Types.Match, player: Player): { [string]: a
 		State = current.State,
 		GoAt = current.GoAt,
 		EndAt = current.EndAt,
+		Overtime = current.Overtime,
 		You = player.UserId,
 		Podium = podium,
 		Host = descriptor and descriptor.Host,
@@ -372,6 +468,7 @@ local function build(id: string): Model?
 		State = "Waiting",
 		GoAt = math.huge,
 		EndAt = math.huge,
+		Overtime = false,
 		Random = Random.new(),
 		send = broadcast,
 		sendTo = function(member: Types.Member, payload: { [string]: any })
@@ -380,6 +477,26 @@ local function build(id: string): Model?
 			end
 		end,
 		event = event,
+		message = message,
+		stream = stream,
+		highlight = highlight,
+		banner = banner,
+		push = function(
+			member: Types.Member,
+			direction: Vector3,
+			speed: number?,
+			lift: number?,
+			stun: number?
+		)
+			pushMember(member, direction, speed, lift, stun)
+		end,
+		eliminate = function(member: Types.Member, reason: string?)
+			eliminate(member, reason)
+		end,
+		memberOf = function(instance: Instance): Types.Member?
+			return memberOfModel(instance)
+		end,
+		now = now,
 		positionOf = positionOf,
 		place = place,
 		stand = stand,
@@ -436,8 +553,13 @@ local function spawnBots(current: Types.Match, count: number)
 		local member = addMember(current, id, names[(index - 1) % #names + 1], smallerTeam(current))
 		member.Present = true
 		local cframe = active.spawn(member)
-		member.Bot =
-			BotService.create(id, member.Name, current.BotLevel, cframe - Vector3.new(0, STAND_HEIGHT, 0))
+		member.Bot = BotService.create(
+			id,
+			member.Name,
+			current.BotLevel,
+			cframe - Vector3.new(0, STAND_HEIGHT, 0),
+			if current.Mode.TeamSize > 0 then member.Team else nil
+		)
 		local start = Nav.nearest(current.Graph, member.Bot.Position)
 		if start then
 			member.Bot.Node = start.Id
@@ -449,17 +571,45 @@ end
 -- Treffer, Ausscheiden, Verlassen
 ---------------------------------------------------------------------------
 
-local function memberOfModel(model: Instance): Types.Member?
+-- Figur (oder ein Teil davon) -> Mitglied
+function memberOfModel(instance: Instance): Types.Member?
 	local current = match
 	if not current then
 		return nil
 	end
-	local player = Players:GetPlayerFromCharacter(model)
-	if player then
-		return current.ById[player.UserId]
+	local model = if instance:IsA("Model") then instance else instance:FindFirstAncestorOfClass("Model")
+	while model do
+		local player = Players:GetPlayerFromCharacter(model)
+		if player then
+			return current.ById[player.UserId]
+		end
+		local botId = model:GetAttribute("BotId")
+		if type(botId) == "number" then
+			return current.ById[botId]
+		end
+		model = model:FindFirstAncestorOfClass("Model")
 	end
-	local botId = model:GetAttribute("BotId")
-	return if type(botId) == "number" then current.ById[botId] else nil
+	return nil
+end
+
+-- Stoß für Spieler und Bots gleich (der Client besitzt die Physik seiner Figur)
+function pushMember(member: Types.Member, direction: Vector3, speed: number?, lift: number?, stun: number?)
+	local flat = Vector3.new(direction.X, 0, direction.Z)
+	if flat.Magnitude < 0.01 then
+		flat = Vector3.new(0, 0, -1)
+	end
+	local strength = speed or Config.Push.Speed
+	local up = lift or Config.Push.Lift
+	member.Data.PushedAt = os.clock()
+	if member.Bot then
+		BotService.push(member.Bot, flat, strength, up, stun)
+	elseif member.Player then
+		send(member.Player, {
+			Type = "Push",
+			Velocity = flat.Unit * strength + Vector3.new(0, up, 0),
+			Stun = stun or Config.Push.Stun,
+		})
+	end
 end
 
 local function onHit(model: Model, casterId: number, direction: Vector3)
@@ -490,20 +640,7 @@ local function onHit(model: Model, casterId: number, direction: Vector3)
 		return
 	end
 	victim.Protected = clock + Config.Push.SelfProtect
-	victim.Data.PushedAt = clock
-	local flat = Vector3.new(direction.X, 0, direction.Z)
-	if flat.Magnitude < 0.01 then
-		flat = Vector3.new(0, 0, -1)
-	end
-	if victim.Bot then
-		BotService.push(victim.Bot, flat)
-	elseif victim.Player then
-		send(victim.Player, {
-			Type = "Push",
-			Velocity = flat.Unit * Config.Push.Speed + Vector3.new(0, Config.Push.Lift, 0),
-			Stun = Config.Push.Stun,
-		})
-	end
+	pushMember(victim, direction)
 	active.hit(attacker, victim)
 	event("Hit", { Id = victim.Id, By = casterId })
 	-- Meldung für Aufgaben: nur echte Spieler, nicht in privaten Runden (dort ließe es sich absprechen)
@@ -535,6 +672,34 @@ local function standCFrame(): CFrame
 	end
 	nextStand = nextStand % #stands + 1
 	return stands[nextStand]
+end
+
+-- Ausscheiden (gefallen ohne Wiedereinstieg oder vom Modus entschieden): Rules.out sagt,
+-- wohin – sonst auf die Tribüne. Doppelte Aufrufe tun nichts.
+function eliminate(member: Types.Member, reason: string?)
+	local current, active = match, rules
+	if not current or not active or member.Out or member.Left then
+		return
+	end
+	member.Out = true
+	event("Out", { Id = member.Id, Reason = reason })
+	local out = active.out
+	local spot = if out then out(member) else nil
+	if member.Bot then
+		if spot then
+			place(member, spot)
+		else
+			BotService.remove(member.Bot)
+		end
+	elseif member.Player then
+		local player = member.Player
+		member.Data.PlacedAt = os.clock()
+		task.defer(function()
+			if player.Parent then
+				LevelService.place(player, spot or standCFrame(), if spot then nil else { Spectate = true })
+			end
+		end)
+	end
 end
 
 -- Ein Spieler verlässt das Match (Menü, Verbindungsabbruch, Inaktivität)
@@ -598,7 +763,13 @@ local function leave(member: Types.Member, reason: string)
 		)
 		bot.Present = true
 		local cframe = active.spawn(bot)
-		bot.Bot = BotService.create(id, bot.Name, current.BotLevel, cframe - Vector3.new(0, STAND_HEIGHT, 0))
+		bot.Bot = BotService.create(
+			id,
+			bot.Name,
+			current.BotLevel,
+			cframe - Vector3.new(0, STAND_HEIGHT, 0),
+			bot.Team
+		)
 		local start = Nav.nearest(current.Graph, bot.Bot.Position)
 		if start then
 			bot.Bot.Node = start.Id
@@ -655,8 +826,8 @@ end
 
 local function guard(current: Types.Match, interval: number)
 	local clock = os.clock()
-	local limit = math.max(Movement.SprintSpeed * Config.LastStar.BoostSpeed, Movement.LongJumpSpeed)
-		* Config.AntiCheat.SpeedSlack
+	local walking = math.max(Movement.SprintSpeed, Movement.LongJumpSpeed) * Config.AntiCheat.SpeedSlack
+	local custom = rules and rules.speedLimit
 	for _, member in current.Members do
 		local player = member.Player
 		if not player or member.Left or member.Out or member.Invalid then
@@ -680,8 +851,14 @@ local function guard(current: Types.Match, interval: number)
 		end
 		local delta = root.Position - last
 		local flat = Vector3.new(delta.X, 0, delta.Z).Magnitude
+		-- der Modus kann mehr Tempo erlauben (Kometenflug); der Positionssprung wächst mit
+		local own = if custom then custom(member) else nil
+		local limit = if own then math.max(walking, own * Config.AntiCheat.SpeedSlack) else walking
+		local teleport = if own
+			then math.max(Config.AntiCheat.Teleport, own * interval * 1.3)
+			else Config.AntiCheat.Teleport
 		local strike = false
-		if flat > Config.AntiCheat.Teleport then
+		if flat > teleport then
 			strike = true
 		elseif flat / interval > limit + Config.AntiCheat.BoostSlack * 0.25 then
 			-- erst zwei zu schnelle Messungen hintereinander zählen
@@ -711,10 +888,15 @@ local function watchAfk(current: Types.Match)
 		return
 	end
 	local clock = os.clock()
+	local active = rules and rules.active
 	for _, member in current.Members do
 		local player = member.Player
 		if not player or member.Left or member.Out then
 			continue
+		end
+		-- der Modus kann sagen, dass jemand auch ohne Eingabe mitspielt
+		if active and active(member) then
+			member.LastInput = clock
 		end
 		local idle = clock - member.LastInput
 		if idle > Config.Afk.Kick then
@@ -735,7 +917,58 @@ end
 -- Wertung
 ---------------------------------------------------------------------------
 
-local function settle(current: Types.Match, standings: { Types.Standing }): { { [string]: any } }
+-- Bester Spieler fürs Rampenlicht: was der Modus sagt – sonst aus der Siegerseite der mit
+-- den meisten Punkten (Detail.Points), bei Gleichstand der Wertung nach der Erste
+local function mvpOf(current: Types.Match, standings: { Types.Standing }): { [string]: any }?
+	local chosen: Types.Mvp? = nil
+	local custom = rules and rules.mvp
+	if custom then
+		local ok, value = pcall(custom)
+		if ok and type(value) == "table" and value.Member then
+			chosen = value
+		end
+	end
+	if not chosen then
+		local best: Types.Standing? = nil
+		for _, standing in standings do
+			if standing.Member.Left then
+				continue
+			end
+			if best and standing.Score < best.Score then
+				break -- (die Wertung ist sortiert: weiter hinten steht niemand von der Siegerseite)
+			end
+			local points = tonumber(standing.Detail.Points) or 0
+			if not best or points > (tonumber(best.Detail.Points) or 0) then
+				best = standing
+			end
+		end
+		if best then
+			chosen = {
+				Member = best.Member,
+				Stat = `arena.{current.Mode.Id}.mvp`,
+				Value = tonumber(best.Detail.Points) or 0,
+			}
+		end
+	end
+	if not chosen then
+		return nil
+	end
+	local member = chosen.Member
+	return {
+		Id = member.Id,
+		Name = member.Name,
+		Team = member.Team,
+		Bot = member.Bot ~= nil,
+		Stat = chosen.Stat,
+		Value = chosen.Value,
+	}
+end
+
+local function settle(
+	current: Types.Match,
+	standings: { Types.Standing },
+	mvp: { [string]: any }?
+): { { [string]: any } }
 	local total = #standings
 	local human = 0
 	local ratingSum = 0
@@ -791,6 +1024,8 @@ local function settle(current: Types.Match, standings: { Types.Standing }): { { 
 			Invalid = member.Invalid,
 			Weight = weight,
 			Stardust = 0,
+			Mvp = mvp,
+			Pass = 0,
 		}
 		local change: RankCore.Change? = nil
 		local capsule = false
@@ -850,6 +1085,8 @@ local function settle(current: Types.Match, standings: { Types.Standing }): { { 
 				if won then
 					Progress.report(player, "ArenaWin", 1, current.Mode.Id)
 				end
+				-- Sternenpass-Punkte fürs Anzeigen (ohne Tagesgrenze gerechnet)
+				result.Pass = (Pass.Sources.ArenaMatch or 0) + (if won then Pass.Sources.ArenaWin or 0 else 0)
 			end
 		end
 		local applied = change
@@ -946,7 +1183,8 @@ local function run(current: Types.Match)
 				end
 			end
 			if
-				present >= 1 and (startRequested or os.clock() >= deadline or present >= current.Mode.Players)
+				present >= 1
+				and (startRequested or os.clock() >= deadline or present >= current.Mode.Players)
 			then
 				break
 			end
@@ -972,21 +1210,47 @@ local function run(current: Types.Match)
 	local missing = current.Mode.Players - humans(current, true)
 	spawnBots(current, math.max(desc.Bots, if current.Private then 0 else missing))
 
-	-- Vorstellung
+	-- bis alle den Ladebildschirm hinter sich haben (höchstens ReadyWait Sekunden)
+	local readyBy = os.clock() + Config.Match.ReadyWait
+	while match == current and os.clock() < readyBy do
+		local waiting = false
+		for _, member in current.Members do
+			if member.Player and not member.Left and not ready[member.Player] then
+				waiting = true
+				break
+			end
+		end
+		if not waiting then
+			break
+		end
+		task.wait(0.2)
+	end
+	if match ~= current then
+		return
+	end
+
+	-- Vorstellung: Kamerafahrt mit Titelkarte, dann Versus-Screen (alles auf dem Client)
+	local function toSpawns()
+		for _, member in current.Members do
+			if member.Player and member.Present and not member.Left and not member.Bot then
+				member.Data.PlacedAt = os.clock()
+				place(member, active.spawn(member))
+			end
+		end
+	end
 	current.State = "Intro"
+	toSpawns()
 	for _, player in Players:GetPlayers() do
 		send(player, matchPayload(current, player))
 	end
-	broadcast({ Type = "Intro", Until = now() + Config.Match.Intro })
+	broadcast({ Type = "Intro", Until = now() + Config.Match.Intro, Flight = Config.Match.Flight })
 	task.wait(Config.Match.Intro)
+	if match ~= current then
+		return
+	end
 
 	-- alle zurück auf ihren Startplatz (wer beim Warten herumlief, hat keinen Vorsprung)
-	for _, member in current.Members do
-		if member.Player and member.Present and not member.Left and not member.Bot then
-			member.Data.PlacedAt = os.clock()
-			place(member, active.spawn(member))
-		end
-	end
+	toSpawns()
 
 	-- Countdown
 	current.State = "Countdown"
@@ -1015,7 +1279,22 @@ local function run(current: Types.Match)
 
 	local sinceState, sinceGuard = 0, 0
 	local sinceSent, lastSignature = 0, nil :: string?
-	while match == current and not active.done() and humans(current, true) > 0 do
+	local overtimeAsked = false
+	while match == current and humans(current, true) > 0 do
+		-- Zeit um: der Modus darf einmal verlängern (Gleichstand → Verlängerung)
+		if not overtimeAsked and now() >= current.EndAt then
+			overtimeAsked = true
+			local overtime = active.overtime
+			local extra = if overtime then overtime() else nil
+			if type(extra) == "number" and extra > 0 then
+				current.Overtime = true
+				current.EndAt = now() + extra
+				broadcast({ Type = "Overtime", EndAt = current.EndAt })
+			end
+		end
+		if active.done() then
+			break
+		end
 		local dt = RunService.Heartbeat:Wait()
 		active.step(dt)
 		BotService.step(dt, current.Graph, current.Level, voidHeight, active.brain)
@@ -1026,7 +1305,7 @@ local function run(current: Types.Match)
 			sinceState = 0
 			local payload = active.state()
 			payload.Type = "Mode"
-			-- unverändert (z. B. niemand ausgeschieden, kein Stern bewegt): nicht noch einmal
+			-- unverändert (z. B. niemand ausgeschieden, nichts bewegt): nicht noch einmal
 			local ok, signature = pcall(HttpService.JSONEncode, HttpService, payload)
 			if not ok or signature ~= lastSignature or sinceSent >= STATE_RESEND then
 				lastSignature = if ok then signature else nil
@@ -1044,11 +1323,16 @@ local function run(current: Types.Match)
 		return
 	end
 
-	-- Siegerehrung: erst werten und speichern, dann feiern
-	current.State = "Podium"
+	-- Ende: erst werten und speichern, dann feiern. Der letzte Stand geht noch einmal raus
+	-- (das Standbild zeigt ihn), dann Standbild mit "Zeit!"/"Sieg!"
+	current.State = "Ending"
 	BotService.setFrozen(true)
+	local final = active.state()
+	final.Type = "Mode"
+	broadcast(final)
 	local standings = active.standings()
-	local list = settle(current, standings)
+	local mvp = mvpOf(current, standings)
+	local list = settle(current, standings, mvp)
 	spectatorResult = {
 		Type = "Result",
 		Spectator = true,
@@ -1061,20 +1345,52 @@ local function run(current: Types.Match)
 		Won = false,
 		Standings = list,
 		Stardust = 0,
+		Mvp = mvp,
 	}
-	local top = ceremony(current, standings)
-	local photo = false
-	local first, second = standings[1], standings[2]
-	if first and second and first.Detail.Time and second.Detail.Time then
-		photo = math.abs(second.Detail.Time - first.Detail.Time) <= Config.Match.PhotoFinish
+	local first = standings[1]
+	local team = current.Mode.TeamSize > 0
+	local draw = team and first ~= nil and first.Score == 0.5
+	broadcast({
+		Type = "End",
+		Draw = draw,
+		-- Team-Modi: Siegerteam; jeder für sich: der Erste
+		Team = if team and first and not draw then first.Member.Team else 0,
+		Winner = if first and not draw then first.Member.Id else nil,
+		TimeUp = now() >= current.EndAt - 0.05,
+		Until = now() + Config.Match.Freeze,
+	})
+	task.wait(Config.Match.Freeze)
+	if match ~= current then
+		return
 	end
+
+	-- Wiederholung des besten Moments (spielen die Clients aus ihrer Aufnahme ab); im
+	-- Ergebnis geht er mit, für "Highlight ansehen"
+	local best = Highlight.best(current)
+	if best then
+		for _, result in results do
+			result.Highlight = best
+		end
+		if spectatorResult then
+			spectatorResult.Highlight = best
+		end
+		current.State = "Replay"
+		broadcast({ Type = "Replay", Highlight = best, Until = now() + Config.Match.Replay })
+		task.wait(Config.Match.Replay)
+		if match ~= current then
+			return
+		end
+	end
+
+	-- Siegerehrung mit MVP-Karte
+	current.State = "Podium"
+	local top = ceremony(current, standings)
 	broadcast({
 		Type = "Podium",
 		Top = top,
 		Podium = podium,
-		Photo = photo,
-		-- Sternraub: Unentschieden (beide Teams gleich viele Sterne)
-		Draw = current.Mode.TeamSize > 0 and first ~= nil and first.Score == 0.5,
+		Draw = draw,
+		Mvp = mvp,
 		Until = now() + Config.Match.Podium,
 	})
 	task.wait(Config.Match.Podium)
@@ -1160,14 +1476,8 @@ local Special: LevelService.Special = {
 		end
 		local cframe = active.died(member, reason)
 		if not cframe then
-			member.Out = true
-			event("Out", { Id = member.Id })
-			-- Ausgeschiedene schauen von der Tribüne zu
-			task.defer(function()
-				if player.Parent then
-					LevelService.place(player, standCFrame(), { Spectate = true })
-				end
-			end)
+			-- ausgeschieden: auf die Tribüne oder wohin der Modus will (Geist)
+			eliminate(member, reason)
 		end
 		return cframe
 	end,
@@ -1178,14 +1488,16 @@ local Special: LevelService.Special = {
 		if not member or not active or not current or current.State ~= "Playing" then
 			return false
 		end
-		return active.checkpoint(member, order, part)
+		local checkpoint = active.checkpoint
+		return checkpoint ~= nil and checkpoint(member, order, part)
 	end,
 	goal = function(player: Player, _part: BasePart)
 		local member = memberOf(player)
 		local active = rules
 		local current = match
-		if member and active and current and current.State == "Playing" then
-			active.goal(member)
+		local goal = active and active.goal
+		if member and goal and current and current.State == "Playing" then
+			goal(member)
 		end
 	end,
 	action = function(player: Player, action: string): boolean
@@ -1202,7 +1514,45 @@ local Special: LevelService.Special = {
 	end,
 }
 
+-- Absicht für den Modus vom Client (ctx.intent): nur Mitglieder, die noch dabei sind; was
+-- erlaubt ist, prüft der Modus
+local function onIntent(player: Player, kind: unknown, data: unknown)
+	local current, active = match, rules
+	local member = memberOf(player)
+	if not current or not active or not member or member.Left or type(kind) ~= "string" or #kind > 32 then
+		return
+	end
+	local intent = active.intent
+	if not intent then
+		return
+	end
+	member.LastInput = os.clock()
+	local ok, err = pcall(intent, member, kind, if type(data) == "table" then data else nil)
+	if not ok then
+		warn(`[ArenaService] Absicht {kind} von {player.Name}: {err}`)
+	end
+end
+
+-- Jeder Sternenschuss im Match (Spieler und Bots) für Ziele, die keine Figuren sind
+local function onShot(casterId: number, tip: Vector3, direction: Vector3, range: number)
+	local current, active = match, rules
+	local shot = active and active.shot
+	if not current or not shot or current.State ~= "Playing" then
+		return
+	end
+	local attacker = current.ById[casterId]
+	if not attacker or attacker.Left or attacker.Out then
+		return
+	end
+	shot(attacker, tip, direction, range)
+end
+
 local function onAction(player: Player, action: unknown)
+	if action == "Ready" then
+		-- (kann vor dem Aufbau des Matches kommen)
+		ready[player] = true
+		return
+	end
 	local member = memberOf(player)
 	local current = match
 	if not current then
@@ -1224,12 +1574,14 @@ local function onAction(player: Player, action: unknown)
 		if result and current.State == "Results" then
 			send(player, result)
 		end
-	elseif action == "Again" or action == "Lobby" then
+	elseif action == "Again" or action == "Lobby" or action == "Menu" then
 		if current.State ~= "Results" then
 			return
 		end
+		-- Nochmal: gleich wieder anstellen; Modus wechseln: das Arena-Menü öffnet sich
 		local requeue = if action == "Again" and not current.Private
 			then `{current.Mode.Id}:{if current.Ranked then "R" else "U"}`
+			elseif action == "Menu" then "Menu"
 			else nil
 		task.spawn(toLobby, { player }, requeue)
 	end
@@ -1244,6 +1596,7 @@ function ArenaService.start()
 		ArrowCooldown = Config.Push.ArrowCooldown,
 	})
 	ConstellationService.VersusHit:Connect(onHit)
+	ConstellationService.VersusShot:Connect(onShot)
 	LevelService.setSpecial(Special)
 	LevelService.LevelLoaded:Connect(function(level)
 		local current = match
@@ -1258,8 +1611,10 @@ function ArenaService.start()
 			member.Player = nil
 		end
 		results[player] = nil
+		ready[player] = nil
 	end)
 	Net.on(Net.Events.ArenaAction, onAction)
+	Net.on(Net.Events.ArenaIntent, onIntent)
 end
 
 return ArenaService

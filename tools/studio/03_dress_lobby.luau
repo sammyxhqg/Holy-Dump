@@ -1430,13 +1430,563 @@ end
 -- den Zugängen der Bereiche; der Astbogen über der Marktgasse; Laternenpfähle an den Wegen;
 -- Vogelscheuchen und Kürbis-Grüppchen auf der Wiese; Banner; der Kessel bei der
 -- Sternschmiede; Fledermaus-Schwärme in der Luft (Tag SF_HwBats, bewegt der Client);
--- Spinnweben an den Toren. Wege, Plätze und die Bereiche bleiben frei: alles steht auf der
+-- Spinnweben an den Toren; dazu die Szenen aus dressScenes (Riesenkürbis, Kutsche, Hexenmarkt,
+-- Kürbisfeld, Gruselwäldchen, Sternsteine, Girlanden, Gespenster – Assets aus
+-- build_halloween_lobby_a/b/c.py und Hollow…-Requisiten, die im Lobby-Place importiert sein
+-- müssen: 11_import_batch.luau mit KnownFile). Wege, Plätze und die Bereiche bleiben frei: alles steht auf der
 -- Wiese (isFree) und nur dort, wo in der Lobby nichts anderes steht (Bau NACH Dresser.build
 -- und 09_build_collection ausführen) – was keinen Platz findet, entfällt.
 -- Dazu unsichtbare Marken (Tag SF_HwLightSpot) auf den Wegen: dort lässt der Server die
 -- Kürbislichter zum Einsammeln erscheinen (PumpkinLightService).
 -- Fehlt ein Asset, wird es ausgelassen und am Ende genannt.
 --
+-- Szenen der Kürbisnacht (zweiter Teil von Dresser.halloween): Assets aus
+-- build_halloween_lobby_a/b/c.py (HwGiantJack, HwPumpkinCoach, HwWitchStall, HwCrookedTree,
+-- Girlanden, Gespenster, Eule, Katze, Spinnen …) und Requisiten des Laternentals (Hollow…,
+-- build_hollow_*.py; im Lobby-Place mit KnownFile importiert, nichts neu hochgeladen).
+--   * Sternwarte: Kürbislaternen-Girlanden rund um die Galerie und über den Treppen,
+--     Kürbistürme und Kerzen vor der Tür, Gespenster um die Kuppel
+--   * vorne links der Hexenmarkt (Stand, Besen, Kessel, Katze, Süßes) und die Kürbiskutsche
+--   * vorne rechts der Riesenkürbis und das Kürbisfeld (Beete, Heu, Schubkarre, Kisten)
+--   * links das Gruselwäldchen (krumme Bäume, Geisterbaum, Nebelbüsche, Sternsteine, Eule)
+--   * rechts der Sternsteingarten, hinter der Sternwarte Heuwagen und ein krummer Baum
+--   * Girlanden-Bögen über den Wegen zu den Bereichen, Hexenhut-Laternen am Ringweg,
+--     schwebende Gespenster (Tag SF_Bob, SF_HwGhost) und Sternwesen der Kürbisnacht
+-- Die Lichtung des Kürbistors (hinter der Sternwarte) und alle Wege bleiben frei. Mesh-Teile
+-- der Deko kollidieren nicht (unsichtbare Blocker wie bei den Kürbissen); was über Kopfhöhe
+-- hängt oder schwebt, hat gar keine Kollision.
+local function dressScenes(ctx: any)
+	local group: Instance = ctx.group
+	local counts: { [string]: number } = ctx.counts
+	local taken: { { At: Vector3, Radius: number } } = ctx.taken
+	local available: (string) -> boolean = ctx.available
+	local clear: (Vector3, number) -> boolean = ctx.clear
+	local put = ctx.put
+	local glow = ctx.glow
+	local pumpkin = ctx.pumpkin
+
+	local ORANGE = Color3.fromHex("#FF9A3D")
+	local VIOLET = Color3.fromHex("#B98CFF")
+	local BREW = Color3.fromHex("#9BEB8C")
+	local GHOSTLY = Color3.fromRGB(200, 190, 240)
+	local spawn = Vector3.new(0, 0, SPAWN_DISTANCE)
+	local function P(x: number, z: number, y: number?): Vector3
+		return Vector3.new(x, y or 0, z)
+	end
+	-- Lichtung des Kürbistors (Dresser.hollowGate) und der Platz davor bleiben leer
+	local function onGateClearing(p: Vector3): boolean
+		return math.abs(p.X) < 24 and p.Z < -56 and p.Z > -106
+	end
+
+	-- Mesh-Teile ohne Kollision (Deko über Kopfhöhe, Schwebendes); shadows = false: auch kein
+	-- Schatten (kleine Teile, Schwebendes – spart auf Handys)
+	local function soft(model: Instance, shadows: boolean?)
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") and part.Name ~= "Collider" then
+				part.CanCollide = false
+				part.CanQuery = false
+				part.CanTouch = false
+				if shadows == false then
+					part.CastShadow = false
+				end
+			end
+		end
+	end
+
+	local function count(name: string)
+		counts[name] = (counts[name] or 0) + 1
+	end
+
+	-- Asset ohne Platzsuche an genau diese Stelle (Plateau, Aufgehängtes, Schwebendes)
+	local function hang(name: string, cframe: CFrame, scale: number?, parent: Instance?): Model?
+		if not available(name) then
+			return nil
+		end
+		local model = place(name, cframe, parent or group, scale)
+		count(name)
+		return model
+	end
+
+	-- Asset am Boden an genau diese Stelle, wenn dort frei ist (Plateau: isFree gilt dort nicht)
+	local function stand(
+		name: string,
+		p: Vector3,
+		radius: number,
+		lookAt: Vector3?,
+		scale: number?
+	): (Model?, CFrame)
+		if not available(name) or not clear(p, radius) then
+			return nil, CFrame.new()
+		end
+		local cframe = if lookAt
+			then CFrame.lookAt(p, Vector3.new(lookAt.X, p.Y, lookAt.Z)) * CFrame.Angles(0, math.pi, 0)
+			else CFrame.new(p) * yaw()
+		local model = place(name, cframe, group, scale)
+		table.insert(taken, { At = p, Radius = radius })
+		count(name)
+		return model, cframe
+	end
+
+	-- Wiese: freier Platz nahe am Wunsch (nie auf der Lichtung des Kürbistors); dazu ein
+	-- Blocker in Höhe height (nil: keiner) und weiches Glühen der Leucht-Tokens
+	local function prop(
+		name: string,
+		wish: Vector3,
+		radius: number,
+		lookAt: Vector3?,
+		height: number?,
+		scale: number?
+	): (Model?, CFrame)
+		if onGateClearing(wish) then
+			return nil, CFrame.new()
+		end
+		local model, cframe = put(name, wish, radius, lookAt, scale)
+		if not model then
+			return nil, cframe
+		end
+		if onGateClearing(cframe.Position) then
+			model:Destroy()
+			table.remove(taken)
+			counts[name] -= 1
+			return nil, CFrame.new()
+		end
+		soft(model)
+		if height then
+			local width = radius * 1.1
+			blocker(Vector3.new(width, height, width), cframe * CFrame.new(0, height / 2, 0), model)
+		end
+		return model, cframe
+	end
+
+	-- Leucht-Token flackern lassen; ein Licht ins größte (nur für die Deko-Stufe)
+	local function lit(model: Instance?, color: Color3, range: number, brightness: number, token: string?)
+		if model then
+			glow(model, token or "HwGlow", color, range, brightness, true)
+		end
+	end
+
+	-- Girlande zwischen zwei Aufhängepunkten (HwGarlandL: 16 lang, HwGarlandS: 10 lang;
+	-- Ursprung = Mitte zwischen den Enden, auf deren Höhe, X entlang der Girlande)
+	local function garland(a: Vector3, b: Vector3, bright: boolean?): Model?
+		local span = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+		local length = span.Magnitude
+		local name = if length > 12 then "HwGarlandL" else "HwGarlandS"
+		if not available(name) then
+			return nil
+		end
+		local scale = length / (if name == "HwGarlandL" then 16 else 10)
+		local mid = (a + b) / 2
+		local cframe = CFrame.fromMatrix(mid, span.Unit, Vector3.yAxis)
+		local model = place(name, cframe, group, scale)
+		soft(model, false)
+		-- nur jede zweite Girlande bekommt ein echtes Licht (das Glühen selbst leuchtet ohnehin)
+		glow(model, "HwGlow", if bright then ORANGE else nil, if bright then 16 else nil, 0.8, true)
+		count(name)
+		return model
+	end
+
+	-- Garlandenmast (Aufhängepunkt bei 9.2 über dem Boden)
+	local function pole(p: Vector3, lookAt: Vector3): Vector3?
+		local model, cframe = stand("HwGarlandPole", p, 1.1, lookAt)
+		if not model then
+			return nil
+		end
+		soft(model)
+		glow(model, "HwGlow")
+		blocker(Vector3.new(1.2, 9.5, 1.2), cframe * CFrame.new(0, 4.75, 0), model)
+		return p + Vector3.new(0, 9.2, 0)
+	end
+
+	-- Schwebendes Gespenst: wippt (SF_Bob), kichert manchmal (SF_HwGhost, SeasonLookController).
+	-- Das Laken leuchtet selbst (Neon, leicht durchscheinend) – in der Nacht schimmern die
+	-- Gespenster von Weitem, ganz ohne Licht; das Gesicht bleibt dunkel.
+	local function ghost(at: Vector3, lookAt: Vector3, kind: string?, scale: number?): Model?
+		local name = kind or "HwGhost"
+		if not available(name) then
+			return nil
+		end
+		local cframe = CFrame.lookAt(at, Vector3.new(lookAt.X, at.Y, lookAt.Z)) * CFrame.Angles(0, math.pi, 0)
+		local model = place(name, cframe, group, scale or rng:NextNumber(1.0, 1.3))
+		soft(model, false)
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") and part.Name == "HwCrGhostLinen" then
+				part.Material = Enum.Material.Neon
+				part.Color = GHOSTLY
+				part.Transparency = 0.15
+			end
+		end
+		if name == "HwGhostLantern" then
+			lit(model, ORANGE, 12, 0.9)
+		end
+		model:SetAttribute("BobHeight", rng:NextNumber(0.9, 1.6))
+		model:SetAttribute("BobSpeed", rng:NextNumber(0.14, 0.24))
+		model:SetAttribute("BobTilt", rng:NextNumber(4, 7))
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		CollectionService:AddTag(model, "SF_Bob")
+		CollectionService:AddTag(model, "SF_HwGhost")
+		count(name)
+		return model
+	end
+
+	-- Sternwesen der Kürbisnacht (Characters/Creatures) als Gäste; float = schwebt und wippt
+	local function guest(name: string, at: Vector3, lookAt: Vector3, float: boolean, scale: number?): Model?
+		if not available(name) or onGateClearing(at) then
+			return nil
+		end
+		if not float and not clear(at, 1.6) then
+			return nil
+		end
+		local cframe = CFrame.lookAt(at, Vector3.new(lookAt.X, at.Y, lookAt.Z)) * CFrame.Angles(0, math.pi, 0)
+		local model = place(name, cframe, group, scale or 1.2)
+		soft(model, not float)
+		if float then
+			model:SetAttribute("BobHeight", 0.8)
+			model:SetAttribute("BobSpeed", rng:NextNumber(0.2, 0.3))
+			model:SetAttribute("BobTilt", 4)
+			model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+			CollectionService:AddTag(model, "SF_Bob")
+		else
+			table.insert(taken, { At = at, Radius = 1.6 })
+			blocker(Vector3.new(2.4, 3, 2.4), cframe * CFrame.new(0, 1.5, 0), model)
+		end
+		count(name)
+		return model
+	end
+
+	-- Äste des krummen Baums (HwCrookedTree, aus den Mesh-Daten: Säulen mit genau einem Ast),
+	-- Studio-Koordinaten des unskalierten Baums: Unterseite zum Aufhängen, Oberseite zum Sitzen
+	local BRANCHES = {
+		HwBatHang = { Vector3.new(3.5, 6.68, 0), Vector3.new(2.8, 6.37, 0) },
+		HwSpiderDangle = { Vector3.new(-3.5, 8.8, 0) },
+		HwWebSpider = { Vector3.new(-0.7, 10.87, -2.1), Vector3.new(0, 8.83, 2.1) },
+		HwOwl = { Vector3.new(4.9, 9.3, 0.7), Vector3.new(0, 9.11, 2.1) },
+	}
+
+	-- Krummer Baum mit Laternen; daran hängen Fledermäuse, eine Spinne, ein Netz oder sitzt
+	-- eine Eule (extras: Asset-Namen, je eins)
+	local function crookedTree(wish: Vector3, extras: { string }): Model?
+		local scale = rng:NextNumber(0.95, 1.15)
+		local tree, cframe = prop("HwCrookedTree", wish, 3.4, nil, nil, scale)
+		if not tree then
+			return nil
+		end
+		lit(tree, ORANGE, 16, 0.9)
+		blocker(Vector3.new(2.2, 9, 2.2), cframe * CFrame.new(0, 4.5, 0), tree)
+		for _, extra in extras do
+			local spots = BRANCHES[extra]
+			if not spots then
+				continue
+			end
+			local spot = spots[1]
+			-- (Aufgehängtes sitzt ein wenig im Ast, die Eule ein wenig auf ihm)
+			local at = cframe
+				* CFrame.new(spot * scale + Vector3.new(0, if extra == "HwOwl" then -0.1 else 0.12, 0))
+			local turn = if extra == "HwOwl" or extra == "HwWebSpider"
+				then CFrame.new()
+				else CFrame.Angles(0, rng:NextNumber(-0.6, 0.6), 0)
+			local model = hang(extra, at * turn, if extra == "HwOwl" then 0.9 else 1)
+			if model then
+				soft(model, false)
+				glow(model, "HwGlow")
+				glow(model, "HwBrew")
+				if extra == "HwSpiderDangle" or extra == "HwBatHang" then
+					-- pendelt sacht am Faden bzw. am Ast (Drehpunkt = Aufhängepunkt)
+					model:SetAttribute("SwayAngle", if extra == "HwSpiderDangle" then 7 else 3)
+					model:SetAttribute("SwaySpeed", rng:NextNumber(0.2, 0.35))
+					model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+					CollectionService:AddTag(model, "SF_Sway")
+				end
+			end
+		end
+		return tree
+	end
+
+	-- ------------------------------------------------------------- Sternwarte
+	do
+		local obs = OBSERVATORY
+		-- Kürbislaternen-Girlanden unter der Galerie (Geländerpfosten alle 360/28 Grad; die Tür
+		-- liegt bei 0 Grad, die Banner hängen bei ±35 Grad, die Werkstatt bei +90 Grad)
+		local galleryY = obs.Y + 15 - 0.35
+		local function post(index: number): Vector3
+			return polar(index * 360 / 28, 15.9, galleryY)
+		end
+		local festoons = { { -2, 2 }, { 9, 12 }, { 12, 15 }, { 15, 18 }, { 18, 21 }, { 21, 24 }, { -9, -6 } }
+		for index, pair in festoons do
+			garland(post(pair[1]), post(pair[2]), index % 2 == 1)
+		end
+		-- über den drei Treppen: von Laterne zu Laterne (Laternenköpfe bei 14.2)
+		for _, stair in STAIRS do
+			local out = polar(stair.Angle, 1)
+			local side = Vector3.new(out.Z, 0, -out.X)
+			local ends = {}
+			for _, sign in { -1, 1 } do
+				table.insert(
+					ends,
+					out * (PLATEAU_RADIUS - 3.2)
+						+ side * sign * (stair.Width / 2 + 2.4)
+						+ Vector3.new(0, PLATEAU_HEIGHT + 8.2, 0)
+				)
+			end
+			garland(ends[1], ends[2], true)
+		end
+		-- vor der Tür: zwei Kürbistürme, Kürbisse und Kerzen zu beiden Seiten des Wegs
+		local door = obs + Vector3.new(0, 0, 20)
+		for _, sign in { -1, 1 } do
+			local stack, frame = stand("HwPumpkinStack", obs + P(sign * 8.6, 18.6), 2.2, door + P(0, 12))
+			if stack then
+				glow(stack, "HwGlow", ORANGE, 14, 0.9, true)
+				blocker(Vector3.new(3.2, 6.5, 3.2), frame * CFrame.new(0, 3.25, 0), stack)
+			end
+			local m, mf = stand("HwPumpkinM", obs + P(sign * 12, 17.2), 1.9, door + P(0, 12))
+			if m then
+				glow(m, "HwGlow")
+				blocker(Vector3.new(2.8, 2.6, 2.8), mf * CFrame.new(0, 1.3, 0), m)
+			end
+			local c, cf = stand("HwCandles", obs + P(sign * 6.4, 22.4), 1.4, door + P(0, 12))
+			if c then
+				glow(c, "HwFlame", WARM, 9, 0.6, true)
+				blocker(Vector3.new(2.4, 1.2, 2.4), cf * CFrame.new(0, 0.6, 0), c)
+			end
+		end
+		-- Besenständer an der Werkstatt, Kürbiskisten und eine Katze auf dem Plateau
+		local broom, bf = stand("HwBroomStand", obs + polar(112, 21.5), 2, obs + polar(112, 40))
+		if broom then
+			soft(broom)
+			lit(broom, ORANGE, 10, 0.7)
+			blocker(Vector3.new(3.4, 4.6, 1.8), bf * CFrame.new(0, 2.3, 0), broom)
+		end
+		local crate, cf = stand("HwPumpkinCrate", obs + polar(-112, 22), 2.4, obs + polar(-112, 40))
+		if crate then
+			soft(crate)
+			glow(crate, "HwGlow")
+			blocker(Vector3.new(3.4, 1.8, 2.4), cf * CFrame.new(0, 0.9, 0), crate)
+		end
+		local cat = stand("HwBlackCatPumpkin", obs + polar(-24, 27.5), 1.6, obs + polar(-24, 60))
+		if cat then
+			soft(cat)
+			lit(cat, ORANGE, 10, 0.7)
+			blocker(
+				Vector3.new(2.6, 3.2, 2.6),
+				CFrame.new(obs + polar(-24, 27.5) + Vector3.new(0, 1.6, 0)),
+				cat
+			)
+		end
+		-- Gespenster um die Kuppel, eins winkt am Eingang
+		ghost(obs + polar(-50, 19, 19), obs + polar(-50, 60), "HwGhost", 1.4)
+		ghost(obs + polar(70, 18, 23), obs + polar(70, 60), "HwGhost", 1.3)
+		ghost(obs + polar(165, 19, 20), obs + polar(165, 60), "HwGhostLantern", 1.4)
+		ghost(obs + polar(-150, 18, 24), obs + polar(-150, 60), "HwGhost", 1.2)
+	end
+
+	-- ------------------------------------------------------------- Hexenmarkt (vorne links)
+	do
+		local look = P(-24, 40)
+		local stall, frame = prop("HwWitchStall", P(-44, 53), 4.4, look)
+		if stall then
+			lit(stall, BREW, 14, 0.9, "HwBrew")
+			lit(stall, ORANGE, 12, 0.7)
+			blocker(Vector3.new(7.6, 3.4, 4), frame * CFrame.new(0, 1.7, 0.4), stall)
+		end
+		local broom = prop("HwBroomStand", P(-53, 47), 2, look, 4.6)
+		lit(broom, ORANGE, 10, 0.7)
+		local cauldron, cauldronFrame = prop("HollowCauldron", P(-54, 59), 3.4, look, 3, 0.8)
+		if cauldron then
+			lit(cauldron, BREW, 14, 1, "HlCauldronBrew")
+			glow(cauldron, "HlFlame")
+			local bubbles = anchorPart(
+				"Bubbles",
+				cauldronFrame * CFrame.new(0, 3.4, 0),
+				Vector3.new(2.6, 0.4, 2.6),
+				cauldron
+			)
+			CollectionService:AddTag(bubbles, "SF_HwCauldron")
+			emitter(bubbles, {
+				Texture = TEX_GLOW,
+				LightEmission = 0.6,
+				Color = ColorSequence.new(BREW, VIOLET),
+				Size = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.3),
+					NumberSequenceKeypoint.new(0.6, 0.8),
+					NumberSequenceKeypoint.new(1, 0),
+				}),
+				Transparency = fadeSequence(0.35),
+				Lifetime = NumberRange.new(1.2, 2.2),
+				Rate = 6,
+				Speed = NumberRange.new(0.8, 1.8),
+				EmissionDirection = Enum.NormalId.Top,
+				SpreadAngle = Vector2.new(18, 18),
+			})
+		end
+		prop("HwCandyPile", P(-37, 47), 1.8, look, 1.2)
+		local candles = prop("HollowCandleCluster", P(-60, 51), 2.2, look, 2.5, 0.7)
+		lit(candles, WARM, 10, 0.6, "HlFlame")
+		prop("HollowGlowShrooms", P(-34, 58), 1.6, look, nil, 0.9)
+		prop("HwCat", P(-48, 46), 0.9, look, 1.6)
+		guest("Hexa", P(-38, 54), look, false)
+		ghost(P(-46, 8.5, 47), look, "HwGhostLantern", 1.2)
+
+		-- Kürbiskutsche: Tür zur Gasse, davor ein Kürbis und Süßes
+		local coach, coachFrame = prop("HwPumpkinCoach", P(-50, 83), 5.2, P(0, 83))
+		if coach then
+			lit(coach, ORANGE, 18, 1)
+			blocker(Vector3.new(8.4, 6.4, 5), coachFrame * CFrame.new(0, 3.2, 0), coach)
+			pumpkin("HwPumpkinS", P(-43, 89), spawn)
+			prop("HwCandyCorns", P(-56, 92), 2, spawn, 2.2)
+		end
+		ghost(P(-36, 9, 98), spawn, "HwGhost", 1.2)
+	end
+
+	-- ------------------------------------------------------------- Kürbisfeld (vorne rechts)
+	do
+		local look = P(10, 70)
+		-- der Riesenkürbis schaut zur Gasse (sein Strohbett darf über Blumen reichen)
+		local jack, jackFrame = prop("HwGiantJack", P(48, 80), 6, P(6, 74))
+		if jack then
+			glow(jack, "HwGlow", ORANGE, 30, 1.6, false)
+			glow(jack, "HwFlame")
+			blocker(Vector3.new(10, 9.5, 10), jackFrame * CFrame.new(0, 4.75, 0), jack)
+		end
+		for _, spot in { P(70, 52), P(80, 64), P(62, 72) } do
+			local patch = prop("HollowPumpkinPatch", spot, 3.4, look, nil, 0.85)
+			lit(patch, ORANGE, 10, 0.6, "HlGlow")
+		end
+		local hay = prop("HwHayBales", P(72, 76), 2.8, spawn, 3.6)
+		lit(hay, ORANGE, 10, 0.6)
+		prop("HollowHayStack", P(88, 56), 3.2, look, 3.6, 0.85)
+		prop("HwPumpkinBarrow", P(60, 42), 2.6, look, 1.6)
+		prop("HwPumpkinCrate", P(83, 46), 2.4, look, 1.8)
+		prop("HwPumpkinCrate", P(54, 66), 2.4, spawn, 1.8)
+		prop("HollowCornSheaf", P(91, 66), 2, look, 5, 0.85)
+		prop("HollowCornSheaf", P(66, 84), 2, look, 5, 0.85)
+		local scarecrow, frame = prop("HwScarecrow", P(78, 70), 1.6, spawn)
+		if scarecrow then
+			blocker(Vector3.new(1.4, 8, 1.4), frame * CFrame.new(0, 4, 0), scarecrow)
+		end
+		for _, spot in { P(96, 50), P(76, 88) } do
+			prop("HollowFieldFence", spot, 4.4, P(0, 0), 3.4, 0.85)
+		end
+		guest("Batty", P(70, 9, 60), spawn, true)
+		ghost(P(84, 10, 70), spawn, "HwGhost", 1.2)
+	end
+
+	-- ------------------------------------------------------------- Gruselwäldchen (links)
+	do
+		local look = P(-40, 0)
+		crookedTree(P(-88, -6), { "HwOwl", "HwSpiderDangle", "HwBatHang" })
+		crookedTree(P(-74, -27), { "HwWebSpider", "HwBatHang" })
+		local ghostTree, gtf = prop("HollowGhostTree", P(-98, -24), 4.4, look, nil, 0.9)
+		if ghostTree then
+			lit(ghostTree, VIOLET, 14, 0.8, "HlGlow")
+			blocker(Vector3.new(2.6, 9, 2.6), gtf * CFrame.new(0, 4.5, 0), ghostTree)
+		end
+		for _, spot in { P(-68, -10), P(-96, 6), P(-84, -40) } do
+			local bush = prop("HollowFogBush", spot, 2.4, look, 2, 0.9)
+			if bush then
+				glow(bush, "HlViolet")
+			end
+		end
+		prop("HollowGlowShrooms", P(-79, 2), 1.6, look)
+		prop("HwStarStones", P(-82, -18), 3, look, 2.6)
+		prop("HwStarStone", P(-66, 4), 1.4, look, 2.2)
+		prop("HwStarStone", P(-100, -8), 1.4, look, 2.2)
+		prop("HwOwl", P(-62, -20), 1, look, 1.8)
+		guest("Boo", P(-76, 6, -14), look, true)
+		ghost(P(-86, 9, -26), look, "HwGhost", 1.3)
+		ghost(P(-70, 7.5, 8), look, "HwGhost", 1.1)
+	end
+
+	-- ------------------------------------------------------------- Sternsteingarten (rechts)
+	do
+		local look = P(40, 0)
+		prop("HwStarStones", P(80, -8), 3, look, 2.6)
+		for _, spot in { P(92, -20), P(70, -20), P(96, 2) } do
+			prop("HwStarStone", spot, 1.4, look, 2.2)
+		end
+		prop("HwCandyCorns", P(66, -4), 2, look, 2.2)
+		local candles = prop("HollowCandleCluster", P(86, 6), 2.2, look, 2.5, 0.7)
+		lit(candles, WARM, 10, 0.6, "HlFlame")
+		local cat = prop("HwBlackCatPumpkin", P(74, -32), 1.6, look, 3.2)
+		lit(cat, ORANGE, 10, 0.7)
+		crookedTree(P(98, -28), { "HwSpiderDangle", "HwOwl" })
+		prop("HollowGlowShrooms", P(104, -12), 1.6, look)
+		guest("Waxy", P(78, 0, 8), look, false)
+		guest("Willo", P(86, 6, -22), look, true)
+		ghost(P(90, 9, -6), look, "HwGhost", 1.2)
+	end
+
+	-- ------------------------------------------------------------- Hinter der Sternwarte
+	do
+		local look = P(0, -40)
+		local wagon, wf = prop("HollowHayWagon", P(-40, -94), 5.6, look, 3.4, 0.8)
+		if wagon then
+			lit(wagon, ORANGE, 12, 0.7, "HlGlow")
+			blocker(Vector3.new(8, 3.4, 4.6), wf * CFrame.new(0, 1.7, 0), wagon)
+		end
+		prop("HollowPumpkinPatch", P(-34, -104), 3.4, look, nil, 0.8)
+		prop("HwPumpkinCrate", P(-50, -84), 2.4, look, 1.8)
+		crookedTree(P(38, -96), { "HwBatHang", "HwWebSpider" })
+		prop("HwStarStones", P(44, -84), 3, look, 2.6)
+		prop("HwCandyPile", P(30, -86), 1.8, look, 1.2)
+		ghost(P(-30, 10, -84), look, "HwGhost", 1.2)
+		ghost(P(34, 11, -78), look, "HwGhostLantern", 1.2)
+	end
+
+	-- ------------------------------------------------------------- Wege
+	do
+		-- Girlanden-Bögen über den Wegen zu den Bereichen (Masten links und rechts)
+		for _, area in AREAS do
+			local dir = polar(area.Angle, 1)
+			local perp = Vector3.new(-dir.Z, 0, dir.X)
+			-- erster freier Abstand vom Ringweg (beide Masten müssen Platz haben)
+			for _, distance in { 12, 15, 9, 18 } do
+				local at = dir * (RING_RADIUS + distance)
+				if clear(at + perp * 7.6, 1.1) and clear(at - perp * 7.6, 1.1) then
+					local a = pole(at + perp * 7.6, at)
+					local b = pole(at - perp * 7.6, at)
+					if a and b then
+						garland(a, b, true)
+					end
+					break
+				end
+			end
+		end
+		-- Hexenhut-Laternen außen am Ringweg, zwischen den Laternen und Kürbissen
+		for _, angle in { 24, 126, 164, -24, -126, -164 } do
+			local p = polar(angle, RING_RADIUS + 6.2)
+			local lamp, frame = prop("HwWitchLamp", p, 1, Vector3.zero)
+			if lamp then
+				lit(lamp, ORANGE, 16, 0.9)
+				blocker(Vector3.new(1.2, 6.6, 1.2), frame * CFrame.new(0, 3.3, 0), lamp)
+			end
+		end
+		-- Ankunftsplatz: kleine Kürbisse und Kerzen am Rand zwischen den Bänken (der Platz und das
+		-- Tor zur Gasse bleiben frei; Winkel vom Platz aus, 0 = weg von der Sternwarte)
+		for index, angle in { 62, -62, 90, -90, 180 + 34, 180 - 34 } do
+			local p = spawn + polar(angle, SPAWN_RADIUS + 1.6)
+			local kind = if index <= 2 then "HwCandles" elseif index <= 4 then "HwPumpkinS" else "HwPumpkinM"
+			local size = if kind == "HwPumpkinM" then 2.6 else 1.5
+			local model, frame = stand(kind, p, size / 2 + 0.3, spawn)
+			if model then
+				glow(model, if kind == "HwCandles" then "HwFlame" else "HwGlow")
+				blocker(Vector3.new(size, size, size), frame * CFrame.new(0, size / 2, 0), model)
+			end
+		end
+		-- Wegweiser der Kürbisnacht an der Gasse, Süßes am Ankunftsplatz
+		local sign, sf = prop("HwSignpost", P(-8.6, 58), 1.4, P(0, 58))
+		if sign then
+			lit(sign, ORANGE, 10, 0.7)
+			blocker(Vector3.new(1.4, 6, 1.4), sf * CFrame.new(0, 3, 0), sign)
+		end
+		prop("HwCandyPile", P(20, 104), 1.8, spawn, 1.2)
+		prop("HwCat", P(-21, 100), 0.9, spawn, 1.6)
+		-- Gespenster über den Wiesen am Ringweg und am Ankunftsplatz (über Kopfhöhe)
+		ghost(P(20, 10, 98), spawn, "HwGhost", 1.2)
+		ghost(polar(40, 58, 12), Vector3.zero, "HwGhost", 1.2)
+		ghost(polar(-100, 60, 11), Vector3.zero, "HwGhost", 1.2)
+		ghost(polar(105, 62, 12), Vector3.zero, "HwGhostLantern", 1.2)
+	end
+end
+
 -- Nutzung: require(<dieses Modul>).halloween()   -- danach zum Ansehen .halloweenPreview(true)
 function Dresser.halloween(seed: number?): string
 	rng = Random.new(seed or 1031)
@@ -1447,12 +1997,17 @@ function Dresser.halloween(seed: number?): string
 		old:Destroy()
 	end
 	-- eine Vorschau aus einem früheren Lauf stünde sich selbst im Weg
-	local preview = lobby:FindFirstChild("Halloween")
-	if preview then
-		preview:Destroy()
+	for _, name in { "Halloween", "HalloweenBuild" } do
+		local preview = lobby:FindFirstChild(name)
+		if preview then
+			preview:Destroy()
+		end
 	end
+	-- Gebaut wird in der Lobby (Strahlen finden so Äste und Dächer zum Aufhängen); die Prüfung
+	-- auf freie Plätze übersieht den eigenen Ordner, am Ende wandert er nach ServerStorage
 	local group = Instance.new("Folder")
-	group.Name = "Halloween"
+	group.Name = "HalloweenBuild"
+	group.Parent = lobby
 
 	local ORANGE = Color3.fromHex("#FF9A3D")
 	local BREW = Color3.fromHex("#9BEB8C")
@@ -1474,14 +2029,14 @@ function Dresser.halloween(seed: number?): string
 
 	-- Steht an dieser Stelle schon etwas? Gefragt wird die echte Lobby (Bäume, Bänke, Laternen,
 	-- Geräte, Auslöser ...). Der Boden selbst zählt nicht, ebenso wenig große unsichtbare Zonen.
-	local ignore: { Instance } = {}
+	local ignore: { Instance } = { group }
 	local ground = lobby:FindFirstChild("Base")
 	if ground then
 		table.insert(ignore, ground)
 	end
 	local dressing = lobby:FindFirstChild("Dressing")
 	for _, name in { "HubIsland", "HubPaths", "HubTerrace" } do
-		local model = dressing and dressing:FindFirstChild(name)
+		local model = dressing and dressing:FindFirstChild(name, true)
 		if model then
 			table.insert(ignore, model)
 		end
@@ -1520,7 +2075,9 @@ function Dresser.halloween(seed: number?): string
 			end
 		end
 		for _, p in candidates do
-			if isFree(p, radius) and clear(p, radius) then
+			-- (die Lichtung des Kürbistors hinter der Sternwarte bleibt immer frei: Dresser.hollowGate)
+			local gate = math.abs(p.X) < 24 + radius and p.Z < -56 + radius and p.Z > -106 - radius
+			if not gate and isFree(p, radius) and clear(p, radius) then
 				return p
 			end
 		end
@@ -1732,6 +2289,8 @@ function Dresser.halloween(seed: number?): string
 		blocker(Vector3.new(3.4, 3, 3.4), cauldronFrame * CFrame.new(0, 1.5, 0), cauldron)
 		local steam =
 			anchorPart("Bubbles", cauldronFrame * CFrame.new(0, 3.2, 0), Vector3.new(2, 0.4, 2), cauldron)
+		-- (dort blubbert es auch hörbar: SeasonLookController)
+		CollectionService:AddTag(steam, "SF_HwCauldron")
 		emitter(steam, {
 			Texture = TEX_GLOW,
 			LightEmission = 0.6,
@@ -1812,6 +2371,17 @@ function Dresser.halloween(seed: number?): string
 		end
 	end
 
+	dressScenes({
+		group = group,
+		counts = counts,
+		taken = taken,
+		available = available,
+		clear = clear,
+		put = put,
+		glow = glow,
+		pumpkin = pumpkin,
+	})
+
 	-- Marken für die Kürbislichter: auf den Wegen und Plätzen, wo man gut hinkommt
 	local spots = folder("LightSpots", group)
 	local wishes = {
@@ -1838,6 +2408,7 @@ function Dresser.halloween(seed: number?): string
 
 	streamAsUnits(group)
 	group.Parent = store
+	group.Name = "Halloween"
 
 	local parts, lights, emitters = 0, 0, 0
 	for _, d in group:GetDescendants() do

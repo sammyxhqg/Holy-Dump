@@ -1,6 +1,7 @@
 --!strict
 -- Alles, was eine Cutscene über das Bild legt: Abblende, Blitz, Kinobalken,
--- Dialogbox (Porträt, Name, Tipp-Text) und der Hinweis zum Überspringen.
+-- Sprechzeilen (gemeinsame Dialog-Anzeige UI/Components/Dialogue), Namensbanner und der
+-- Hinweis zum Überspringen.
 -- Liest nur den CutsceneStore; gesteuert wird alles vom CutscenePlayer.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,40 +12,18 @@ local Theme = require(Shared.Theme)
 
 local CutscenePlayer = require(Shared.Client.Cutscene.CutscenePlayer)
 local CutsceneStore = require(Shared.Client.Stores.CutsceneStore)
+local Dialogue = require(Shared.UI.Components.Dialogue)
 local Label = require(Shared.UI.Components.Label)
 local useApp = require(Shared.UI.Hooks.useApp)
 local useMotion = require(Shared.UI.Hooks.useMotion)
 local useStore = require(Shared.UI.Hooks.useStore)
-local useViewport = require(Shared.UI.Hooks.useViewport)
 
 local Gamepad = require(ReplicatedStorage.Shared.Client.Gamepad)
 
 local e = React.createElement
 
 local BAR_HEIGHT = 64
-local BOX_HEIGHT = 148
-local PORTRAIT = 116
-
--- Figuren, die sprechen können: Name und Farbe von Namensschild und Porträt
-local SPEAKERS: { [string]: { NameKey: string, Color: Color3, Back: Color3 } } = {
-	Pip = { NameKey = "name.pip", Color = Theme.Colors.Star, Back = Color3.fromRGB(255, 205, 96) },
-	Lumi = { NameKey = "name.lumi", Color = Theme.Colors.Pink, Back = Color3.fromRGB(255, 214, 232) },
-	Nox = { NameKey = "name.nox", Color = Theme.Colors.Violet, Back = Color3.fromRGB(70, 44, 120) },
-	Umbra = { NameKey = "name.umbra", Color = Theme.Colors.Coral, Back = Color3.fromRGB(58, 36, 96) },
-	-- Laternental (Kürbisnacht): die kleine Hexe und ihr Kürbis-Wächter
-	Grusella = {
-		NameKey = "name.grusella",
-		Color = Color3.fromRGB(255, 150, 60),
-		Back = Color3.fromRGB(96, 56, 150),
-	},
-	Kuerbert = {
-		NameKey = "name.kuerbert",
-		Color = Color3.fromRGB(255, 196, 90),
-		Back = Color3.fromRGB(120, 64, 30),
-	},
-	-- Erinnerung an ein Sternenkind (Geheim-Szene)
-	Memory = { NameKey = "name.memory", Color = Theme.Colors.CreamMuted, Back = Color3.fromRGB(96, 84, 150) },
-}
+local DIALOGUE_BOTTOM = BAR_HEIGHT + 16 -- Untertitel sitzt knapp über dem unteren Balken
 
 -- Store-Wert als Binding (ändert sich jeden Frame – ohne neu zu rendern)
 local function useCutsceneBinding(selector: (CutsceneStore.CutsceneState) -> number): any
@@ -100,9 +79,12 @@ local function Bars()
 	})
 end
 
-local function Dialogue()
-	local t = useApp.useLocale()
-	local canvas = useViewport.useCanvasSize()
+-- Sprechzeile der Szene in der gemeinsamen Dialog-Anzeige; der CutscenePlayer tippt
+-- (Visible), blättert weiter (Klick/Tippen/Taste) und hält fertige Zeilen eine Weile stehen
+local function Speech()
+	local serial = useStore(CutsceneStore, function(state: CutsceneStore.CutsceneState)
+		return state.dialogue and state.dialogue.Serial
+	end)
 	-- einzelne Felder statt der ganzen Tabelle: Visible ändert sich jeden Frame
 	local speaker = useStore(CutsceneStore, function(state: CutsceneStore.CutsceneState)
 		return state.dialogue and state.dialogue.Speaker
@@ -113,123 +95,32 @@ local function Dialogue()
 	local face = useStore(CutsceneStore, function(state: CutsceneStore.CutsceneState)
 		return state.dialogue and state.dialogue.Face
 	end)
+	local expression = useStore(CutsceneStore, function(state: CutsceneStore.CutsceneState)
+		return state.dialogue and state.dialogue.Expression
+	end)
 	local done = useStore(CutsceneStore, function(state: CutsceneStore.CutsceneState)
 		return state.dialogue ~= nil and state.dialogue.Done
 	end)
-	local visible = useCutsceneBinding(function(state)
+	local typed = useCutsceneBinding(function(state)
 		return if state.dialogue then state.dialogue.Visible else 0
 	end)
-	local clock = useMotion.useClock()
-
-	-- letzte Zeile merken, damit die Box beim Ausblenden nicht leer wird
-	local last = React.useRef({ speaker = "Pip", text = "", face = "" })
-	if speaker and text then
-		last.current = { speaker = speaker, text = text, face = face or "" }
-	end
-	local shown = useMotion.useAnimatedValue(if speaker then 1 else 0, Theme.Motion.Smooth)
-
-	local line = last.current
-	local meta = SPEAKERS[line.speaker] or SPEAKERS.Pip
-	local width = math.min(900, canvas.X - Theme.Spacing.L * 2)
-
-	return e("CanvasGroup", {
-		BackgroundTransparency = 1,
-		GroupTransparency = shown:map(function(value: number)
-			return 1 - value
-		end),
-		Size = UDim2.fromOffset(width, BOX_HEIGHT + 30),
-		Position = shown:map(function(value: number)
-			return UDim2.new(0.5, 0, 1, -Theme.Spacing.L + (1 - value) * 24)
-		end),
-		AnchorPoint = Vector2.new(0.5, 1),
-		Visible = shown:map(function(value: number)
-			return value > 0.01
-		end),
+	local line: Dialogue.Line? = if serial
+			and speaker
+			and text
+		then {
+			Id = serial,
+			Speaker = speaker,
+			Text = text,
+			Face = face,
+			Expression = expression,
+			Typed = typed,
+		}
+		else nil
+	return e(Dialogue, {
+		Line = line,
+		Continue = done,
+		Bottom = DIALOGUE_BOTTOM,
 		ZIndex = 5,
-	}, {
-		Box = e("Frame", {
-			BackgroundColor3 = Theme.Colors.Enamel,
-			Size = UDim2.new(1, -4, 0, BOX_HEIGHT - 4),
-			Position = UDim2.new(0.5, 0, 1, -2),
-			AnchorPoint = Vector2.new(0.5, 1),
-		}, {
-			Corner = e("UICorner", { CornerRadius = UDim.new(0, Theme.Radius.L) }),
-			Rim = e("UIStroke", { Color = Theme.Colors.Brass, Thickness = Theme.Panel.RimThickness }),
-			Gradient = e("UIGradient", {
-				Color = ColorSequence.new(Theme.Colors.EnamelLight, Theme.Colors.EnamelDeep),
-				Rotation = 90,
-			}),
-
-			Portrait = e("Frame", {
-				BackgroundColor3 = meta.Back,
-				Size = UDim2.fromOffset(PORTRAIT, PORTRAIT),
-				Position = UDim2.new(0, 16, 0.5, 0),
-				AnchorPoint = Vector2.new(0, 0.5),
-			}, {
-				Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-				Rim = e("UIStroke", { Color = meta.Color, Thickness = 3 }),
-				Face = e("ImageLabel", {
-					BackgroundTransparency = 1,
-					Image = line.face,
-					Size = UDim2.fromScale(0.92, 0.92),
-					Position = UDim2.fromScale(0.5, 0.5),
-					AnchorPoint = Vector2.new(0.5, 0.5),
-				}),
-			}),
-
-			Text = e("TextLabel", {
-				BackgroundTransparency = 1,
-				Text = line.text,
-				MaxVisibleGraphemes = visible,
-				FontFace = Theme.Fonts.BodyBold,
-				TextSize = Theme.TextSize.Body + 2,
-				TextColor3 = Theme.Colors.Cream,
-				TextWrapped = true,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextYAlignment = Enum.TextYAlignment.Top,
-				LineHeight = 1.1,
-				Size = UDim2.new(1, -(PORTRAIT + 68), 1, -46),
-				Position = UDim2.fromOffset(PORTRAIT + 36, 30),
-			}),
-
-			-- "weiter"-Pfeil wippt, sobald der Text fertig ist
-			Next = done and e("TextLabel", {
-				BackgroundTransparency = 1,
-				Text = "▼",
-				FontFace = Theme.Fonts.BodyBold,
-				TextSize = 20,
-				TextColor3 = Theme.Colors.Brass,
-				Size = UDim2.fromOffset(24, 24),
-				Position = clock:map(function(now: number)
-					return UDim2.new(1, -22, 1, -14 + math.sin(now * 6) * 3)
-				end),
-				AnchorPoint = Vector2.new(1, 1),
-			}),
-		}),
-
-		-- Namensschild sitzt auf der oberen Kante
-		Name = e("Frame", {
-			BackgroundColor3 = meta.Color,
-			AutomaticSize = Enum.AutomaticSize.X,
-			Size = UDim2.fromOffset(0, 36),
-			Position = UDim2.fromOffset(PORTRAIT + 28, 12),
-			ZIndex = 2,
-		}, {
-			Corner = e("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-			Rim = e("UIStroke", { Color = Theme.Colors.EnamelDeep, Thickness = 2.5 }),
-			Padding = e("UIPadding", {
-				PaddingLeft = UDim.new(0, 18),
-				PaddingRight = UDim.new(0, 18),
-			}),
-			Text = e(Label, {
-				Text = t(meta.NameKey),
-				Font = Theme.Fonts.Display,
-				TextSize = Theme.TextSize.Small + 2,
-				TextColor3 = Theme.Colors.TextDark,
-				Size = UDim2.fromScale(0, 1),
-				AutomaticSize = Enum.AutomaticSize.X,
-			}),
-		}),
 	})
 end
 
@@ -426,7 +317,7 @@ local function CutsceneOverlay()
 		Bars = e(Bars),
 		Flash = e(Cover, { Color = Theme.Colors.StarWhite, Amount = flash, ZIndex = 1 }),
 		Fade = e(Cover, { Color = Color3.new(0, 0, 0), Amount = fade, ZIndex = 4 }),
-		Dialogue = e(Dialogue),
+		Speech = e(Speech),
 		Banner = e(Banner),
 		Skip = not outro and e(Skip),
 		Vote = not outro and e(Vote),

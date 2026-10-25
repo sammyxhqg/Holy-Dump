@@ -26,6 +26,7 @@ local Store = require(Shared.Util.Store)
 
 local AppStore = require(Shared.Client.Stores.AppStore)
 local AudioController = require(script.Parent.AudioController)
+local BadgeUnlockController = require(script.Parent.BadgeUnlockController)
 local ToastController = require(script.Parent.ToastController)
 
 export type DailyState = { CanClaim: boolean, Next: number, Claimed: number, Streak: number, Total: number }
@@ -362,12 +363,17 @@ local function onState(payload: { [string]: any })
 			toast("live.toast.quests", tostring(#ids), "Notice")
 		end
 	elseif kind == "Reached" and type(payload.Ids) == "table" then
-		local ids = payload.Ids :: { any }
-		local def = if #ids == 1 and type(ids[1]) == "string" then Achievements.ById[ids[1]] else nil
-		if def then
-			toast("live.toast.achievement", translate("achievement." .. def.Id), "Sparkle")
-		elseif #ids > 0 then
-			toast("live.toast.achievements", tostring(#ids), "Sparkle")
+		-- neue Abzeichen: eigene Karte oben rechts (BadgeUnlockController); passt ein großer
+		-- Schwung (z. B. rückwirkend beim ersten Besuch) nicht in die Schlange, sagt ein
+		-- Hinweis, wie viele es noch sind
+		local rest = 0
+		for _, id in payload.Ids :: { any } do
+			if type(id) == "string" and Achievements.ById[id] and not BadgeUnlockController.push(id) then
+				rest += 1
+			end
+		end
+		if rest > 0 then
+			toast("live.toast.achievements", tostring(rest), nil)
 		end
 	elseif kind == "AutoClaimed" then
 		toast("live.toast.auto", nil, "Notice")

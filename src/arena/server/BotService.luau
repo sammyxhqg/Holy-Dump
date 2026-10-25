@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config.Arena)
+local Colors = require(Shared.Theme.Colors)
 local Movement = require(Shared.Config.Movement)
 
 local Nav = require(script.Parent.Nav)
@@ -57,6 +58,10 @@ export type Brain = {
 	arrived: (bot: Bot, node: Nav.Node) -> (),
 	-- ins Leere gefallen: Knoten für den Wiedereinstieg und Wartezeit – oder nil = ausgeschieden
 	fell: (bot: Bot) -> (number?, number?),
+	-- freiwillig: der Modus bewegt den Bot selbst (Flug, Gleiten ...). true = erledigt – dann
+	-- setzt BotService nur noch die Figur auf bot.Position/bot.Facing (Wegenetz, Stoß und Fall
+	-- entfallen für diesen Bild-Schritt). now = Serverzeit.
+	drive: ((bot: Bot, dt: number, now: number) -> boolean)?,
 }
 
 local BOT_TAG = "SF_ArenaBot"
@@ -124,14 +129,19 @@ local function fallbackModel(color: Color3): Model
 	return model
 end
 
-local function buildModel(name: string, color: Color3): Model
+-- jersey: Teamfarbe (Team-Modi) – Rumpf und Beine tragen sie, damit man auf dem Feld und auf
+-- dem Podest sofort sieht, wer zu welchem Team gehört
+local function buildModel(name: string, color: Color3, jersey: Color3?): Model
 	local description = Instance.new("HumanoidDescription")
 	description.HeadColor = color
-	description.TorsoColor = color:Lerp(Color3.new(1, 1, 1), 0.35)
+	description.TorsoColor = jersey or color:Lerp(Color3.new(1, 1, 1), 0.35)
 	description.LeftArmColor = color
 	description.RightArmColor = color
-	description.LeftLegColor = color:Lerp(Color3.new(0, 0, 0), 0.25)
-	description.RightLegColor = color:Lerp(Color3.new(0, 0, 0), 0.25)
+	local legs = if jersey
+		then jersey:Lerp(Color3.new(0, 0, 0), 0.35)
+		else color:Lerp(Color3.new(0, 0, 0), 0.25)
+	description.LeftLegColor = legs
+	description.RightLegColor = legs
 	local ok, model = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
 	end)
@@ -218,9 +228,16 @@ local function apply(bot: Bot)
 end
 
 -- Figur eines Bots anlegen (kann kurz dauern: Roblox baut die Figur)
-function BotService.create(id: number, name: string, level: Config.BotLevel, cframe: CFrame): Bot
+function BotService.create(
+	id: number,
+	name: string,
+	level: Config.BotLevel,
+	cframe: CFrame,
+	team: number?
+): Bot
 	local random = Random.new(id * 7919 + 13)
-	local model = buildModel(name, COLORS[(math.abs(id) - 1) % #COLORS + 1])
+	local jersey = if team == 1 then Colors.Coral elseif team == 2 then Colors.Cyan else nil
+	local model = buildModel(name, COLORS[(math.abs(id) - 1) % #COLORS + 1], jersey)
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
 	model:SetAttribute("BotId", id)
 	model.Parent = botFolder()
@@ -284,6 +301,11 @@ function BotService.setFrozen(frozen: boolean)
 	end
 end
 
+-- Figur ein- oder ausblenden, ohne sie aus dem Spiel zu nehmen (z. B. Geist, Wiedereinstieg)
+function BotService.setVisible(bot: Bot, visible: boolean)
+	bot.Model.Parent = if visible then botFolder() else nil
+end
+
 -- Figur an einen Ort stellen (Start, Wiedereinstieg, Podest)
 function BotService.place(bot: Bot, cframe: CFrame, node: number?)
 	bot.Position = cframe.Position
@@ -306,7 +328,8 @@ function BotService.remove(bot: Bot)
 end
 
 -- Der Sternenschuss hat den Bot getroffen: er wird weggestoßen und landet – oder fällt
-function BotService.push(bot: Bot, direction: Vector3)
+-- speed = Stoß in Studs/s (Standard Config.Push.Speed), lift = nach oben, stun = Starre danach
+function BotService.push(bot: Bot, direction: Vector3, speed: number?, lift: number?, stun: number?)
 	if bot.State == "Gone" or bot.State == "Fall" or bot.State == "Frozen" then
 		return
 	end
@@ -314,19 +337,19 @@ function BotService.push(bot: Bot, direction: Vector3)
 	if flat.Magnitude < 0.01 then
 		return
 	end
-	local distance = Config.Push.Speed * 0.22
+	local distance = (speed or Config.Push.Speed) * 0.22
 	bot.Move = {
 		From = bot.Position,
 		Node = nil,
 		Target = bot.Position + flat.Unit * distance,
 		T = 0,
 		Duration = 0.55,
-		Arc = 3.5,
+		Arc = 3.5 * (lift or Config.Push.Lift) / Config.Push.Lift,
 		Fail = false,
 	}
 	bot.Node = 0
 	bot.State = "Stun"
-	bot.Until = os.clock() + 0.55 + Config.Push.Stun
+	bot.Until = os.clock() + 0.55 + (stun or Config.Push.Stun)
 	play(bot, "Fall")
 end
 
@@ -385,6 +408,11 @@ function BotService.step(dt: number, graph: Nav.Graph, level: Instance?, voidHei
 	local clock = os.clock()
 	for _, bot in bots do
 		if bot.State == "Gone" or bot.State == "Frozen" then
+			continue
+		end
+		local drive = brain.drive
+		if drive and drive(bot, dt, now) then
+			apply(bot)
 			continue
 		end
 
@@ -449,7 +477,8 @@ function BotService.step(dt: number, graph: Nav.Graph, level: Instance?, voidHei
 					bot.State = "Stun"
 					bot.Until = clock + (wait or 1.5)
 					play(bot, "Idle")
-				else
+				elseif bot.State == "Fall" then
+					-- ausgeschieden (hat der Modus ihn nicht selbst woandershin gestellt: Geist)
 					BotService.remove(bot)
 					continue
 				end

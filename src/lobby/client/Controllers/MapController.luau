@@ -452,19 +452,21 @@ end
 -- Intro
 ---------------------------------------------------------------------------
 
--- Beim allerersten Betreten der Glühwiesen-Karte spielt die Intro-Cutscene (blockiert bis
--- zum Ende). Der Bildschirm ist dabei schon schwarz; die Cutscene übernimmt
--- die Abblende und gibt am Ende den Blick auf die Karte frei.
+-- Beim allerersten Betreten der Glühwiesen-Karte spielt die Eröffnung "Opening" (blockiert bis
+-- zum Ende; wer noch das alte Intro gesehen hat, bekommt sie nicht nachgereicht). Der
+-- Bildschirm ist dabei schon schwarz; die Cutscene übernimmt die Abblende und gibt am Ende
+-- den Blick auf die Karte frei. (Fehlt der Regisseur der Eröffnung, spielt das alte Intro.)
 local function playIntroIfNew()
 	local state = ProgressStore:get()
-	if current.World ~= 1 or introStarted or not state.loaded or state.snapshot.Cutscenes.Intro then
+	local seen = state.snapshot.Cutscenes
+	if current.World ~= 1 or introStarted or not state.loaded or seen.Intro or seen.Opening then
 		return
 	end
 	introStarted = true
 	task.delay(0.15, function()
 		AppStore:set({ fade = false })
 	end)
-	CutscenePlayer.play("Intro")
+	CutscenePlayer.play(if CutscenePlayer.hasRunner("Opening") then "Opening" else "Intro")
 	introStarted = false
 	-- danach zeigt Pip, wo es losgeht (der erste Weg baut sich gerade auf)
 	task.delay(3.5, function()
@@ -615,6 +617,12 @@ function MapController.arriveOnMap()
 		hintHollow()
 		playSecretIfComplete()
 	end)
+end
+
+-- Läuft gerade etwas Eigenes der Karte (Wechsel, Weg-Animation, Eröffnung)? Andere Abläufe
+-- (z. B. der Teaser NextWorld) warten dann.
+function MapController.isBusy(): boolean
+	return switching or revealing or introStarted
 end
 
 function MapController.isOnMapByServer(): boolean

@@ -20,6 +20,7 @@ local controllers = {
 	require(Controllers.PlatformController),
 	require(Controllers.ObstacleController),
 	require(Shared.Client.Controllers.EffectsController),
+	require(Shared.Client.Controllers.FootstepController),
 	require(Controllers.LevelController),
 	require(Controllers.ConstellationController),
 	require(Controllers.EnemyController),

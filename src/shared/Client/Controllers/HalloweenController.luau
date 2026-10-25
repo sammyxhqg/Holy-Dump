@@ -22,6 +22,7 @@ local Net = require(Shared.Net)
 
 local AudioController = require(script.Parent.AudioController)
 local EventController = require(script.Parent.EventController)
+local ShopController = require(script.Parent.ShopController)
 local ToastController = require(script.Parent.ToastController)
 
 local HalloweenController = {}
@@ -75,6 +76,7 @@ local function onMessage(message: { [string]: any })
 	elseif kind == "HalloweenBought" then
 		AudioController.play("Sparkle")
 		ToastController.show("shop.bought")
+		ShopController.celebrate("Halloween", message.Key, message.Reward)
 	elseif kind == "HalloweenError" and type(message.Key) == "string" then
 		ToastController.show(message.Key)
 	end

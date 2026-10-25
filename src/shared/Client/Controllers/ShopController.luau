@@ -29,6 +29,17 @@ export type State = {
 	trading: boolean, -- bezahlte Sternwesen dürfen nicht getauscht werden
 	-- Robux-Preise, sobald Roblox sie geliefert hat ("Product:<Schlüssel>" / "Pass:<Schlüssel>")
 	prices: { [string]: number },
+	-- der letzte gelungene Kauf (für die kleine Feier im Shop); Serial zählt jeden Kauf hoch
+	celebration: Celebration?,
+}
+
+-- Kind: "Offer" (Angebot für Sternenstaub) | "Halloween" (Kürbisnacht) | "Product" | "Pass"
+export type Celebration = {
+	Serial: number,
+	Kind: string,
+	Key: string,
+	Reward: { [string]: any }?,
+	At: number, -- os.clock() beim Eintreffen
 }
 
 local ShopController = {}
@@ -47,6 +58,7 @@ ShopController.Store = Store.new({
 } :: State)
 
 local pricesRequested = false
+local celebrations = 0
 
 local function act(payload: { [string]: any })
 	Net.event(Net.Events.ShopAction):FireServer(payload)
@@ -129,6 +141,25 @@ function ShopController.wear(slot: string, id: string)
 	act({ Type = "Wear", Slot = slot, Id = id })
 end
 
+-- Ein Kauf ist angekommen: der Shop zeigt (falls offen) eine kleine Feier. Rein fürs Auge –
+-- gutgeschrieben hat der Server schon.
+function ShopController.celebrate(kind: string, key: unknown, reward: unknown)
+	if type(key) ~= "string" then
+		return
+	end
+	local valid = type(reward) == "table" and type((reward :: any).Kind) == "string"
+	celebrations += 1
+	ShopController.Store:set({
+		celebration = {
+			Serial = celebrations,
+			Kind = kind,
+			Key = key,
+			Reward = if valid then reward :: any else nil,
+			At = os.clock(),
+		},
+	})
+end
+
 local function onState(payload: { [string]: any })
 	local kind = payload.Type
 	if kind == "State" then
@@ -145,12 +176,15 @@ local function onState(payload: { [string]: any })
 	elseif kind == "Bought" then
 		AudioController.play("Sparkle")
 		ToastController.show("shop.bought")
+		ShopController.celebrate("Offer", payload.Key, payload.Reward)
 	elseif kind == "Purchased" then
 		AudioController.play("Fanfare")
 		ToastController.show("shop.purchased")
+		ShopController.celebrate("Product", payload.Key)
 	elseif kind == "PassOwned" then
 		AudioController.play("Fanfare")
 		ToastController.show("shop.passOwned")
+		ShopController.celebrate("Pass", payload.Key)
 	elseif kind == "Error" and type(payload.Key) == "string" then
 		ToastController.show(payload.Key)
 	end

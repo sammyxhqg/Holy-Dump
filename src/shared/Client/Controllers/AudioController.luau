@@ -128,6 +128,17 @@ function AudioController.setMusicOverride(name: string?, fadeTime: number?)
 	end
 end
 
+-- Der Sound eines Eintrags aus Config.Sounds (nil = gibt es nicht / nicht hochgeladen), z. B.
+-- damit eine Szene sich nach der Musik richten kann (TimePosition)
+function AudioController.getSound(name: string): Sound?
+	return instances[name]
+end
+
+-- Läuft gerade eine Übersteuerung? (nil = nein)
+function AudioController.getMusicOverride(): string?
+	return override
+end
+
 -- Musik einer Spielphase austauschen (z. B. das Stück des gerade geladenen Levels).
 -- Läuft die Phase gerade und übersteuert keine Cutscene, wird sofort übergeblendet.
 function AudioController.setPhaseMusic(phases: { string }, name: string, fadeTime: number?)

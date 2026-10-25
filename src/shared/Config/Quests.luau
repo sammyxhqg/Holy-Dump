@@ -8,7 +8,7 @@
 --   Id       eindeutig über beide Pools (steht im Spielstand – nie umbenennen)
 --   Stat     Meldung aus ServerScriptService.Shared.Progress (nur dort gelistete Namen)
 --   Goal     so oft bzw. so viel
---   Detail   optional: zählt nur Meldungen mit genau diesem Detail (z. B. Modus "Race")
+--   Detail   optional: zählt nur Meldungen mit genau diesem Detail (z. B. Modus "CometChase")
 --   TextKey  Text der Aufgabe; ein %d darin wird durch Goal ersetzt
 --   Rewards  Belohnungen (Gameplay.RewardCore); immer Sternenpass-Punkte, nie Sternwesen
 --   Weight   wie oft die Aufgabe gewürfelt wird (im Verhältnis zu den anderen)
@@ -203,11 +203,12 @@ local Daily: { QuestDef } = {
 		Needs = "Arena",
 	},
 	{
+		-- (Id aus der ersten Arena behalten: laufende Aufgaben in Spielständen bleiben gültig)
 		Id = "D_ArenaRace",
 		Stat = "ArenaMatch",
-		Detail = "Race",
+		Detail = "CometChase",
 		Goal = 1,
-		TextKey = "quest.ArenaRace.one",
+		TextKey = "quest.ArenaComet.one",
 		Rewards = daily(80),
 		Weight = 5,
 		Needs = "Arena",
@@ -394,9 +395,9 @@ local Weekly: { QuestDef } = {
 	{
 		Id = "W_ArenaWinRace",
 		Stat = "ArenaWin",
-		Detail = "Race",
+		Detail = "MoonBall",
 		Goal = 1,
-		TextKey = "quest.ArenaWinRace.one",
+		TextKey = "quest.ArenaWinMoon.one",
 		Rewards = weekly(330),
 		Weight = 4,
 		Needs = "Arena",

@@ -154,7 +154,12 @@ local function MemoriesMenu(props: Props)
 
 	local rows: { [string]: any } = {}
 	for index, def in sorted do
-		local seen = progress.snapshot.Cutscenes[def.Id] == true
+		-- (ersetzte Szenen stehen nicht mehr in der Liste: an ihrer Stelle steht die neue, und
+		-- wer die alte gesehen hat, kann die neue ansehen)
+		if Cutscenes.ReplacedBy[def.Id] then
+			continue
+		end
+		local seen = Cutscenes.isSeen(progress.snapshot.Cutscenes, def.Id)
 		-- (Szenen der Event-Welten bleiben unsichtbar, bis man sie erlebt hat)
 		if def.World and not seen then
 			continue

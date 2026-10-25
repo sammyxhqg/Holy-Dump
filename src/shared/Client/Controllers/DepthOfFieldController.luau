@@ -6,6 +6,8 @@
 --   Cutscene   Abstand Kamera -> Blickpunkt (Camera.Focus, vom CutscenePlayer gesetzt),
 --              engerer Bereich und etwas Unschärfe im Vordergrund (Kino-Look)
 --   Menü       alles hinter dem Menü verschwimmt
+--   Regie      eine Szene mit eigenem Regisseur gibt die Schärfe selbst vor (setOverride:
+--              Fokus-Zieh-Effekte, enge Schärfe für Nahaufnahmen)
 -- Der Effekt selbst liegt in Lighting ("DepthOfField"); ob er an ist, entscheidet die
 -- Grafikstufe (GraphicsController).
 
@@ -33,6 +35,14 @@ local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 local effect: DepthOfFieldEffect? = nil
 local current: Look = { focus = IDLE.focus, radius = IDLE.radius, far = 0, near = 0 }
+-- Regie: liefert Fokus-Abstand, scharfer Bereich, Unschärfe fern/nah und Nachzieh-Tempo
+type Override = () -> (number, number, number, number, number?)
+local override: Override? = nil
+
+-- Schärfe von außen vorgeben (nil = wieder automatisch)
+function DepthOfFieldController.setOverride(fn: Override?)
+	override = fn
+end
 
 local function ensureEffect(): DepthOfFieldEffect
 	local existing = effect
@@ -91,8 +101,17 @@ local function step(dt: number)
 	if not target.Enabled then
 		return
 	end
-	local goal = wanted()
-	local alpha = 1 - math.exp(-SHARPNESS * dt)
+	local goal: Look
+	local sharpness = SHARPNESS
+	local direct = override
+	if direct and AppStore:get().modal == nil then
+		local focus, radius, far, near, speed = direct()
+		goal = look(focus, radius, far, near)
+		sharpness = speed or SHARPNESS
+	else
+		goal = wanted()
+	end
+	local alpha = 1 - math.exp(-sharpness * dt)
 	current.focus += (goal.focus - current.focus) * alpha
 	current.radius += (goal.radius - current.radius) * alpha
 	current.far += (goal.far - current.far) * alpha

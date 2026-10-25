@@ -7,10 +7,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArenaCore = require(Shared.Gameplay.ArenaCore)
+local RankCore = require(Shared.Gameplay.RankCore)
 local CreatureCore = require(Shared.Gameplay.CreatureCore)
 local Creatures = require(Shared.Config.Creatures)
 local IslandCore = require(Shared.Gameplay.IslandCore)
 local LiveCore = require(Shared.Gameplay.LiveCore)
+local NameStyleCore = require(Shared.Gameplay.NameStyleCore)
+local Ranks = require(Shared.Config.Ranks)
 local TradeCore = require(Shared.Gameplay.TradeCore)
 
 export type LevelProgress = {
@@ -78,6 +81,9 @@ export type PlayerData = {
 	-- Phase 8: Events, tägliche Belohnung, Aufgaben, Erfolge, Codes, Sternenpass, Shop,
 	-- Einstieg (Form in Shared.Gameplay.LiveCore)
 	Live: LiveCore.Live,
+	-- VIP-Namensstil: eigene Farbe(n) des Namens im Namensschild (Gameplay.NameStyleCore),
+	-- 0xRRGGBB je Farbe; leer = Namensfarbe aus Shop und Saison
+	NameStyle: { Colors: { number } },
 }
 
 export type RiftData = {
@@ -100,7 +106,7 @@ export type RiftData = {
 	},
 }
 
-local VERSION = 8
+local VERSION = 11
 
 local Template: PlayerData = {
 	Version = VERSION,
@@ -147,6 +153,7 @@ local Template: PlayerData = {
 	Island = IslandCore.fresh(0),
 	Arena = ArenaCore.fresh(),
 	Live = LiveCore.fresh(),
+	NameStyle = { Colors = {} },
 }
 
 -- Migrationen[n] hebt Daten von Version n auf n + 1.
@@ -296,6 +303,84 @@ Migrations[7] = function(data)
 	if played then
 		data.Live.Onboarding.Tour = -1
 		data.Live.Onboarding.Funnel.Veteran = true
+	end
+end
+
+-- 8 -> 9: Sternenarena 2.0. Die alten Modi (Sternenrennen, Letzter Stern, Sternraub) gibt es
+-- nicht mehr. Damit niemand Fortschritt verliert, wird der beste alte Stand (einsortiert vor
+-- nicht einsortiert, dann die meisten Rangpunkte, dann das höhere Rating) zum Startstand aller
+-- neuen Modi: Rating, Rangpunkte, Platzierung, Saison-Höchststand. Spiele und Siege beginnen
+-- je Modus neu (sie gehören zu den alten Modi). Die alten Einträge fallen weg.
+Migrations[8] = function(data)
+	local arena = data.Arena
+	if type(arena) ~= "table" or type(arena.Modes) ~= "table" then
+		return -- (kommt frisch aus der Vorlage)
+	end
+	local best: any = nil
+	local function better(state: any): boolean
+		if not best then
+			return true
+		end
+		local placed = state.Placed >= state.Need
+		local bestPlaced = best.Placed >= best.Need
+		if placed ~= bestPlaced then
+			return placed
+		end
+		if state.Points ~= best.Points then
+			return state.Points > best.Points
+		end
+		return state.Rating > best.Rating
+	end
+	for _, id in Ranks.LegacyModes do
+		local state = arena.Modes[id]
+		if
+			type(state) == "table"
+			and type(state.Rating) == "number"
+			and type(state.Points) == "number"
+			and type(state.Placed) == "number"
+			and type(state.Need) == "number"
+			and better(state)
+		then
+			best = state
+		end
+		arena.Modes[id] = nil
+	end
+	for _, id in Ranks.Modes do
+		local state = RankCore.fresh() :: any
+		if best then
+			state.Rating = best.Rating
+			state.Points = best.Points
+			state.Placed = best.Placed
+			state.Need = best.Need
+			state.Peak = if type(best.Peak) == "number" then best.Peak else best.Points
+		end
+		arena.Modes[id] = state
+	end
+	if best and RankCore.standing(best).Ranked and RankCore.standing(best).Rank == "Galaxy" then
+		arena.Seed = true
+	end
+end
+
+-- 9 -> 10: Abzeichen über dem Kopf (Gameplay.BadgeCore). Bisher hieß "kein Saison-Abzeichen
+-- gewählt" (Arena.Selected.Badge = ""): über dem Kopf steht der Arena-Rang. Jetzt ist "" wirklich
+-- "nichts" und der Rang ein eigener Wert ("Rank") – wer nichts gewählt hatte, sieht weiter seinen
+-- Rang. (Arena.Selected fehlt oder ist kaputt: kommt danach frisch aus der Vorlage.)
+Migrations[9] = function(data)
+	local arena = data.Arena
+	if type(arena) == "table" and type(arena.Selected) == "table" and arena.Selected.Badge == "" then
+		arena.Selected.Badge = "Rank"
+	end
+end
+
+-- 10 -> 11: VIP-Namensstil (NameStyle). Die Tabelle legt Reconcile aus der Vorlage an; hier nur
+-- absichern, dass Colors eine gültige Liste ist (sonst: kein eigener Stil). Ob der Spieler VIP
+-- ist, prüft erst Cosmetics.publish – der Stil bleibt gespeichert, auch wenn der Pass wegfällt.
+Migrations[10] = function(data)
+	local style = data.NameStyle
+	if type(style) ~= "table" then
+		data.NameStyle = { Colors = {} }
+	else
+		style.Colors = NameStyleCore.stored(data)
 	end
 end
 

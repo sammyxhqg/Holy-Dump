@@ -3,6 +3,7 @@
 --   Controls (vollflächig)  – Touch-Stick und -Buttons (nur bei Touch-Eingabe)
 --   Hud      (CoreUI-Safe)  – Zeit, Sternenstaub, Kometenscherben, Pause, Lumis Botschaft
 --   Menus    (Device-Safe)  – Pause, Einstellungen, Ergebnis
+--   BadgeUnlock (CoreUI-Safe) – neues Abzeichen, kleine Karte oben rechts (alle Places)
 --   Overlay  (vollflächig)  – Abblenden bei Tod / Respawn
 --   Cutscene (vollflächig)  – Balken, Dialog und Abblende einer Cutscene
 --   Loading  (vollflächig)  – Ladebildschirm beim Reisen (wird Teleport-GUI)
@@ -15,6 +16,7 @@ local ArenaPlace = require(Shared.Util.ArenaPlace)
 local Theme = require(Shared.Theme)
 
 local AppStore = require(Shared.Client.Stores.AppStore)
+local BadgeUnlock = require(Shared.UI.Screens.BadgeUnlock)
 local CollectionBanners = require(ReplicatedStorage.Shared.UI.Screens.Collection.CollectionBanners)
 local CutsceneOverlay = require(Shared.UI.Screens.CutsceneOverlay)
 local CutsceneStore = require(Shared.Client.Stores.CutsceneStore)
@@ -154,6 +156,9 @@ local function App()
 			Gained = e(CollectionBanners.GainedCard),
 			Announce = e(CollectionBanners.AnnounceBanner),
 		}),
+
+		-- neues Abzeichen: kleine Karte oben rechts (eigene Ebene über den Menüs)
+		SF_BadgeUnlock = e(BadgeUnlock),
 
 		SF_Overlay = e(ScaledScreen, {
 			Name = "SF_Overlay",

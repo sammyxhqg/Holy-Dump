@@ -29,7 +29,21 @@ end
 local Sounds: { [string]: SoundDef } = {
 	-- Musik (Distrokid / Roblox-lizenziert)
 	TitleTheme = { Id = rbx(138884762073511), Group = "Music", Volume = 0.5, Looped = true },
-	LobbyTheme = { Id = rbx(102086390292070), Group = "Music", Volume = 0.45, Looped = true },
+	-- Sternwarte: eigene Musik (tools/gen_music.py, nahtlose Schleifen, 150 s bzw. 120 s); bis zum
+	-- Upload das bisherige Stück bzw. die Spieluhr der Halloween-Weltkarte. Das Halloween-Stück
+	-- läuft, solange die Kürbisnacht die Sternwarte schmückt (SeasonLookController).
+	LobbyTheme = {
+		Id = ownOr("mu_lobby", rbx(102086390292070)),
+		Group = "Music",
+		Volume = 0.45,
+		Looped = true,
+	},
+	LobbyThemeHalloween = {
+		Id = ownOr("mu_lobby_hw", rbx(139190190976686)),
+		Group = "Music",
+		Volume = 0.45,
+		Looped = true,
+	},
 	-- Level-Musik (Platzhalter bis ein eigener Level-Track gewählt ist)
 	-- Fantasie-Stimmen: kurzer Laut pro paar Buchstaben, Tonhöhe je Figur
 	VoicePip = { Id = own("ui_click"), Group = "Sfx", Volume = 0.22, PlaybackSpeed = 1.75 },
@@ -133,20 +147,10 @@ local Sounds: { [string]: SoundDef } = {
 		Volume = 0.42,
 		Looped = true,
 	},
-	-- Arena (tools/gen_arena_sounds.py): eigene Musik je Modus und Effekte; bis sie hochgeladen
-	-- sind, spielen lizenzierte Stücke bzw. vorhandene Effekte
-	ArenaRace = { Id = ownOr("ar_race", rbx(1842008726)), Group = "Music", Volume = 0.45, Looped = true },
-	ArenaLastStar = {
-		Id = ownOr("ar_laststar", rbx(1836104000)),
-		Group = "Music",
-		Volume = 0.45,
-		Looped = true,
-	},
-	ArenaHeist = { Id = ownOr("ar_heist", rbx(1835248722)), Group = "Music", Volume = 0.45, Looped = true },
+	-- Arena (tools/gen_arena_sounds.py): Effekte der ersten Arena, die weiter genutzt werden (auch
+	-- als Ersatz für die Klänge der Sternenarena 2.0); bis sie hochgeladen sind, vorhandene Effekte
 	ArenaCount = { Id = ownOr("ar_count", own("ui_click")), Group = "Sfx", Volume = 0.7 },
 	ArenaGo = { Id = ownOr("ar_go", own("sf_fanfare")), Group = "Sfx", Volume = 0.8 },
-	ArenaTileWarn = { Id = ownOr("ar_tile_warn", own("sparkle")), Group = "Sfx", Volume = 0.6 },
-	ArenaTileGone = { Id = ownOr("ar_tile_gone", own("sf_snap")), Group = "Sfx", Volume = 0.6 },
 	ArenaStarPick = { Id = ownOr("ar_star_pick", own("sparkle")), Group = "Sfx", Volume = 0.7 },
 	ArenaStarDeliver = { Id = ownOr("ar_star_deliver", own("sf_fanfare")), Group = "Sfx", Volume = 0.8 },
 	ArenaOut = { Id = ownOr("ar_out", own("transition_whoosh")), Group = "Sfx", Volume = 0.7 },
@@ -154,6 +158,74 @@ local Sounds: { [string]: SoundDef } = {
 	ArenaPodium = { Id = ownOr("ar_podium", own("sf_fanfare")), Group = "Sfx", Volume = 0.85 },
 	RankUp = { Id = ownOr("ar_rank_up", own("sf_fanfare")), Group = "Sfx", Volume = 0.85 },
 	RankDown = { Id = ownOr("ar_rank_down", own("transition_whoosh")), Group = "Sfx", Volume = 0.6 },
+	-- Sternenarena 2.0: Musik je Modus aus der lizenzierten APM-Bibliothek, nach Titel und
+	-- Katalogbeschreibung gewählt (alle geladen und geprüft) – nach Gehör bestätigen oder tauschen:
+	--   "Swashbuckler (b)"             wagemutig, heroische Bläser, treibende Streicher (151 s) -> Sternbild-Krieg
+	--                                  Alternative: 9042564341 "Straight Outta Adventure" (164 BPM, dramatisch -> triumphal)
+	--   "Pixel (b 60)"                 leuchtende Synth-Flächen, Puls, wuchtige Drums (62 s)    -> Kometenjagd
+	--                                  Alternative: 9043993846 "Counter Attack D" (165 BPM, Hybrid mit Orchesterschlägen)
+	--   "Tiptoe Glow (a)"              schelmisches Orchester, große Trommeln, Steigerungen (129 s) -> Himmelsbeben
+	--   "Colossal"                     episch-heroische Bläser, Stakkato-Streicher, Sport (60 s) -> Mondball
+	--                                  Alternative: 1844723471 "Glory" (euphorisch, starke Drums)
+	--   "Fantastic Adventures (a 60)"  weites Abenteuer, triumphale Bläser (60 s)              -> Arena-Menü
+	MusicArenaWar = { Id = rbx(9043542096), Group = "Music", Volume = 0.42, Looped = true },
+	MusicArenaComet = { Id = rbx(9042096901), Group = "Music", Volume = 0.4, Looped = true },
+	MusicArenaQuake = { Id = rbx(9043508943), Group = "Music", Volume = 0.42, Looped = true },
+	MusicArenaMoon = { Id = rbx(9043738501), Group = "Music", Volume = 0.4, Looped = true },
+	MusicArenaMenu = { Id = rbx(9043543505), Group = "Music", Volume = 0.4, Looped = true },
+	-- Effekte der Sternenarena 2.0: eigene Klänge (tools/gen_arena2_sounds.py), bis zum Upload
+	-- springt jeweils ein vorhandener Klang ein. Schleife: Kometenritt.
+	Ar2Intro = { Id = ownOr("ar2_intro", own("cl_reveal_nova")), Group = "Sfx", Volume = 0.85 },
+	Ar2Versus = { Id = ownOr("ar2_versus", own("gs_slam")), Group = "Sfx", Volume = 0.8 },
+	Ar2Count = { Id = ownOr("ar2_count", ownOr("ar_count", own("ui_click"))), Group = "Sfx", Volume = 0.7 },
+	Ar2Go = { Id = ownOr("ar2_go", ownOr("ar_go", own("sf_fanfare"))), Group = "Sfx", Volume = 0.85 },
+	Ar2Banner = { Id = ownOr("ar2_banner", own("cl_reveal")), Group = "Sfx", Volume = 0.7 },
+	Ar2Overtime = { Id = ownOr("ar2_overtime", own("gs_charge")), Group = "Sfx", Volume = 0.8 },
+	Ar2Win = { Id = ownOr("ar2_win", ownOr("ar_podium", own("sf_fanfare"))), Group = "Sfx", Volume = 0.85 },
+	Ar2Lose = { Id = ownOr("ar2_lose", ownOr("ar_out", own("ui_notice"))), Group = "Sfx", Volume = 0.6 },
+	Ar2MVP = { Id = ownOr("ar2_mvp", own("cl_reveal_rare")), Group = "Sfx", Volume = 0.8 },
+	Ar2RankUp = {
+		Id = ownOr("ar2_rank_up", ownOr("ar_rank_up", own("sf_fanfare"))),
+		Group = "Sfx",
+		Volume = 0.85,
+	},
+	Ar2RankDown = {
+		Id = ownOr("ar2_rank_down", ownOr("ar_rank_down", own("transition_whoosh"))),
+		Group = "Sfx",
+		Volume = 0.6,
+	},
+	Ar2Tick = { Id = ownOr("ar2_tick", own("ui_click")), Group = "Sfx", Volume = 0.45 },
+	-- Sternbild-Krieg
+	Ar2WarGrab = { Id = ownOr("ar2_war_grab", own("gs_rope")), Group = "Sfx", Volume = 0.55 },
+	Ar2WarLine = { Id = ownOr("ar2_war_line", own("sf_snap")), Group = "Sfx", Volume = 0.6 },
+	Ar2WarCut = { Id = ownOr("ar2_war_cut", own("cs_shatter")), Group = "Sfx", Volume = 0.6 },
+	Ar2WarClaim = { Id = ownOr("ar2_war_claim", own("hw_wisp_collect")), Group = "Sfx", Volume = 0.75 },
+	Ar2WarBeast = { Id = ownOr("ar2_war_beast", own("gs_dragon_form")), Group = "Sfx", Volume = 0.9 },
+	-- Kometenjagd
+	Ar2CometLoop = {
+		Id = ownOr("ar2_comet_loop", own("hw_broom_whoosh")),
+		Group = "Sfx",
+		Volume = 0.35,
+		Looped = true,
+	},
+	Ar2CometBoost = { Id = ownOr("ar2_comet_boost", own("gs_orb_shot")), Group = "Sfx", Volume = 0.65 },
+	Ar2Slingshot = { Id = ownOr("ar2_slingshot", own("transition_whoosh")), Group = "Sfx", Volume = 0.7 },
+	Ar2DustPick = { Id = ownOr("ar2_dust_pick", own("sparkle")), Group = "Sfx", Volume = 0.35 },
+	Ar2Bank = { Id = ownOr("ar2_bank", own("cl_forge_done")), Group = "Sfx", Volume = 0.8 },
+	Ar2Steal = { Id = ownOr("ar2_steal", own("hw_ghost_flee")), Group = "Sfx", Volume = 0.65 },
+	Ar2Bump = { Id = ownOr("ar2_bump", own("sf_bounce")), Group = "Sfx", Volume = 0.55 },
+	-- Himmelsbeben
+	Ar2QuakeWarn = { Id = ownOr("ar2_quake_warn", own("gs_charge")), Group = "Sfx", Volume = 0.6 },
+	Ar2QuakeTurn = { Id = ownOr("ar2_quake_turn", own("gs_rumble")), Group = "Sfx", Volume = 0.85 },
+	Ar2Meteor = { Id = ownOr("ar2_meteor", own("cs_impact")), Group = "Sfx", Volume = 0.65 },
+	Ar2Fall = { Id = ownOr("ar2_fall", own("gs_poof")), Group = "Sfx", Volume = 0.6 },
+	Ar2GhostShot = { Id = ownOr("ar2_ghost_shot", own("gs_blink")), Group = "Sfx", Volume = 0.55 },
+	-- Mondball
+	Ar2MoonHit = { Id = ownOr("ar2_moon_hit", own("cs_impact")), Group = "Sfx", Volume = 0.7 },
+	Ar2MoonBounce = { Id = ownOr("ar2_moon_bounce", own("sf_bounce")), Group = "Sfx", Volume = 0.5 },
+	Ar2Goal = { Id = ownOr("ar2_goal", own("cl_reveal_nova")), Group = "Sfx", Volume = 0.95 },
+	Ar2Kickoff = { Id = ownOr("ar2_kickoff", own("ui_notice")), Group = "Sfx", Volume = 0.7 },
+	Ar2PowerUp = { Id = ownOr("ar2_power_up", own("cl_reveal")), Group = "Sfx", Volume = 0.65 },
 	RiftHum = { Id = ownOr("rf_portal_hum", ""), Group = "Sfx", Volume = 0.4, Looped = true },
 	RiftEnter = { Id = ownOr("rf_enter", own("transition_whoosh")), Group = "Sfx", Volume = 0.7 },
 	MeteorWarn = { Id = ownOr("rf_meteor_warn", own("transition_whoosh")), Group = "Sfx", Volume = 0.45 },
@@ -376,8 +448,138 @@ local Sounds: { [string]: SoundDef } = {
 		Volume = 0.35,
 		Looped = true,
 	},
+	-- Kürbisnacht in der Sternwarte (SeasonLookController): derselbe Wind, ganz leise und als
+	-- eigener Klang (die Momente starten und stoppen HwWindHowl selbst)
+	HwLobbyWind = {
+		Id = ownOr("hw_wind_howl", ownOr("gs_wind", "")),
+		Group = "Sfx",
+		Volume = 0.12,
+		Looped = true,
+	},
 	-- Sumpf-Ambiente (H-3); bis zum Upload das lizenzierte Nacht-Ambiente
 	HwFrogs = { Id = ownOr("hw_frogs", rbx(9112764573)), Group = "Sfx", Volume = 0.22, Looped = true },
+
+	-- Opening (Eröffnungsszene): eigene Musik und Effekte (tools/gen_opening_audio.py), bis zum
+	-- Upload springt jeweils ein vorhandener Klang ein. Die Musik ist die Zeitreferenz der Szene
+	-- (Sound.TimePosition), 124,0 s, Abschnitte A 0 · B 7 · C 24 · D 44 · E 52 · F 58 · G 68 ·
+	-- H 104 · I 118. Schleife: Wind.
+	MusicOpening = { Id = ownOr("op_music", rbx(9042589035)), Group = "Music", Volume = 0.5 },
+	OpeningTwinkle = { Id = ownOr("op_twinkle", own("sparkle")), Group = "Sfx", Volume = 0.45 },
+	OpeningWhooshSoft = {
+		Id = ownOr("op_whoosh_soft", own("transition_whoosh")),
+		Group = "Sfx",
+		Volume = 0.5,
+	},
+	OpeningDescend = { Id = ownOr("op_descend", own("transition_whoosh")), Group = "Sfx", Volume = 0.55 },
+	OpeningFestivalChime = {
+		Id = ownOr("op_festival_chime", ownOr("cl_reveal", own("sparkle"))),
+		Group = "Sfx",
+		Volume = 0.5,
+	},
+	OpeningLumiRaise = {
+		Id = ownOr("op_lumi_raise", ownOr("cl_reveal_rare", own("sf_fanfare"))),
+		Group = "Sfx",
+		Volume = 0.6,
+	},
+	-- (eine durchgehende Spur ab t = 24 mit eigenem Verlauf, keine Schleife; ohne eigene Datei: still)
+	OpeningWind = { Id = own("op_wind"), Group = "Sfx", Volume = 0.3 },
+	OpeningRumble = {
+		Id = ownOr("op_rumble", ownOr("gs_rumble", rbx(9114858178))),
+		Group = "Sfx",
+		Volume = 0.6,
+	},
+	OpeningNoxRise = {
+		Id = ownOr("op_nox_rise", ownOr("gs_charge", own("cs_zap"))),
+		Group = "Sfx",
+		Volume = 0.7,
+	},
+	OpeningCrack = { Id = ownOr("op_crack", rbx(9114858178)), Group = "Sfx", Volume = 0.75 },
+	OpeningShatter = {
+		Id = ownOr("op_shatter", ownOr("cs_shatter", rbx(9114858178))),
+		Group = "Sfx",
+		Volume = 0.8,
+	},
+	OpeningStarfall = {
+		Id = ownOr("op_starfall", ownOr("rf_meteor_warn", own("transition_whoosh"))),
+		Group = "Sfx",
+		Volume = 0.55,
+	},
+	OpeningCage = {
+		Id = ownOr("op_cage", ownOr("cs_zap", own("transition_whoosh"))),
+		Group = "Sfx",
+		Volume = 0.65,
+	},
+	OpeningTitleHit = {
+		Id = ownOr("op_title_hit", ownOr("ar2_intro", ownOr("cl_reveal_nova", own("sf_fanfare")))),
+		Group = "Sfx",
+		Volume = 0.8,
+	},
+	OpeningDustSwirl = { Id = ownOr("op_dust_swirl", own("sparkle")), Group = "Sfx", Volume = 0.45 },
+	OpeningCardPop = { Id = ownOr("op_card_pop", own("ui_open")), Group = "Sfx", Volume = 0.5 },
+	OpeningPortal = {
+		Id = ownOr("op_portal", ownOr("rf_enter", own("transition_whoosh"))),
+		Group = "Sfx",
+		Volume = 0.6,
+	},
+	OpeningSwooshCam = { Id = ownOr("op_swoosh_cam", own("transition_whoosh")), Group = "Sfx", Volume = 0.5 },
+
+	-- Teaser "Das Sternenmeer" (NextWorld): eigene Musik und Effekte (tools/gen_music.py), bis zum
+	-- Upload springt jeweils ein vorhandener Klang ein. Die Musik ist die Zeitreferenz der Szene
+	-- (Sound.TimePosition), 88,0 s, Abschnitte A 0 · B 8 · C 22 · D 34 (Höhepunkt 46) · E 50 ·
+	-- F 58 · G 70 · H 80. Keine Schleifen.
+	MusicNextWorld = { Id = ownOr("mu_nextworld", rbx(9042589035)), Group = "Music", Volume = 0.5 },
+	NextWorldWaves = { Id = ownOr("nw_waves", ownOr("gs_wind", "")), Group = "Sfx", Volume = 0.45 },
+	NextWorldSplashStar = {
+		Id = ownOr("nw_splash_star", ownOr("gs_bubble_pop", own("sparkle"))),
+		Group = "Sfx",
+		Volume = 0.6,
+	},
+	NextWorldDeepHum = {
+		Id = ownOr("nw_deep_hum", ownOr("op_rumble", ownOr("gs_rumble", ""))),
+		Group = "Sfx",
+		Volume = 0.5,
+	},
+	NextWorldWhaleCall = { Id = ownOr("nw_whale_call", ownOr("op_portal", "")), Group = "Sfx", Volume = 0.6 },
+	NextWorldBubble = {
+		Id = ownOr("nw_bubble", ownOr("gs_bubble_in", own("sparkle"))),
+		Group = "Sfx",
+		Volume = 0.5,
+	},
+	NextWorldLighthouse = {
+		Id = ownOr("nw_lighthouse", ownOr("hw_lantern_lit", rbx(9114446802))),
+		Group = "Sfx",
+		Volume = 0.6,
+	},
+	NextWorldShipCreak = {
+		Id = ownOr("nw_ship_creak", ownOr("hw_gate_creak", "")),
+		Group = "Sfx",
+		Volume = 0.5,
+	},
+	NextWorldSailSnap = {
+		Id = ownOr("nw_sail_snap", ownOr("hw_broom_whoosh", own("transition_whoosh"))),
+		Group = "Sfx",
+		Volume = 0.5,
+	},
+	NextWorldShadowWave = {
+		Id = ownOr("nw_shadow_wave", ownOr("hw_light_suck", ownOr("op_nox_rise", own("transition_whoosh")))),
+		Group = "Sfx",
+		Volume = 0.6,
+	},
+	NextWorldRevealHit = {
+		Id = ownOr("nw_reveal_hit", ownOr("op_title_hit", own("sf_fanfare"))),
+		Group = "Sfx",
+		Volume = 0.8,
+	},
+	NextWorldTitleWhoosh = {
+		Id = ownOr("nw_title_whoosh", ownOr("op_swoosh_cam", own("transition_whoosh"))),
+		Group = "Sfx",
+		Volume = 0.6,
+	},
+	NextWorldSparkleSea = {
+		Id = ownOr("nw_sparkle_sea", ownOr("op_twinkle", own("sparkle"))),
+		Group = "Sfx",
+		Volume = 0.45,
+	},
 
 	-- Ambiente (Pro Sound Effects)
 	NightAmbience = { Id = rbx(9112764573), Group = "Sfx", Volume = 0.12, Looped = true },
@@ -407,5 +609,23 @@ local Sounds: { [string]: SoundDef } = {
 	Stomp = { Id = own("sf_bounce"), Group = "Sfx", Volume = 0.6, PlaybackSpeed = 0.75 },
 	Poof = { Id = own("transition_whoosh"), Group = "Sfx", Volume = 0.4, PlaybackSpeed = 1.6 },
 }
+
+-- Schritte je Untergrund (eigene Sounds, tools/gen_footsteps.py; Familien in Config.Footsteps):
+-- FsGrass1 … FsGrass4 = fs_grass_1 … fs_grass_4 usw. für grass, dirt, stone, wood, metal,
+-- sand, snow, glass, cloud, water, carpet, star; dazu der dumpfe Landeschlag FsThud1/2
+-- (fs_thud_1/2). Bis zum Upload stumm (der FootstepController lässt dann alles beim Alten).
+do
+	local Footsteps = require(script.Parent.Footsteps)
+	for family in Footsteps.Families do
+		local title = string.upper(string.sub(family, 1, 1)) .. string.sub(family, 2)
+		for index = 1, Footsteps.Variants do
+			Sounds[`Fs{title}{index}`] =
+				{ Id = ownOr(`fs_{family}_{index}`, ""), Group = "Sfx", Volume = 0.3 }
+		end
+	end
+	for index = 1, 2 do
+		Sounds[`FsThud{index}`] = { Id = ownOr(`fs_thud_{index}`, ""), Group = "Sfx", Volume = 0.5 }
+	end
+end
 
 return table.freeze(Sounds)

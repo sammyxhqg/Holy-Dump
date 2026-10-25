@@ -21,6 +21,7 @@ local PadHint = require(Shared.UI.Components.PadHint)
 local Label = require(Shared.UI.Components.Label)
 local StardustCounter = require(Shared.UI.Components.StardustCounter)
 local useApp = require(Shared.UI.Hooks.useApp)
+local useHudSpace = require(Shared.UI.Hooks.useHudSpace)
 local useMotion = require(Shared.UI.Hooks.useMotion)
 local useProgress = require(Shared.UI.Hooks.useProgress)
 local useStore = require(Shared.UI.Hooks.useStore)
@@ -52,6 +53,8 @@ local function MapHUD()
 	local state = useProgress()
 	local mounted = useMotion.useMounted()
 	local shown = useMotion.useAnimatedValue(if mounted then 1 else 0, Theme.Motion.Slide)
+	-- Hinweise oben rechts (Screens.BadgeUnlock) liegen unter dieser Ecke
+	local space = useHudSpace("Map")
 
 	local mapId = useStore(MapController.Store, function(current: MapController.State)
 		return current.map
@@ -111,6 +114,7 @@ local function MapHUD()
 				return UDim2.new(1, -Theme.Spacing.M + (1 - value) * 460, 0, Theme.Spacing.M)
 			end),
 			AnchorPoint = Vector2.new(1, 0),
+			ref = space,
 		}, {
 			Layout = e("UIListLayout", {
 				SortOrder = Enum.SortOrder.LayoutOrder,

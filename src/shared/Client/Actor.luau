@@ -13,6 +13,8 @@
 -- Kurven, Neigen beim Steigen und Bremsen, Teile, die träge nachschwingen (Hut,
 -- Beutel, Arme), ein Schrittzyklus beim Gehen (Beine, Wippen, Schritt-Rückruf) und
 -- Atmen im Stand. kick() gibt einen Stoß (Treffer, Aufprall), der ausfedert.
+-- stretch (setStretch) staucht und streckt die ganze Figur volumentreu (Squash & Stretch:
+-- Absprung, Landung, Atmen) – jedes Bild aus der Ruhelage gerechnet, nichts schaukelt sich auf.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -107,6 +109,10 @@ export type Actor = typeof(setmetatable(
 		plantTarget: number,
 		-- schwebt sie? nil = nachsehen (Strahl nach unten), true/false = vom Aufrufer festgelegt
 		airborne: boolean?,
+		-- Squash & Stretch: 1 = normal, > 1 höher und schmaler, < 1 gestaucht (volumentreu)
+		stretch: number,
+		stretchPivot: Vector3, -- Fixpunkt im Modell (Maßstab 1), z. B. die Unterkante
+		stretchRest: { [BasePart]: { cf: CFrame, size: Vector3 } }?,
 	},
 	Actor
 ))
@@ -287,6 +293,9 @@ function Actor.new(name: string, position: Vector3?, yaw: number?): Actor?
 		plant = 1,
 		plantTarget = 1,
 		airborne = nil,
+		stretch = 1,
+		stretchPivot = Vector3.zero,
+		stretchRest = nil,
 	}, Actor)
 	model.Parent = getContainer()
 	actors[self] = true
@@ -321,7 +330,33 @@ function Actor.setExpression(self: Actor, expression: string)
 	end
 end
 
+-- Squash & Stretch (siehe oben); pivot im Modell (Maßstab 1), Standard die Mitte
+function Actor.setStretch(self: Actor, amount: number, pivot: Vector3?)
+	self.stretch = math.clamp(amount, 0.4, 2.2)
+	if pivot then
+		self.stretchPivot = pivot
+	end
+end
+
+-- Teile wieder in die ungestreckte Lage (vor dem Zeichnen, Skalieren, Zerstören)
+local function unstretch(self: Actor)
+	local rest = self.stretchRest
+	local root = self.model.PrimaryPart
+	if not rest or not root then
+		return
+	end
+	self.stretchRest = nil
+	local base = root.CFrame
+	for part, entry in rest do
+		if part ~= root then
+			part.CFrame = base * entry.cf
+		end
+		part.Size = entry.size
+	end
+end
+
 function Actor.setScale(self: Actor, scale: number)
+	unstretch(self)
 	if scale > 0.01 and math.abs(scale - self.scale) > 1e-3 then
 		self.model:ScaleTo(self.model:GetScale() * scale / self.scale)
 		self.scale = scale
@@ -873,7 +908,42 @@ local function stride(self: Actor, walk: ActorRigs.Walk, dt: number): (Vector3, 
 		Vector3.new(-(walk.Lean or 0) * amount, sine * (walk.Twist or 0) * amount, roll)
 end
 
+-- Streckt alle Teile um den Fixpunkt (im Körper der Figur): Lage und Größe je Achse
+local function applyStretch(self: Actor)
+	local root = self.model.PrimaryPart
+	if not root then
+		return
+	end
+	local k = self.stretch
+	local base = root.CFrame
+	-- Ruhelage dieses Bilds merken (unstretch stellt sie vor dem nächsten Bild wieder her)
+	local rest: { [BasePart]: { cf: CFrame, size: Vector3 } } = {}
+	for _, descendant in self.model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			rest[descendant] = { cf = base:ToObjectSpace(descendant.CFrame), size = descendant.Size }
+		end
+	end
+	self.stretchRest = rest
+	local side = 1 / math.sqrt(k)
+	local factor = Vector3.new(side, k, side)
+	local pivot = self.stretchPivot * self.scale
+	for part, entry in rest do
+		local current = entry.cf
+		local position = pivot + (current.Position - pivot) * factor
+		if part ~= root then
+			part.CFrame = base * (CFrame.new(position) * current.Rotation)
+		end
+		part.Size = Vector3.new(
+			entry.size.X * (current.XVector * factor).Magnitude,
+			entry.size.Y * (current.YVector * factor).Magnitude,
+			entry.size.Z * (current.ZVector * factor).Magnitude
+		)
+	end
+end
+
 local function render(self: Actor, now: number)
+	-- (gestreckt vom letzten Bild: erst zurück in die Ruhelage, sonst nähme PivotTo es mit)
+	unstretch(self)
 	local dt = math.clamp(now - self.lastRender, 0, 0.1) * self.timeScale
 	self.lastRender = now
 	if dt > 0 then
@@ -980,6 +1050,9 @@ local function render(self: Actor, now: number)
 			groundCFrame = ground:Lerp(rootCFrame, 1 - self.plant)
 		end
 		renderGroups(self, rootCFrame, groundCFrame, now, dt, inertia)
+	end
+	if math.abs(self.stretch - 1) > 1e-3 then
+		applyStretch(self)
 	end
 
 	-- die große Flamme hinter der Figur flackert

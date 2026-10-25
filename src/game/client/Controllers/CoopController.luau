@@ -1,6 +1,7 @@
 --!strict
 -- Koop in der Welt (nur Anzeige, entscheiden tut der Server):
---   * Namensschild über jedem Mitspieler in seiner Sternfarbe
+--   * vor dem Namen jedes Mitspielers ein Stern in seiner Sternfarbe (das Namensschild selbst
+--     baut der NameplateController; in der Arena zeigt er stattdessen die Teamfarbe)
 --   * Sternblase um jede Figur, die gerade gescheitert ist (Attribut SF_Bubble) –
 --     leuchtet in der Farbe des Spielers, pulsiert und funkelt
 --   * Mitspieler-Liste für das HUD (Store): wer ist dabei, wer schwebt in der Blase
@@ -12,18 +13,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArenaPlace = require(Shared.Util.ArenaPlace)
 local AssetIds = require(Shared.Config.AssetIds)
 local AudioController = require(Shared.Client.Controllers.AudioController)
 local Coop = require(Shared.Config.Coop)
 local CutscenePlayer = require(Shared.Client.Cutscene.CutscenePlayer)
 local CutsceneStore = require(Shared.Client.Stores.CutsceneStore)
 local Locale = require(Shared.Locale)
+local NameplateController = require(Shared.Client.Controllers.NameplateController)
 local Net = require(Shared.Net)
 local ProgressStore = require(Shared.Client.Stores.ProgressStore)
 local AppStore = require(Shared.Client.Stores.AppStore)
 local Party = require(Shared.Config.Party)
 local Store = require(Shared.Util.Store)
-local Theme = require(Shared.Theme)
 
 export type Mate = {
 	UserId: number,
@@ -39,7 +41,6 @@ export type CoopState = {
 
 type Visual = {
 	character: Model,
-	tag: BillboardGui?,
 	bubble: Part?,
 	bubbled: boolean,
 	hidden: boolean,
@@ -68,35 +69,6 @@ end
 -- Sternfarbe eines Spielers
 function CoopController.colorOf(player: Player): Party.StarColor
 	return Party.colorOfPlayer(player)
-end
-
-local function makeTag(player: Player, character: Model): BillboardGui?
-	local head = character:FindFirstChild("Head")
-	if not head or not head:IsA("BasePart") then
-		return nil
-	end
-	local color = Party.colorOfPlayer(player)
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "SF_NameTag"
-	gui.Adornee = head
-	gui.Size = UDim2.fromOffset(190, 34)
-	gui.StudsOffset = Vector3.new(0, 2.5, 0)
-	gui.MaxDistance = 260
-	gui.LightInfluence = 0
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Size = UDim2.fromScale(1, 1)
-	label.FontFace = Theme.Fonts.Display
-	label.TextSize = 19
-	label.Text = "✦ " .. player.DisplayName
-	label.TextColor3 = color.Pale
-	label.Parent = gui
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Theme.Colors.Outline
-	stroke.Thickness = 2.5
-	stroke.Parent = label
-	gui.Parent = container()
-	return gui
 end
 
 local function makeBubble(player: Player): Part
@@ -165,9 +137,6 @@ local function clearVisual(player: Player)
 		return
 	end
 	visuals[player] = nil
-	if visual.tag then
-		visual.tag:Destroy()
-	end
 	if visual.bubble then
 		visual.bubble:Destroy()
 	end
@@ -211,7 +180,6 @@ local function step(dt: number)
 	local clock = os.clock()
 	local inCutscene = CutsceneStore:get().active ~= nil
 	local players = Players:GetPlayers()
-	local together = #players > 1
 	for _, player in players do
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -222,16 +190,8 @@ local function step(dt: number)
 		end
 		if not visual or visual.character ~= character then
 			clearVisual(player)
-			visual = { character = character, tag = nil, bubble = nil, bubbled = false, hidden = false }
+			visual = { character = character, bubble = nil, bubbled = false, hidden = false }
 			visuals[player] = visual
-		end
-		-- Namensschild nur für die anderen, und nur wenn man nicht allein ist
-		local wantTag = player ~= localPlayer and together and not inCutscene
-		if wantTag and not visual.tag then
-			visual.tag = makeTag(player, character)
-		elseif not wantTag and visual.tag then
-			visual.tag:Destroy()
-			visual.tag = nil
 		end
 		-- in einer Cutscene stehen Kopien der Mitspieler auf der Bühne: die echten
 		-- Figuren währenddessen nicht doppelt zeigen
@@ -325,13 +285,23 @@ end
 
 function CoopController.start()
 	setupCutscenes()
+	-- Stern in der Sternfarbe vor dem Namen der anderen, sobald man nicht allein ist (in der
+	-- Arena zählen die Teams – das macht der ArenaController)
+	if not ArenaPlace.active() then
+		NameplateController.decorate("Coop", function(subject)
+			if not subject:IsA("Player") or subject == localPlayer or #Players:GetPlayers() < 2 then
+				return nil
+			end
+			return { Glyph = "✦", Color = Party.colorOfPlayer(subject).Pale, Far = true }
+		end)
+	end
 	RunService:BindToRenderStep("SF_Coop", Enum.RenderPriority.Camera.Value + 25, step)
 	Players.PlayerRemoving:Connect(function(player)
 		clearVisual(player)
 		task.defer(publish)
 	end)
 	-- Farbe geändert (Platz in der Party steht erst kurz nach dem Beitritt fest):
-	-- Schild und Blase neu bauen
+	-- Blase neu bauen (das Namensschild merkt es selbst)
 	local function watch(player: Player)
 		player:GetAttributeChangedSignal(Party.Attributes.Slot):Connect(function()
 			clearVisual(player)

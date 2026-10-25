@@ -27,8 +27,8 @@ export type CodeDef = {
 	Limit: number?,
 }
 
-local function utc(year: number, month: number, day: number): number
-	return os.time({ year = year, month = month, day = day, hour = 0, min = 0, sec = 0 })
+local function utc(year: number, month: number, day: number, hour: number?): number
+	return os.time({ year = year, month = month, day = day, hour = hour or 0, min = 0, sec = 0 })
 end
 
 local List: { CodeDef } = {
@@ -40,6 +40,15 @@ local List: { CodeDef } = {
 			{ Kind = "Capsule", Id = "Normal" },
 		},
 		Expires = utc(2027, 1, 11),
+	},
+	-- Zum Release (24.10.2026): kleines Dankeschön für alle, die von Anfang an dabei sind
+	{
+		Code = "RELEASE",
+		Rewards = {
+			{ Kind = "Stardust", Amount = 250 },
+			{ Kind = "Capsule", Id = "Normal" },
+		},
+		Expires = utc(2026, 11, 24),
 	},
 	-- Für die Ersten: nur 5000 Mal einlösbar
 	{
@@ -57,8 +66,8 @@ local List: { CodeDef } = {
 			{ Kind = "Capsule", Id = "Halloween" },
 			{ Kind = "Stardust", Amount = 200 },
 		},
-		From = utc(2026, 10, 27), -- mit der Kürbisnacht (Config.Halloween)
-		Expires = utc(2026, 11, 2),
+		From = utc(2026, 10, 27, 16), -- mit der Kürbisnacht (Config.Halloween)
+		Expires = utc(2026, 11, 12),
 	},
 }
 

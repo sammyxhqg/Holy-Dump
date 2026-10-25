@@ -51,13 +51,19 @@ end
 
 local Passes: { [string]: PassDef } = {
 	-- VIP: Chat-Zeichen, eigene Aura und Titel. Vorschlag: 449 Robux
-	Vip = { Id = 0, Icon = "Vip", Accent = "Star", Vip = true, Cosmetics = { "ShVipAura", "ShVipTitle" } },
+	Vip = {
+		Id = 2036810403,
+		Icon = "Vip",
+		Accent = "Star",
+		Vip = true,
+		Cosmetics = { "ShVipAura", "ShVipTitle" },
+	},
 	-- Vierter Begleiter: ein vierter Platz für ausgerüstete Sternwesen. Vorschlag: 349 Robux
-	Slot4 = { Id = 0, Icon = "Slot", Accent = "Pink", Equip = 1 },
+	Slot4 = { Id = 2038352387, Icon = "Slot", Accent = "Pink", Equip = 1 },
 	-- Großer Rucksack: mehr Platz für Sternwesen. Vorschlag: 199 Robux
-	Bag = { Id = 0, Icon = "BagPlus", Accent = "Cyan", Slots = 100 },
+	Bag = { Id = 2037734395, Icon = "BagPlus", Accent = "Cyan", Slots = 100 },
 	-- Insel-Plus: mehr Deko auf der Himmelsinsel. Vorschlag: 249 Robux
-	IslandPlus = { Id = 0, Icon = "IslandPlus", Accent = "Mint", Deco = 40 },
+	IslandPlus = { Id = 2036606418, Icon = "IslandPlus", Accent = "Mint", Deco = 40 },
 }
 
 local Products: { [string]: ProductDef } = {
@@ -68,7 +74,7 @@ local Products: { [string]: ProductDef } = {
 	-- Kapseln (landen ungeöffnet im Vorrat – das Inventar kann dabei nie voll sein).
 	-- Vorschläge: 79 / 249 Robux
 	CapsuleTrio = {
-		Id = 0,
+		Id = 3718577936,
 		Kind = "Capsules",
 		Icon = "CapsuleTrio",
 		Accent = "Mint",
@@ -76,7 +82,7 @@ local Products: { [string]: ProductDef } = {
 		Random = true,
 	},
 	CapsuleBox = {
-		Id = 0,
+		Id = 3718578003,
 		Kind = "Capsules",
 		Icon = "CapsuleBox",
 		Accent = "Cyan",
@@ -84,10 +90,10 @@ local Products: { [string]: ProductDef } = {
 		Random = true,
 	},
 	-- Premium-Spur des Sternenpasses der laufenden Saison. Vorschlag: 399 Robux
-	PassPremium = { Id = 0, Kind = "PassPremium", Icon = "PassPremium", Accent = "Violet" },
+	PassPremium = { Id = 3718578122, Kind = "PassPremium", Icon = "PassPremium", Accent = "Violet" },
 	-- Pass-Stufen überspringen. Vorschläge: 39 / 149 Robux
-	PassTier1 = { Id = 0, Kind = "PassTiers", Icon = "PassTiers", Accent = "Violet", Amount = 1 },
-	PassTier5 = { Id = 0, Kind = "PassTiers", Icon = "PassTiers", Accent = "Violet", Amount = 5 },
+	PassTier1 = { Id = 3718578243, Kind = "PassTiers", Icon = "PassTiers", Accent = "Violet", Amount = 1 },
+	PassTier5 = { Id = 3718578279, Kind = "PassTiers", Icon = "PassTiers", Accent = "Violet", Amount = 5 },
 }
 
 -- Wechselnde Angebote für Sternenstaub. Aus jedem Topf stehen Count Angebote im Shop; gezogen

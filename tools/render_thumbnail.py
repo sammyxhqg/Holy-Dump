@@ -269,9 +269,14 @@ def find_font(name: str) -> Path:
     sys.exit(f"Schrift {name} nicht gefunden")
 
 
-def logo(text: str, height: int) -> Image.Image:
+def logo(text: str, height: int, face=None, extrusion=None, outline_color=None, tilt_scale: float = 1.0) -> Image.Image:
     """STARFALL wie im Spiel: Goldbuchstaben (Luckiest Guy) mit dunkler Kontur und dunkler
-    "Extrusion" darunter, hier zusätzlich mit Verlauf, Glanzkante und leichtem Hüpfen."""
+    "Extrusion" darunter, hier zusätzlich mit Verlauf, Glanzkante und leichtem Hüpfen.
+    face (hell, mitte, warm), extrusion (oben, unten), outline_color und tilt_scale erlauben
+    andere Fassungen derselben Schrift (z. B. Kürbisorange fürs Halloween-Event)."""
+    face_cols = face or (STAR_PALE, STAR, STAR_WARM)
+    ext_cols = extrusion or (STAR_SHADOW, (150, 80, 20))
+    edge_col = outline_color or OUTLINE
     font = ImageFont.truetype(str(find_font("LuckiestGuy-Regular.ttf")), height)
     outline = int(height * 0.085)
     depth = int(height * 0.11)
@@ -284,7 +289,8 @@ def logo(text: str, height: int) -> Image.Image:
     for i, ch in enumerate(text):
         bbox = font.getbbox(ch)
         gw = bbox[2] - bbox[0]
-        glyphs.append((ch, x - bbox[0], tilts[i % len(tilts)], lifts[i % len(lifts)] * height, gw))
+        glyphs.append((ch, x - bbox[0], tilts[i % len(tilts)] * tilt_scale, lifts[i % len(lifts)] * height * tilt_scale,
+                       gw))
         x += gw + int(height * 0.035)
     W, H = x + pad, int(height * 1.25) + pad * 2
 
@@ -313,12 +319,12 @@ def logo(text: str, height: int) -> Image.Image:
         out_mask = out_mask.filter(ImageFilter.MaxFilter(3))
     shadow = out_mask.filter(ImageFilter.GaussianBlur(height * 0.05))
     img.paste((10, 4, 30, 150), (int(height * 0.03), int(height * 0.06)), shadow)
-    img.paste((*OUTLINE, 255), (0, 0), out_mask)
+    img.paste((*edge_col, 255), (0, 0), out_mask)
 
     # Extrusion: warmer dunkler Goldton, nach unten dunkler
     ys = np.linspace(0, 1, H)[:, None]
     ext_col = np.zeros((H, W, 3), np.float32)
-    top_c, bot_c = np.array(STAR_SHADOW) / 255, np.array((150, 80, 20)) / 255
+    top_c, bot_c = np.array(ext_cols[0]) / 255, np.array(ext_cols[1]) / 255
     t = np.clip((ys - 0.3) / 0.7, 0, 1)[..., None]
     ext_col[:] = top_c * (1 - t) + bot_c * t
     ext_only = ImageChops.subtract(ext, face)
@@ -327,13 +333,13 @@ def logo(text: str, height: int) -> Image.Image:
     edge = face.filter(ImageFilter.MaxFilter(5))
     edge = ImageChops.subtract(edge, face)
     edge = ImageChops.multiply(edge, ext)
-    img.paste((*OUTLINE, 255), (0, 0), edge.point(lambda v: int(v * 0.8)))
+    img.paste((*edge_col, 255), (0, 0), edge.point(lambda v: int(v * 0.8)))
 
     # Gesicht: Verlauf hellgelb -> gold -> warm
     fb = face.getbbox()
     y0, y1 = fb[1], fb[3]
     yy = np.clip((np.arange(H) - y0) / max(1, y1 - y0), 0, 1)[:, None, None]
-    c0, c1, c2 = (np.array(c, np.float32) / 255 for c in (STAR_PALE, STAR, STAR_WARM))
+    c0, c1, c2 = (np.array(c, np.float32) / 255 for c in face_cols)
     grad = np.where(yy < 0.45, c0 + (c1 - c0) * (yy / 0.45), c1 + (c2 - c1) * ((yy - 0.45) / 0.55))
     grad = np.broadcast_to(grad, (H, W, 3)).copy()
     img.paste(from_f(grad, "RGB"), (0, 0), face)

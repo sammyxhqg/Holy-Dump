@@ -44,11 +44,15 @@ local order = {
 	require(SharedServer.AdminService),
 	-- Shop und Sternenpass: Kaufabwicklung (ProcessReceipt), Game Passes, Richtlinien
 	require(SharedServer.ShopService),
+	-- VIP-Namensstil (Einstellungen): Wunsch prüfen, speichern, als Attribut zeigen
+	require(SharedServer.NameStyleService),
 	-- Halloween: Kürbislichter, Event-Shop
 	require(SharedServer.HalloweenService),
 	require(Services.TradeService),
 	-- vor PlayerService: legt beim Beitritt fest, wo der Spieler spawnt
 	require(Services.MapService),
+	-- große Lobby-Szenen: Streaming-Fokus auf die Sternwarte, solange sie laufen
+	require(Services.CutsceneFocusService),
 	require(Services.PlayerService),
 	require(Services.LevelSelectService),
 	-- Einstieg: geschenkte Kapsel nach dem ersten Level, Runde mit Pip, Freischaltungen

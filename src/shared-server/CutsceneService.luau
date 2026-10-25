@@ -13,8 +13,9 @@ local Net = require(Shared.Net)
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.Data.DataService)
 
--- Die Cutscene, mit der das Spiel beginnt (Config.Cutscenes)
-local INTRO = "Intro"
+-- Die Cutscenes, mit denen das Spiel beginnt (Config.Cutscenes): die Eröffnung und das
+-- ältere Intro, das sie ersetzt
+local INTROS = { Intro = true, Opening = true }
 
 local CutsceneService = {}
 
@@ -42,7 +43,7 @@ function CutsceneService.start()
 			current.Cutscenes[id] = true
 		end)
 		-- Einstiegs-Funnel: das Intro ist gesehen (oder übersprungen)
-		if id == INTRO then
+		if INTROS[id] then
 			Analytics.funnel(player, "IntroSeen")
 		end
 	end)

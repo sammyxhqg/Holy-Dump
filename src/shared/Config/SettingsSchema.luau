@@ -67,6 +67,14 @@ local Settings: { SettingDef } = {
 		LabelKey = "settings.reduceMotion",
 		Default = false,
 	},
+	-- eigenes Namensschild über dem Kopf zeigen (NameplateController)
+	{
+		Id = "OwnNameplate",
+		Kind = "Toggle",
+		Category = "Graphics",
+		LabelKey = "settings.ownNameplate",
+		Default = true,
+	},
 	{
 		Id = "CameraSensitivity",
 		Kind = "Slider",

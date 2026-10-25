@@ -171,6 +171,14 @@ if Halloween.Enabled then
 		Duration = Halloween.To - Halloween.From,
 		Window = { From = Halloween.From, To = Halloween.To },
 	})
+	-- zum Start spielt in allen Sternwarten der Moment "Die Kürbisnacht beginnt": er setzt die
+	-- Welt-Flagge, danach öffnet das Kürbistor ins Laternental (sonst bliebe es zu, bis ein Admin
+	-- den Moment von Hand startet)
+	table.insert(Schedule, {
+		Type = "Moment",
+		Once = Halloween.From,
+		Params = { Moment = Halloween.World.Moment },
+	})
 end
 
 -- Event-Währungen (Spielstand: Live.Events.Currency). Texte: "currency.<Id>".

@@ -152,7 +152,13 @@ local function starPoses(): { [string]: { [string]: any } }
 	local angryL, angryR = hands(V(0.45, 0.2, -0.85), V(0, 0, 0), V(0, 0.09, 0), 17)
 	local reachL, reachR = hands(V(0.7, 1.0, -1.3), V(0, 0, 0), V(0, 0.06, 0.06), 9)
 	local restL, _ = hands(V(0, 0, 0), V(0, 0, 0))
+	-- beide Arme weit über den Kopf, leicht zitternd vor Licht (Lumi ruft die Sterne)
+	local raiseL, raiseR = hands(V(-0.9, 2.5, 0.25), V(0, 0, 0), V(0.05, 0.08, 0.05), 7)
+	-- entschlossen: Fäuste vor der Brust, ein wenig nach vorn
+	local braveL, braveR = hands(V(0.55, 0.15, -0.95), V(0, 0, 0))
 	return {
+		Raise = { HandL = raiseL, HandR = raiseR, Sharpness = 6, Damping = 0.55 },
+		Brave = { HandL = braveL, HandR = braveR, Sharpness = 13, Damping = 0.5 },
 		Cheer = { HandL = cheerL, HandR = cheerR },
 		Scared = { HandL = scaredL, HandR = scaredR, Sharpness = 16 },
 		Sad = { HandL = sadL, HandR = sadR, Sharpness = 5 },

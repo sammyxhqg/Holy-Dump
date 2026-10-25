@@ -1,10 +1,10 @@
 --!strict
--- Anzeige eines Server-Moments über der Lobby: großer Schriftzug zu Beginn (Banner) und die
--- Dialogbox, wenn jemand zu allen spricht. Liest nur den Store des MomentControllers; die
--- Spieler behalten meist die Steuerung, darum liegt alles am Rand und nichts ist anklickbar.
--- Kino-Szenen (Store.letterbox): schwarze Balken oben und unten fahren herein, die Dialogbox
+-- Anzeige eines Server-Moments über der Lobby: großer Schriftzug zu Beginn (Banner) und der
+-- Dialog (SkyDialogue), wenn jemand zu allen spricht. Liest nur den Store des MomentControllers;
+-- die Spieler behalten meist die Steuerung, darum liegt alles am Rand und nichts ist anklickbar.
+-- Kino-Szenen (Store.letterbox): schwarze Balken oben und unten fahren herein, der Dialog
 -- sitzt dann über dem unteren Balken (die Lobby-App blendet ihr HUD solange aus).
---   Bottom   Abstand der Dialogbox zum unteren Rand
+--   Bottom   Abstand des Dialogs zum unteren Rand
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

@@ -128,6 +128,12 @@ function CameraController.getCFrame(): CFrame?
 	return lastCFrame
 end
 
+-- Blickrichtung von außen weiterdrehen (Grad), ohne dass es als eigene Drehung zählt –
+-- z. B. dreht sich die Kamera im Himmelsbeben mit der Insel mit
+function CameraController.turn(deltaYaw: number)
+	yaw = (yaw + deltaYaw) % 360
+end
+
 local function insideZone(part: BasePart, point: Vector3): boolean
 	local localPoint = part.CFrame:PointToObjectSpace(point)
 	local half = part.Size / 2

@@ -552,7 +552,9 @@ local function onPromptPass(player: Player, key: unknown)
 	end
 end
 
--- Kosmetik gleich im Shop oder Pass anlegen (dieselbe Regel wie im Arena-Menü)
+-- Kosmetik gleich im Shop oder Pass anlegen (dieselbe Regel wie im Arena-Menü). Auch das
+-- Abzeichen über dem Kopf kommt hierher (Logbuch, Reiter Erfolge): Slot "Badge" mit einem Wert
+-- aus Gameplay.BadgeCore – ein Erfolg nur, wenn er erreicht ist.
 local function onWear(player: Player, slot: unknown, id: unknown)
 	if type(slot) ~= "string" or type(id) ~= "string" or #id > 40 then
 		return
@@ -566,7 +568,7 @@ local function onWear(player: Player, slot: unknown, id: unknown)
 	end
 	local ok = false
 	DataService.update(player, function(current)
-		ok = ArenaCore.select(current.Arena, current.Titles, slot, id)
+		ok = ArenaCore.select(current.Arena, current.Titles, slot, id, current.Live.Achievements.Done)
 	end)
 	if ok then
 		Cosmetics.publish(player, data)

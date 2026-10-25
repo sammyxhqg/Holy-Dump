@@ -1,10 +1,10 @@
 --!strict
 -- Reiter "Kürbisnacht" im Shop: der Event-Shop für Kürbislichter (Config.Halloween.Shop).
--- Dasselbe Muster wie die Angebote: links die Karten, rechts groß ansehen (3D-Vorschau, wo es
--- ein Modell gibt) – und erst dort steht der Kauf-Knopf. Oben der Stand der Kürbislichter und
--- bis wann die Kürbisnacht läuft: ein echtes Datum, kein Countdown, nichts, was drängt.
--- Den Reiter gibt es nur, solange das Event läuft (ShopMenu); gekauft wird über den
--- HalloweenController, entschieden auf dem Server.
+-- Dasselbe Muster wie die Angebote: links die Karten (Kürbis-Rahmen), rechts groß ansehen
+-- (3D-Vorschau, wo es ein Modell gibt) – und erst dort steht der Kauf-Knopf. Oben der Stand
+-- der Kürbislichter und bis wann die Kürbisnacht läuft: ein echtes Datum, kein Countdown,
+-- nichts, was drängt. Den Reiter gibt es nur, solange das Event läuft (ShopMenu); gekauft wird
+-- über den HalloweenController, entschieden auf dem Server.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,152 +17,32 @@ local Events = require(Shared.Config.Events)
 local HalloweenCore = require(Shared.Gameplay.HalloweenCore)
 local Theme = require(Shared.Theme)
 
-local Button = require(Shared.UI.Components.Button)
 local Common = require(Shared.UI.Screens.Collection.Common)
 local CurrencyCounter = require(Shared.UI.Components.CurrencyCounter)
-local Icon = require(Shared.UI.Components.Icon)
-local IconStage = require(Shared.UI.Components.IconStage)
-local Label = require(Shared.UI.Components.Label)
-local Pressable = require(Shared.UI.Components.Pressable)
 local RewardView = require(Shared.UI.Components.RewardView)
 local VirtualGrid = require(Shared.UI.Components.VirtualGrid)
 local useApp = require(Shared.UI.Hooks.useApp)
+local useMotion = require(Shared.UI.Hooks.useMotion)
 local useStore = require(Shared.UI.Hooks.useStore)
 local useWorld = require(Shared.UI.Hooks.useWorld)
 
 local EventController = require(Shared.Client.Controllers.EventController)
 local HalloweenController = require(Shared.Client.Controllers.HalloweenController)
 local ShopController = require(Shared.Client.Controllers.ShopController)
+local Parts = require(script.Parent.ShopParts)
 
 local e = React.createElement
 
-local DETAIL = 340 -- Breite der Ansicht rechts (wie im Reiter "Angebote")
-local HEAD = 52 -- Zeile über den Karten: Kürbislichter und Datum
-local CELL = Vector2.new(156, 196)
+local GAP = 12
+local HEAD = 56 -- Zeile über den Karten: Kürbislichter und Datum
 
 export type Props = {
 	State: ShopController.State,
+	Width: number,
+	Height: number,
 }
 
 type Translate = (key: string) -> string
-
--- Preis in Kürbislichtern: Symbol der Währung und Zahl
-local function Price(props: {
-	Amount: number,
-	Color: Color3,
-	TextSize: number,
-	Size: UDim2,
-	Position: UDim2,
-})
-	local currency = Events.Currencies[Config.Currency]
-	return e("Frame", {
-		BackgroundTransparency = 1,
-		Size = props.Size,
-		Position = props.Position,
-	}, {
-		Layout = e("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-			Padding = UDim.new(0, 6),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-		Icon = currency and e(Icon, {
-			Name = currency.Icon,
-			Size = UDim2.fromOffset(props.TextSize + 8, props.TextSize + 8),
-			LayoutOrder = 1,
-		}),
-		Text = e(Label, {
-			Text = tostring(props.Amount),
-			Font = Theme.Fonts.Display,
-			TextSize = props.TextSize,
-			TextColor3 = props.Color,
-			Size = UDim2.fromOffset(0, props.TextSize + 8),
-			AutomaticSize = Enum.AutomaticSize.X,
-			LayoutOrder = 2,
-		}),
-	})
-end
-
-local function OfferCard(props: {
-	Offer: HalloweenCore.Offer,
-	Owned: boolean,
-	Active: boolean,
-	Accent: Color3,
-	AutoSelect: boolean?,
-	OnActivated: () -> (),
-})
-	local t = useApp.useLocale()
-	local press = Pressable.usePressable({ OnActivated = props.OnActivated, AutoSelect = props.AutoSelect })
-	local reward = props.Offer.Reward
-	local buttonProps: { [any]: any } = {
-		Text = "",
-		AutoButtonColor = false,
-		BackgroundColor3 = if props.Active then Theme.Colors.EnamelLight else Theme.Colors.EnamelDeep,
-		BackgroundTransparency = if props.Active then 0 else 0.25,
-		Size = UDim2.fromScale(1, 1),
-		SelectionImageObject = Pressable.NoSelectionImage,
-		ref = press.ref,
-	}
-	for key, handler in press.events do
-		buttonProps[key] = handler
-	end
-	return e("TextButton", buttonProps, {
-		Corner = e("UICorner", { CornerRadius = UDim.new(0, Theme.Radius.M) }),
-		Rim = e("UIStroke", {
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Color = if press.selected then Theme.Colors.Cream else RewardView.color(reward),
-			Thickness = if props.Active or press.selected then 3 else 2,
-			Transparency = if props.Active or press.hovered then 0 else 0.5,
-		}),
-		Stage = e(IconStage, {
-			Free = true,
-			Accent = RewardView.color(reward),
-			Lit = props.Active,
-			Size = UDim2.new(1, -16, 1, -84),
-			Position = UDim2.fromOffset(8, 8),
-		}, {
-			View = e(RewardView.View, {
-				Reward = reward,
-				Size = UDim2.new(1, -8, 1, -8),
-				Position = UDim2.fromScale(0.5, 0.5),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-			}),
-			-- die Art als kleines Symbol in der Ecke (Kapsel, Spur, Titel ...)
-			Kind = e(Icon, {
-				Name = RewardView.icon(reward),
-				Size = UDim2.fromOffset(30, 30),
-				Position = UDim2.new(1, -3, 0, 3),
-				AnchorPoint = Vector2.new(1, 0),
-			}),
-		}),
-		Name = e(Label, {
-			Text = RewardView.name(reward, t),
-			Font = Theme.Fonts.BodyBold,
-			TextSize = Theme.TextSize.Tiny + 1,
-			TextColor3 = Theme.Colors.Cream,
-			Wrapped = true,
-			Size = UDim2.new(1, -12, 0, 38),
-			Position = UDim2.new(0, 6, 1, -76),
-		}),
-		Price = if props.Owned
-			then e(Label, {
-				Text = t("shop.owned"),
-				Font = Theme.Fonts.Display,
-				TextSize = Theme.TextSize.Small,
-				TextColor3 = Theme.Colors.Mint,
-				Size = UDim2.new(1, 0, 0, 30),
-				Position = UDim2.new(0, 0, 1, -36),
-			})
-			else e(Price, {
-				Amount = props.Offer.Price,
-				Color = props.Accent,
-				TextSize = Theme.TextSize.Small + 2,
-				Size = UDim2.new(1, 0, 0, 30),
-				Position = UDim2.new(0, 0, 1, -36),
-			}),
-	})
-end
 
 -- Was in der Kapsel Besonderes steckt: die herausgehobenen Sternwesen mit ihrer Chance
 local function featuredText(t: Translate, language: string, capsuleId: string): string?
@@ -187,6 +67,8 @@ local function HalloweenTab(props: Props)
 	local language = useApp.useAppState(function(state)
 		return state.language
 	end)
+	local calm = Parts.useCalm()
+	local clock = useMotion.useClock(not calm)
 	local events: EventController.State = useStore(EventController.Store, function(value)
 		return value
 	end)
@@ -199,17 +81,12 @@ local function HalloweenTab(props: Props)
 	end, {})
 
 	if not HalloweenController.activeIn(events) then
-		return e(Common.Text, {
-			Text = t("halloween.shop.closed"),
-			Color = Theme.Colors.CreamMuted,
-			Wrapped = true,
-			Size = UDim2.new(1, -80, 1, 0),
-			Position = UDim2.fromOffset(40, 0),
-		})
+		return e(Parts.Empty, { Text = t("halloween.shop.closed"), Icon = "Pumpkin" })
 	end
 
 	local currency = Events.Currencies[Config.Currency]
-	local accent: Color3 = (currency and (Theme.Colors :: any)[currency.Color]) or Theme.Colors.Coral
+	local accent: Color3 = Parts.accent(currency and currency.Color, Theme.Colors.Coral)
+	local currencyIcon = if currency then currency.Icon else "Pumpkin"
 	local ownership = ShopController.ownership(props.State)
 	local offers = HalloweenCore.Offers
 	local current = offers[1]
@@ -218,104 +95,75 @@ local function HalloweenTab(props: Props)
 			current = offer
 		end
 	end
+	local have = if type(lights) == "number" then lights else 0
 	-- (die Kürbisnacht endet um 0:00 Uhr UTC: der letzte Tag ist der davor)
 	local lastDay = os.date(
 		"!" .. t("halloween.dateFormat"),
 		math.max(0, HalloweenController.endsIn(events) - 1)
 	) :: string
 
-	local detail: { [string]: any } = {}
+	local detailWidth = math.clamp(math.floor(props.Width * 0.31), 262, 340)
+	local listWidth = props.Width - detailWidth - GAP
+	local compact = props.Height < 400
+	local head = if compact then 46 else HEAD
+	-- Karten: so breit, dass vier (Handy: drei) nebeneinander passen
+	local columns = if listWidth >= 620 then 4 else 3
+	local cellWidth = math.floor((listWidth - 26 - (columns - 1) * GAP) / columns)
+	local cell = Vector2.new(cellWidth, if compact then 128 else math.floor(cellWidth * 1.2))
+
+	local detail: any = nil
 	if current then
 		local reward = current.Reward
 		local owned = HalloweenCore.owns(ownership, current)
 		local slot = RewardView.slot(reward)
 		local worn = slot ~= nil and props.State.selected[slot] == reward.Id
-		local enough = (if type(lights) == "number" then lights else 0) >= current.Price
 		local featured = if reward.Kind == "Capsule" then featuredText(t, language, reward.Id or "") else nil
-		detail = {
-			View = e(IconStage, {
-				Free = true,
-				Shape = "Bare",
-				Accent = RewardView.color(reward),
-				Lit = true,
-				Size = UDim2.new(1, 0, 1, -258),
-			}, {
-				Preview = e(RewardView.View, { Reward = reward, Spin = true }),
-			}),
-			Name = e(Label, {
-				Text = RewardView.name(reward, t),
-				Font = Theme.Fonts.Display,
-				TextSize = Theme.TextSize.Body,
-				TextColor3 = Theme.Colors.Cream,
-				Wrapped = true,
-				Size = UDim2.new(1, 0, 0, 48),
-				Position = UDim2.new(0, 0, 1, -254),
-			}),
+		detail = e(Parts.RewardDetail, {
+			Reward = reward,
+			Rim = accent,
+			Height = props.Height,
 			-- Kapsel: was Besonderes darin steckt (alle Chancen zeigt das Kapsel-Menü vor dem Öffnen)
-			Kind = e(Common.Text, {
-				Text = featured or RewardView.kind(reward, t),
-				Font = Theme.Fonts.BodyBold,
-				Color = Theme.Colors.CreamMuted,
-				TextSize = if featured then Theme.TextSize.Tiny else Theme.TextSize.Tiny + 1,
-				Wrapped = featured ~= nil,
-				Size = UDim2.new(1, 0, 0, 44),
-				Position = UDim2.new(0, 0, 1, -204),
-			}),
-			Price = if owned
-				then e(Label, {
-					Text = t("shop.owned"),
-					Font = Theme.Fonts.Display,
-					TextSize = Theme.TextSize.Body,
-					TextColor3 = Theme.Colors.Mint,
-					Size = UDim2.new(1, 0, 0, 36),
-					Position = UDim2.new(0, 0, 1, -158),
-				})
-				else e(Price, {
-					Amount = current.Price,
-					Color = if enough then accent else Theme.Colors.Danger,
-					TextSize = Theme.TextSize.H3,
-					Size = UDim2.new(1, 0, 0, 36),
-					Position = UDim2.new(0, 0, 1, -158),
-				}),
-			Buy = not owned and e(Button, {
-				Text = t(if enough then "shop.buy" else "halloween.shop.tooFew"),
-				Variant = "Primary",
-				TextSize = Theme.TextSize.Small,
-				Size = UDim2.new(1, 0, 0, 58),
-				Position = UDim2.new(0, 0, 1, -116),
-				Disabled = not enough,
-				Sound = "Open",
-				OnActivated = function()
-					HalloweenController.buy(current.Key)
-				end,
-			}),
-			Wear = owned and slot ~= nil and e(Button, {
-				Text = t(if worn then "shop.unwear" else "shop.wear"),
-				Variant = "Secondary",
-				TextSize = Theme.TextSize.Small,
-				Size = UDim2.new(1, 0, 0, 58),
-				Position = UDim2.new(0, 0, 1, -116),
-				OnActivated = function()
-					ShopController.wear(slot :: string, if worn then "" else reward.Id or "")
-				end,
-			}),
-			Keep = e(Common.Text, {
-				Text = t(if current.Repeat then "halloween.shop.repeat" else "halloween.shop.keep"),
-				Color = Theme.Colors.CreamMuted,
-				TextSize = Theme.TextSize.Tiny,
-				Wrapped = true,
-				Size = UDim2.new(1, 0, 0, 44),
-				Position = UDim2.fromScale(0, 1),
-				AnchorPoint = Vector2.new(0, 1),
-			}),
-		}
+			Sub = featured or RewardView.kind(reward, t),
+			SubWrapped = featured ~= nil,
+			Price = tostring(current.Price),
+			Currency = currencyIcon,
+			PriceColor = accent,
+			Owned = owned,
+			Enough = have >= current.Price,
+			Missing = string.format(t("shop.ui.missing"), tostring(current.Price - have)),
+			TooFew = t("halloween.shop.tooFew"),
+			Worn = worn,
+			Slot = slot,
+			Note = t(if current.Repeat then "halloween.shop.repeat" else "halloween.shop.keep"),
+			Clock = clock,
+			Calm = calm,
+			OnBuy = function()
+				HalloweenController.buy(current.Key)
+			end,
+			OnWear = function()
+				ShopController.wear(slot :: string, if worn then "" else reward.Id or "")
+			end,
+		})
 	end
 
 	return e("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, {
 		Head = e("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, -(DETAIL + Theme.Spacing.M), 0, HEAD),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			Size = UDim2.fromOffset(listWidth, head - 4),
 		}, {
+			Corner = e("UICorner", { CornerRadius = UDim.new(0, Theme.Radius.M) }),
+			Fill = e("UIGradient", {
+				Color = ColorSequence.new(
+					accent:Lerp(Theme.Colors.EnamelDeep, 0.55),
+					Theme.Colors.EnamelDeep
+				),
+			}),
+			Rim = e("UIStroke", {
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+				Color = accent,
+				Thickness = 1.5,
+				Transparency = 0.45,
+			}),
 			Lights = e(CurrencyCounter, {
 				Currency = Config.Currency,
 				Position = UDim2.fromScale(0, 0.5),
@@ -325,51 +173,52 @@ local function HalloweenTab(props: Props)
 			Info = e(Common.Text, {
 				Text = string.format(t("halloween.shop.info"), lastDay),
 				Font = Theme.Fonts.BodyBold,
-				Color = Theme.Colors.CreamMuted,
-				TextSize = Theme.TextSize.Tiny + 1,
+				Color = Theme.Colors.Cream,
+				TextSize = Theme.TextSize.Tiny,
 				Left = true,
 				Wrapped = true,
-				Size = UDim2.new(1, -212, 1, 0),
-				Position = UDim2.fromOffset(212, 0),
+				Size = UDim2.new(1, -224, 1, 0),
+				Position = UDim2.fromOffset(214, 0),
 			}),
 		}),
 		Cards = e(VirtualGrid, {
 			Count = #offers,
-			Cell = CELL,
-			Gap = 10,
-			Size = UDim2.new(1, -(DETAIL + Theme.Spacing.M), 1, -(HEAD + 6)),
-			Position = UDim2.fromOffset(0, HEAD + 6),
+			Cell = cell,
+			Gap = GAP,
+			Size = UDim2.new(0, listWidth + 6, 1, -head),
+			Position = UDim2.fromOffset(-6, head - 4),
 			KeyOf = function(index: number)
 				return offers[index].Key
 			end,
 			Render = function(index: number)
 				local offer = offers[index]
-				return e(OfferCard, {
-					Offer = offer,
+				local reward = offer.Reward
+				local slot = RewardView.slot(reward)
+				return e(Parts.OfferCard, {
+					Reward = reward,
+					Price = tostring(offer.Price),
+					Currency = currencyIcon,
+					PriceColor = accent,
+					Rim = accent,
 					Owned = HalloweenCore.owns(ownership, offer),
+					Worn = slot ~= nil and props.State.selected[slot] == reward.Id,
 					Active = offer == current,
-					Accent = accent,
+					Width = cell.X,
+					Height = cell.Y,
 					AutoSelect = index == 1,
+					Calm = calm,
 					OnActivated = function()
 						setChosen(offer.Key)
 					end,
 				})
 			end,
 		}),
-		Detail = e(Common.Well, {
-			Size = UDim2.new(0, DETAIL, 1, 0),
+		Detail = e(Parts.Panel, {
+			Size = UDim2.new(0, detailWidth, 1, 0),
 			Position = UDim2.fromScale(1, 0),
 			AnchorPoint = Vector2.new(1, 0),
-			Color = if current then RewardView.color(current.Reward) else accent,
-		}, {
-			Padding = e("UIPadding", {
-				PaddingLeft = UDim.new(0, 16),
-				PaddingRight = UDim.new(0, 16),
-				PaddingTop = UDim.new(0, 12),
-				PaddingBottom = UDim.new(0, 12),
-			}),
-			Content = e(React.Fragment, nil, detail),
-		}),
+			Accent = accent,
+		}, { Detail = detail }),
 	})
 end
 

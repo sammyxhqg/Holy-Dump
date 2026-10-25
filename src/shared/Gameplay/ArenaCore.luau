@@ -3,6 +3,7 @@
 -- Belohnungen, Kosmetik-Auswahl, Verlasser-Sperre, Farm-Schutz. Rangrechnung selbst:
 -- RankCore. Zahlen: Config.Arena, Config.Ranks, Config.Seasons.
 
+local BadgeCore = require(script.Parent.BadgeCore)
 local Config = require(script.Parent.Parent.Config.Arena)
 local RankCore = require(script.Parent.RankCore)
 local Ranks = require(script.Parent.Parent.Config.Ranks)
@@ -18,6 +19,9 @@ export type Data = {
 	Leaver: { Count: number, Last: number, Until: number },
 	Stats: { Matches: number, Wins: number, Takedowns: number, Stars: number },
 	Daily: { Day: number, Reduced: number }, -- Matches mit verringerter Belohnung heute
+	-- Umstieg auf die Sternenarena 2.0 mit Galaxie-Rang: beim nächsten Laden in die
+	-- Galaxie-Ranglisten der neuen Modi eintragen (ArenaGateService), danach nil
+	Seed: boolean?,
 }
 
 export type Closed = {
@@ -37,6 +41,8 @@ function ArenaCore.fresh(): Data
 	for _, slot in Seasons.Slots do
 		selected[slot] = ""
 	end
+	-- Abzeichen über dem Kopf: von Anfang an der Arena-Rang (BadgeCore)
+	selected.Badge = BadgeCore.Rank
 	return {
 		Season = 0,
 		Modes = modes,
@@ -209,12 +215,23 @@ function ArenaCore.rewardFactor(arena: Data, day: number, reduced: boolean): num
 end
 
 -- Kosmetik anlegen oder ablegen (id = "" legt ab). titles = freigeschaltete Titel aus der
--- Sammlung (PlayerData.Titles): auch sie lassen sich als Titel tragen.
-function ArenaCore.select(arena: Data, titles: { [string]: boolean }, slot: string, id: string): boolean
+-- Sammlung (PlayerData.Titles): auch sie lassen sich als Titel tragen. done = erreichte
+-- Erfolge (Live.Achievements.Done): sie lassen sich als Abzeichen tragen (Werte: BadgeCore).
+function ArenaCore.select(
+	arena: Data,
+	titles: { [string]: boolean },
+	slot: string,
+	id: string,
+	done: { [string]: number }?
+): boolean
 	if arena.Selected[slot] == nil then
 		return false
 	end
-	if id ~= "" then
+	if slot == "Badge" then
+		if not BadgeCore.valid(id, arena.Unlocked, done) then
+			return false
+		end
+	elseif id ~= "" then
 		local cosmetic = Seasons.CosmeticById[id]
 		if cosmetic then
 			if cosmetic.Kind ~= slot or not arena.Unlocked[id] then

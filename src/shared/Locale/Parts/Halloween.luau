@@ -23,7 +23,7 @@ return {
 
 		["shop.tab.Halloween"] = "Kürbisnacht",
 		["halloween.dateFormat"] = "%d.%m.",
-		["halloween.shop.info"] = "Die Kürbisnacht läuft bis einschließlich %s. So lange kannst du Kürbislichter ausgeben.",
+		["halloween.shop.info"] = "Die Kürbisnacht läuft bis einschließlich %s – so lange kannst du Kürbislichter ausgeben.",
 		["halloween.shop.keep"] = "Was du hier kaufst, gehört dir für immer.",
 		["halloween.shop.repeat"] = "Die Kapsel landet ungeöffnet bei deinen Kapseln. Alle Chancen siehst du vor dem Öffnen.",
 		["halloween.shop.tooFew"] = "Zu wenig Kürbislichter",

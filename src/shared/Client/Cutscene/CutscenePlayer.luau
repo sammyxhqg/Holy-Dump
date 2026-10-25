@@ -2,11 +2,20 @@
 -- Spielt Cutscenes aus Config.Cutscenes ab: Kamera, Figuren, Dialoge, Effekte.
 -- Alles läuft lokal auf dem Client. Schritte werden der Reihe nach ausgeführt;
 -- Gedrückthalten (Leertaste / Enter / Controller B / Knopf in der UI) überspringt.
--- Die UI dazu liegt in UI/Screens/CutsceneOverlay (liest den CutsceneStore).
+-- Die UI dazu liegt in UI/Screens/CutsceneOverlay (liest den CutsceneStore; Sprechzeilen
+-- zeigt die gemeinsame Dialog-Anzeige UI/Components/Dialogue).
 --
 -- Places melden ihre Ankerpunkte an (registerAnchor) und reagieren auf
 -- Started/Finished: sie sperren die Steuerung (die Figur bleibt stehen und
 -- spielt ihre Idle-Animation weiter).
+--
+-- Szenen mit eigenem Regisseur (registerRunner, z. B. die Eröffnung "Opening" im Lobby-Place):
+-- statt der Schritte aus Config.Cutscenes läuft runner(scene) – Abblende, Überspringen,
+-- gesperrte Steuerung, "gesehen"-Meldung und Musik-Freigabe übernimmt weiter dieser Player.
+-- Der Regisseur führt die Kamera selbst (scene.ownCamera), legt seine Teile in scene.folder
+-- und meldet Aufräumarbeiten mit scene.onCleanup an: sie laufen erst, wenn das Bild verdeckt
+-- ist (auch nach Überspringen oder einem Fehler). Liefert er "White", endet die Szene in
+-- einer Weißblende statt im Schwarz.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -47,6 +56,20 @@ local ADVANCE_KEYS = {
 	[Enum.KeyCode.ButtonA] = true,
 }
 
+-- Schnittstelle für Szenen mit eigenem Regisseur (registerRunner)
+export type Scene = {
+	id: string,
+	replay: boolean, -- aus dem Erinnerungen-Menü
+	folder: Folder, -- Ablage für alles, was die Szene baut (wird am Ende gelöscht)
+	skipped: () -> boolean,
+	ownCamera: () -> (), -- ab jetzt setzt der Regisseur die Kamera selbst
+	onCleanup: (fn: () -> ()) -> (),
+	-- schon jetzt als gesehen melden (z. B. bevor aus der Szene heraus eine Reise beginnt)
+	markSeen: () -> (),
+}
+export type Ending = "Black" | "White"
+export type Runner = (scene: Scene) -> Ending?
+
 type Context = {
 	def: Cutscenes.CutsceneDef,
 	folder: Folder,
@@ -66,6 +89,9 @@ type Context = {
 	-- Überspringen-Tasten, die erst während der Szene gedrückt wurden (wer beim Start schon
 	-- Leertaste hält – z. B. vom Sprung ins Ziel –, überspringt nicht aus Versehen)
 	skipKeys: { [Enum.KeyCode]: boolean },
+	customCamera: boolean, -- ein Regisseur (registerRunner) führt die Kamera selbst
+	cleanups: { () -> () },
+	seen: boolean, -- "gesehen" ist schon gemeldet
 }
 
 local CutscenePlayer = {}
@@ -89,6 +115,8 @@ local playSerial = 0
 local holdStart: number? = nil
 local gameplayCamera: (() -> (CFrame?, number?))? = nil
 local uiHold = false
+local runners: { [string]: Runner } = {}
+local sayCount = 0 -- Sprechzeilen (Dialog-Anzeige erkennt daran eine neue Zeile)
 
 ---------------------------------------------------------------------------
 -- Hilfen
@@ -96,6 +124,15 @@ local uiHold = false
 
 function CutscenePlayer.registerAnchor(name: string, resolver: () -> CFrame?)
 	anchors[name] = resolver
+end
+
+-- Eigener Regisseur für eine Szene aus Config.Cutscenes (siehe oben)
+function CutscenePlayer.registerRunner(id: string, runner: Runner)
+	runners[id] = runner
+end
+
+function CutscenePlayer.hasRunner(id: string): boolean
+	return runners[id] ~= nil
 end
 
 -- Places mit eigener Kamera melden, wo sie im Spiel gerade stehen würde
@@ -903,6 +940,8 @@ function Handlers.Say(ctx, step)
 	local voice = "Voice" .. step.Actor
 
 	ctx.advance = false
+	sayCount += 1
+	local serial = sayCount
 	local start = os.clock()
 	local lastBlip = 0
 	local shown = 0
@@ -912,25 +951,36 @@ function Handlers.Say(ctx, step)
 			ctx.advance = false
 			shown = total
 		else
-			shown = math.min(total, math.floor((os.clock() - start) * CHARS_PER_SECOND))
+			-- (mit Bruchteil: die UI blendet die vordersten Buchstaben weich ein)
+			shown = math.min(total, (os.clock() - start) * CHARS_PER_SECOND)
 		end
 		if shown - lastBlip >= 3 then
-			lastBlip = shown
+			lastBlip = math.floor(shown)
 			AudioController.play(voice, 0.9 + math.random() * 0.22)
 		end
 		CutsceneStore:set({
 			dialogue = {
+				Serial = serial,
 				Speaker = step.Actor,
 				Text = text,
 				Visible = shown,
 				Face = face,
+				Expression = expression,
 				Done = shown >= total,
 			},
 		})
 		RunService.RenderStepped:Wait()
 	end
 	CutsceneStore:set({
-		dialogue = { Speaker = step.Actor, Text = text, Visible = total, Face = face, Done = true },
+		dialogue = {
+			Serial = serial,
+			Speaker = step.Actor,
+			Text = text,
+			Visible = total,
+			Face = face,
+			Expression = expression,
+			Done = true,
+		},
 	})
 	-- stehen lassen, bis Zeit um ist oder weitergetippt wird
 	local deadline = os.clock() + (step.Hold or DEFAULT_HOLD) + total * 0.03
@@ -1169,6 +1219,9 @@ function CutscenePlayer.play(id: string, replay: boolean?): boolean
 		standIn = nil,
 		loops = {},
 		skipKeys = {},
+		customCamera = false,
+		cleanups = {},
+		seen = false,
 	}
 	current = ctx
 	playSerial += 1
@@ -1190,7 +1243,9 @@ function CutscenePlayer.play(id: string, replay: boolean?): boolean
 	CutscenePlayer.Started:Fire(id)
 
 	RunService:BindToRenderStep("SF_CutsceneCamera", Enum.RenderPriority.Camera.Value + 20, function()
-		applyCamera(ctx)
+		if not ctx.customCamera then
+			applyCamera(ctx)
+		end
 		updateSkip(ctx)
 	end)
 	local inputConnection = UserInputService.InputBegan:Connect(function(input, processed)
@@ -1210,7 +1265,38 @@ function CutscenePlayer.play(id: string, replay: boolean?): boolean
 		ctx.skipKeys[input.KeyCode] = nil
 	end)
 
-	for _, step in def.Steps do
+	local runner = runners[id]
+	local ending: Ending? = nil
+	if runner then
+		local scene: Scene = {
+			id = id,
+			replay = replay == true,
+			folder = folder,
+			skipped = function()
+				return ctx.skipped
+			end,
+			ownCamera = function()
+				ctx.customCamera = true
+			end,
+			onCleanup = function(fn: () -> ())
+				table.insert(ctx.cleanups, fn)
+			end,
+			markSeen = function()
+				if not replay and not ctx.seen then
+					ctx.seen = true
+					Net.event(Net.Events.CutsceneSeen):FireServer(id)
+				end
+			end,
+		}
+		-- (ein Fehler im Regisseur beendet die Szene – der Spieler bleibt nie hängen)
+		local ok, result = pcall(runner, scene)
+		if not ok then
+			warn(`[Cutscene] {id}: {result}`)
+		elseif result == "White" and not ctx.skipped then
+			ending = "White"
+		end
+	end
+	for _, step in if runner then {} else def.Steps do
 		if ctx.skipped then
 			break
 		end
@@ -1246,6 +1332,7 @@ function CutscenePlayer.play(id: string, replay: boolean?): boolean
 	local seenSent = false
 	local target = returnTarget(previousZoom)
 	local returning = not skipped
+		and runner == nil
 		and CutsceneStore:get().fade < 0.5
 		and ctx.standIn == nil
 		and target ~= nil
@@ -1285,6 +1372,9 @@ function CutscenePlayer.play(id: string, replay: boolean?): boolean
 		if goal then
 			camera.CFrame = goal
 		end
+	elseif ending == "White" then
+		-- Weißblende: der Regisseur hat schon aufs Weiß geblendet – es bleibt stehen
+		CutsceneStore:set({ flash = 1, fade = 0, bars = false, dialogue = Store.None, skip = 0 })
 	else
 		local from = CutsceneStore:get().fade
 		local duration = 0.35 * (1 - from)
@@ -1307,6 +1397,13 @@ function CutscenePlayer.play(id: string, replay: boolean?): boolean
 		actor:destroy()
 	end
 	folder:Destroy()
+	-- Aufräumen des Regisseurs (das Bild ist verdeckt); ein Fehler darin hält nichts auf
+	for _, cleanup in ctx.cleanups do
+		local ok, err = pcall(cleanup)
+		if not ok then
+			warn(`[Cutscene] {id} Aufräumen: {err}`)
+		end
+	end
 	local effect = ambience()
 	effect.Brightness, effect.Saturation, effect.TintColor = 0, 0, Color3.new(1, 1, 1)
 	camera.FieldOfView = previousFov
@@ -1315,8 +1412,14 @@ function CutscenePlayer.play(id: string, replay: boolean?): boolean
 	local scripted = gameplayCamera ~= nil and gameplayCamera() ~= nil
 	camera.CameraType = if scripted then Enum.CameraType.Scriptable else Enum.CameraType.Custom
 	current = nil
-	CutsceneStore:set({ dialogue = Store.None, banner = Store.None, bars = false, flash = 0, skip = 0 })
-	if not replay and not seenSent then
+	CutsceneStore:set({
+		dialogue = Store.None,
+		banner = Store.None,
+		bars = false,
+		flash = if ending == "White" then 1 else 0,
+		skip = 0,
+	})
+	if not replay and not seenSent and not ctx.seen then
 		Net.event(Net.Events.CutsceneSeen):FireServer(id)
 	end
 	CutscenePlayer.Finished:Fire(id, skipped)
@@ -1330,17 +1433,20 @@ function CutscenePlayer.play(id: string, replay: boolean?): boolean
 	-- wieder aufblenden (die Szene dahinter gehört jetzt dem Place). Beginnt inzwischen
 	-- schon die nächste Szene, hört das Aufblenden auf (sonst schlösse es deren Overlay).
 	local serial = playSerial
+	-- (nach einer Weißblende verblasst das Weiß, sonst das Schwarz)
+	local cover = if ending == "White" then "flash" else "fade"
+	local revealTime = if ending == "White" then 0.8 else 0.45
 	task.spawn(function()
 		local start = os.clock()
-		while os.clock() - start < 0.45 do
+		while os.clock() - start < revealTime do
 			if playSerial ~= serial then
 				return
 			end
-			CutsceneStore:set({ fade = 1 - (os.clock() - start) / 0.45 })
+			CutsceneStore:set({ [cover] = 1 - (os.clock() - start) / revealTime })
 			RunService.RenderStepped:Wait()
 		end
 		if playSerial == serial then
-			CutsceneStore:set({ fade = 0, active = Store.None, outro = false })
+			CutsceneStore:set({ fade = 0, flash = 0, active = Store.None, outro = false })
 		end
 	end)
 	return true

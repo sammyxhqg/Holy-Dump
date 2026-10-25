@@ -315,7 +315,8 @@ function CompanionController.start(mode: Mode?)
 
 	-- Sichtbar nur im Spiel selbst; in der Lobby erst, wenn man Pip kennt
 	local function refresh()
-		local known = mode ~= "AfterIntro" or ProgressStore:get().snapshot.Cutscenes.Intro == true
+		local seen = ProgressStore:get().snapshot.Cutscenes
+		local known = mode ~= "AfterIntro" or seen.Intro == true or seen.Opening == true
 		CompanionController.setEnabled(known and VISIBLE_PHASES[AppStore:get().phase] == true)
 	end
 	AppStore.Changed:Connect(function(state, previous)

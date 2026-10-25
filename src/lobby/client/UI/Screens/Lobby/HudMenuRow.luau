@@ -25,6 +25,7 @@ local OnboardingController = require(script.Parent.Parent.Parent.Parent.Controll
 local PassController = require(Shared.Client.Controllers.PassController)
 local Plaque = require(Shared.UI.Components.Plaque)
 local useApp = require(Shared.UI.Hooks.useApp)
+local useHudSpace = require(Shared.UI.Hooks.useHudSpace)
 local useMotion = require(Shared.UI.Hooks.useMotion)
 local useStore = require(Shared.UI.Hooks.useStore)
 
@@ -178,6 +179,8 @@ end
 local function MorePanel(props: { Count: number, children: any })
 	local mounted = useMotion.useMounted()
 	local shown = useMotion.useAnimatedValue(if mounted then 1 else 0, Theme.Motion.Pop)
+	-- (Hinweise oben rechts weichen der aufgeklappten Reihe aus)
+	local space = useHudSpace("LobbyMore")
 	local width = props.Count * HudLayout.MoreCell + HudLayout.MorePadding * 2
 	return e("Frame", {
 		BackgroundTransparency = 1,
@@ -185,6 +188,7 @@ local function MorePanel(props: { Count: number, children: any })
 		Position = UDim2.new(1, 0, 0, ROW_HEIGHT + 6),
 		AnchorPoint = Vector2.new(1, 0),
 		ZIndex = 6,
+		ref = space,
 	}, {
 		Scale = e("UIScale", {
 			Scale = shown:map(function(value: number)
@@ -232,6 +236,7 @@ local function HudMenuRow(props: Props)
 		return PassController.claimableCount()
 	end)
 	local moreOpen, setMoreOpen = React.useState(false)
+	local rowSpace = useHudSpace("LobbyRow")
 
 	-- ein Menü geht auf: die zweite Reihe klappt zu
 	React.useEffect(function()
@@ -320,6 +325,8 @@ local function HudMenuRow(props: Props)
 		LayoutOrder = props.LayoutOrder,
 		-- über den Nachbarn darunter, damit die zweite Reihe sie verdeckt
 		ZIndex = 5,
+		-- Hinweise oben rechts (Screens.BadgeUnlock) liegen unter der Leiste
+		ref = rowSpace,
 	}, {
 		Row = e("Frame", {
 			BackgroundTransparency = 1,

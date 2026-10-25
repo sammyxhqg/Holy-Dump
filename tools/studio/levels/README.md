@@ -159,6 +159,9 @@ das Skript in **beiden** Places ausführen (die Szene spielt im Level und in „
 Auslöser: `CutsceneBefore` / `CutsceneAfter` am Level, oder direkt
 `CutscenePlayer.play(id)` (Boss-Intro: `Config.Boss`, Geheim-Szene: `MapController`).
 Im Studio-Playtest spielt `player:SetAttribute("SF_PlayCutscene", "<Id>")` jede Szene ab.
+Szenen mit eigenem Regisseur (Lobby): `SF_OpeningFrom` / `SF_NextWorldFrom` = Sekunde, an der
+die Szene beginnt (vorher setzen); `SF_NextWorldForce = true` prüft den Auslöser des Teasers
+"Das Sternenmeer" (spielt, sobald man in Lobby/Karte frei ist, als wäre Welt 1 geschafft).
 
 ## Ablauf
 

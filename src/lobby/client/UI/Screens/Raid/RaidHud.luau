@@ -5,7 +5,7 @@
 --                       eigene Beitragsstufe – dort ist auch auf dem Handy Platz (links der
 --                       Stick, rechts die Knöpfe, oben rechts das Lobby-HUD)
 --   Phasenwechsel       der Phasenname kurz groß
---   Nox spricht         Dialogbox über der unteren Leiste (SkyDialogue)
+--   Nox spricht         Dialog über der unteren Leiste (SkyDialogue)
 --   Ende                Ergebnis-Karte mit Stufe, Zahlen und Belohnungen
 -- Liest nur den Store des RaidControllers.
 

@@ -16,6 +16,7 @@ local IconButton = require(Shared.UI.Components.IconButton)
 local Label = require(Shared.UI.Components.Label)
 local StardustCounter = require(Shared.UI.Components.StardustCounter)
 local useApp = require(Shared.UI.Hooks.useApp)
+local useHudSpace = require(Shared.UI.Hooks.useHudSpace)
 local useStore = require(Shared.UI.Hooks.useStore)
 
 local RiftController = require(script.Parent.Parent.Parent.Controllers.RiftController)
@@ -156,6 +157,8 @@ local function LevelHUD(props: { Bare: boolean? })
 	local rift = useStore(RiftController.Store, function(state)
 		return state.active
 	end)
+	-- Hinweise oben rechts (Screens.BadgeUnlock) liegen unter Pause und Sternenstaub
+	local space = useHudSpace("Level")
 
 	return e("Frame", {
 		BackgroundTransparency = 1,
@@ -164,9 +167,10 @@ local function LevelHUD(props: { Bare: boolean? })
 		Timer = not bare and e(Timer),
 		TopRight = e("Frame", {
 			BackgroundTransparency = 1,
-			Size = UDim2.fromOffset(360, 140),
+			Size = UDim2.fromOffset(360, if bare then 56 else 140),
 			Position = UDim2.new(1, -Theme.Spacing.M, 0, Theme.Spacing.M),
 			AnchorPoint = Vector2.new(1, 0),
+			ref = space,
 		}, {
 			Pause = e(IconButton, {
 				Icon = "Pause",
